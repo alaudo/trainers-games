@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.claude/telegram-registry.json

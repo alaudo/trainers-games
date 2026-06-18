@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diálogos — Entrenador de Español</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117; --surface: #1a1d27; --surface2: #232735; --border: #2e3344;
+  --accent: #ef4444; --accent-dim: rgba(239,68,68,0.15); --accent-glow: rgba(239,68,68,0.3);
+  --green: #34d399; --green-dim: rgba(52,211,153,0.15);
+  --red: #f87171; --red-dim: rgba(248,113,113,0.15);
+  --orange: #fbbf24; --orange-dim: rgba(251,191,36,0.15);
+  --blue: #60a5fa; --blue-dim: rgba(96,165,250,0.15);
+  --text: #e8e8e8; --muted: #8899aa; --dim: #556677;
+  --radius: 10px; --radius-sm: 6px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-font-smoothing:antialiased}
+body{font-family:'Jost',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── Layout ── */
+.app{display:flex;flex-direction:column;height:100vh;max-width:1100px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:.8rem 1.2rem;border-bottom:1px solid var(--border);gap:1rem;flex-wrap:wrap}
+header h1{font-size:1.1rem;font-weight:600;color:var(--accent);white-space:nowrap}
+.diff-toggle{display:flex;gap:4px}
+.diff-btn{padding:4px 12px;border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:20px;cursor:pointer;font-size:.75rem;font-family:inherit;transition:all .2s}
+.diff-btn.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
+.main{display:flex;flex:1;overflow:hidden}
+.sidebar{width:280px;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── Sidebar: task + scenarios ── */
+.task-card{padding:1rem;border-bottom:1px solid var(--border);background:var(--surface)}
+.task-card h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:.5rem}
+.task-card .task-text{font-family:'Lora',serif;font-size:.9rem;line-height:1.5;color:var(--text)}
+.task-card .task-en{font-size:.78rem;color:var(--dim);margin-top:.3rem;font-style:italic}
+.scenario-list{flex:1;overflow-y:auto;padding:.5rem}
+.scenario-list h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.5rem .5rem .3rem}
+.scenario-item{padding:.6rem .8rem;border-radius:var(--radius-sm);cursor:pointer;margin-bottom:2px;transition:background .15s}
+.scenario-item:hover{background:var(--surface2)}
+.scenario-item.active{background:var(--accent-dim);border-left:3px solid var(--accent)}
+.scenario-item .title{font-size:.85rem;font-weight:500}
+.scenario-item .meta{font-size:.7rem;color:var(--muted);margin-top:2px}
+.scenario-item .meta .done{color:var(--green)}
+.score-box{padding:.8rem 1rem;border-top:1px solid var(--border);background:var(--surface)}
+.score-box .stat{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:4px}
+.score-box .stat span:last-child{color:var(--text);font-weight:500}
+
+/* ── Dialog area ── */
+.dialog-area{flex:1;overflow-y:auto;padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.6rem}
+.bubble{max-width:85%;padding:.7rem 1rem;border-radius:var(--radius);line-height:1.5;font-size:.88rem;animation:fadeUp .3s ease}
+.bubble.npc{align-self:flex-start;background:var(--surface2);border:1px solid var(--border);border-bottom-left-radius:4px}
+.bubble.npc .name{font-size:.7rem;font-weight:600;color:var(--accent);margin-bottom:3px}
+.bubble.npc .translation{font-size:.75rem;color:var(--dim);margin-top:4px;font-style:italic}
+.bubble.player{align-self:flex-end;background:var(--blue-dim);border:1px solid rgba(96,165,250,0.25);border-bottom-right-radius:4px;color:var(--blue)}
+.bubble.system{align-self:center;background:var(--green-dim);border:1px solid rgba(52,211,153,0.2);color:var(--green);text-align:center;font-size:.82rem;border-radius:20px;padding:.5rem 1.2rem}
+.bubble.error{align-self:center;background:var(--red-dim);border:1px solid rgba(248,113,113,0.2);color:var(--red);text-align:center;font-size:.82rem;border-radius:20px;padding:.5rem 1.2rem}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Phrase picker ── */
+.picker{border-top:1px solid var(--border);background:var(--surface);padding:0;flex-shrink:0;overflow:hidden}
+.picker-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--border);padding:2px .4rem;gap:1px}
+.picker-tab{padding:3px 8px;font-size:.68rem;font-family:inherit;background:none;border:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s}
+.picker-tab:hover{color:var(--text)}
+.picker-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.picker-tab .count{background:var(--surface2);padding:0 4px;border-radius:8px;font-size:.6rem;margin-left:2px}
+.phrase-grid{display:flex;flex-wrap:wrap;gap:4px;padding:.5rem .6rem;max-height:160px;overflow-y:auto}
+.phrase-btn{padding:4px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:16px;color:var(--text);font-size:.75rem;font-family:inherit;cursor:pointer;transition:all .15s;line-height:1.2}
+.phrase-btn:hover{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.phrase-btn.selected{background:var(--blue-dim);border-color:var(--blue);color:var(--blue)}
+.phrase-btn.used{opacity:.35;pointer-events:none}
+.picker-tab.context-tab { color: var(--orange); }
+.picker-tab.context-tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+.phrase-btn.context-phrase { border-color: var(--orange); background: var(--orange-dim); }
+.phrase-btn.context-phrase:hover { color: var(--orange); }
+.phrase-btn .en{display:block;font-size:.65rem;color:var(--dim);margin-top:1px}
+.chain-bar{display:flex;align-items:center;gap:.5rem;padding:.5rem .8rem;border-bottom:1px solid var(--border);min-height:44px;background:var(--surface2);overflow:hidden}
+.chain-preview{flex:1;font-size:.85rem;color:var(--blue);min-height:20px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;overflow:hidden}
+.chain-preview:empty::before{content:'← Elige frases para construir tu respuesta...';color:var(--dim);font-style:italic;font-size:.8rem}
+.chain-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;background:var(--blue-dim);border:1px solid rgba(96,165,250,0.3);border-radius:16px;font-size:.78rem;color:var(--blue);cursor:pointer;transition:all .15s}
+.chain-chip:hover{background:var(--red-dim);border-color:var(--red);color:var(--red)}
+.chain-chip::after{content:'✕';font-size:.6rem;opacity:.6}
+.chain-chip.context{border-color:rgba(251,191,36,0.3);color:var(--orange);background:var(--orange-dim)}
+.chain-connector{color:var(--dim);font-size:.7rem}
+.send-btn{padding:6px 20px;background:var(--accent);color:white;border:none;border-radius:20px;font-family:inherit;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .15s;opacity:.4;pointer-events:none}
+.send-btn.ready{opacity:1;pointer-events:auto}
+.send-btn.ready:hover{filter:brightness(1.15);transform:scale(1.03)}
+
+/* ── Scenario select screen ── */
+.screen-select{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:2rem;text-align:center}
+.screen-select h2{font-size:1.4rem;color:var(--accent);margin-bottom:.5rem}
+.screen-select p{color:var(--muted);font-size:.9rem}
+
+/* ── Completion overlay ── */
+.completion{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:100}
+.completion.active{display:flex}
+.completion-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:2rem;max-width:420px;text-align:center;animation:fadeUp .4s ease}
+.completion-card h2{color:var(--green);font-size:1.3rem;margin-bottom:.8rem}
+.completion-card .message{font-family:'Lora',serif;font-size:.95rem;color:var(--text);margin-bottom:1.2rem}
+.completion-card .stats{display:flex;gap:1.5rem;justify-content:center;margin-bottom:1.2rem}
+.completion-card .stat-item{text-align:center}
+.completion-card .stat-item .val{font-size:1.4rem;font-weight:700;color:var(--accent)}
+.completion-card .stat-item .label{font-size:.7rem;color:var(--muted);text-transform:uppercase}
+.next-btn{padding:8px 28px;background:var(--accent);color:white;border:none;border-radius:20px;font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.next-btn:hover{filter:brightness(1.15)}
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  .main{flex-direction:column}
+  .sidebar{width:100%;max-height:35vh;border-right:none;border-bottom:1px solid var(--border)}
+  .phrase-grid{max-height:140px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Diálogos</h1>
+    <div class="diff-toggle">
+      <button class="diff-btn active" data-diff="1">Turístico</button>
+      <button class="diff-btn" data-diff="2">Conversacional</button>
+      <button class="diff-btn" data-diff="3">Nativo</button>
+    </div>
+  </header>
+  <div class="main">
+    <div class="sidebar">
+      <div class="task-card" id="task-card">
+        <h3>Tu misión</h3>
+        <div class="task-text" id="task-text">Elige un escenario para empezar.</div>
+        <div class="task-en" id="task-en"></div>
+      </div>
+      <div class="scenario-list" id="scenario-list">
+        <h3>Escenarios</h3>
+      </div>
+      <div class="score-box">
+        <div class="stat"><span>Completados</span><span id="stat-done">0</span></div>
+        <div class="stat"><span>Turnos usados</span><span id="stat-turns">0</span></div>
+        <div class="stat"><span>Cadenas bonus</span><span id="stat-chains">0</span></div>
+        <div class="stat"><span>Cortesía total</span><span id="stat-polite">0</span></div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="dialog-area" id="dialog-area">
+        <div class="screen-select" id="screen-select">
+          <h2>¡Bienvenido!</h2>
+          <p>Elige un escenario de la lista para empezar a practicar.</p>
+        </div>
+      </div>
+      <div class="picker" id="picker" style="display:none">
+        <div class="chain-bar">
+          <div class="chain-preview" id="chain-preview"></div>
+          <button class="send-btn" id="send-btn">Enviar</button>
+        </div>
+        <div class="picker-tabs" id="picker-tabs"></div>
+        <div class="phrase-grid" id="phrase-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="completion" id="completion">
+  <div class="completion-card">
+    <h2>¡Misión cumplida!</h2>
+    <div class="message" id="completion-msg"></div>
+    <div class="stats">
+      <div class="stat-item"><div class="val" id="comp-turns">0</div><div class="label">Turnos</div></div>
+      <div class="stat-item"><div class="val" id="comp-chains">0</div><div class="label">Cadenas</div></div>
+      <div class="stat-item"><div class="val" id="comp-score">0</div><div class="label">Puntos</div></div>
+      <div class="stat-item"><div class="val" id="comp-polite">0</div><div class="label">Cortesía</div></div>
+    </div>
+    <div class="best-info" id="best-info" style="font-size:.78rem;color:var(--muted);margin-bottom:1rem"></div>
+    <div style="display:flex;gap:.8rem;justify-content:center">
+      <button class="next-btn" id="replay-btn" style="background:var(--surface2);color:var(--text);border:1px solid var(--border)">Repetir</button>
+      <button class="next-btn" id="next-btn">Siguiente</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   DIALOG TRAINER ENGINE
+   ═══════════════════════════════════════════ */
+
+class DialogEngine {
+  constructor(data) {
+    this.data = data;
+    this.difficulty = 1;
+    this.scenario = null;
+    this.stepIndex = 0;
+    this.currentStep = null;
+    this.chain = [];
+    this.usedPhrases = new Set();
+    this.turns = 0;
+    this.chainBonuses = 0;
+    this.score = 0;
+    this.completed = this._loadCompleted();
+    this.totalTurns = 0;
+    this.totalChains = 0;
+    this.politeActions = new Set();
+    this.politeScore = 0;
+    this.totalPolite = 0;
+  }
+
+  _loadCompleted() {
+    try { return JSON.parse(localStorage.getItem('dialog-completed') || '{}'); }
+    catch { return {}; }
+  }
+
+  _saveCompleted() {
+    localStorage.setItem('dialog-completed', JSON.stringify(this.completed));
+  }
+
+  setDifficulty(d) { this.difficulty = d; }
+
+  getDiffMod() { return this.data.difficulty_modifiers[String(this.difficulty)]; }
+
+  startScenario(id) {
+    this.scenario = this.data.scenarios.find(s => s.id === id);
+    if (!this.scenario) return null;
+
+    // Pick random variant if available
+    this.activeVariant = null;
+    if (this.scenario.variants && this.scenario.variants.length > 0) {
+      this.activeVariant = this.scenario.variants[Math.floor(Math.random() * this.scenario.variants.length)];
+    }
+
+    this.stepIndex = 0;
+    this.chain = [];
+    this.usedPhrases = new Set();
+    this.turns = 0;
+    this.chainBonuses = 0;
+    this.score = 0;
+    this.politeActions = new Set();
+    this.politeScore = 0;
+    this.currentStep = this._resolveStep(this.scenario.steps[0]);
+    return this.currentStep;
+  }
+
+  _resolveStep(step) {
+    let resolved = step;
+    if (step.complication && step.complication.trigger_difficulty <= this.difficulty) {
+      resolved = {
+        ...step,
+        npc_says: step.complication.npc_says,
+        npc_says_en: step.complication.npc_says_en
+      };
+    }
+    return this._getStepWithVariant(resolved);
+  }
+
+  _getStepWithVariant(step) {
+    if (!this.activeVariant) return step;
+    const overrides = this.activeVariant.context_overrides;
+    const kwOverrides = this.activeVariant.keyword_overrides;
+    let modified = step;
+    if (overrides && overrides[step.id]) {
+      modified = { ...modified, context_phrases: overrides[step.id] };
+    }
+    if (kwOverrides && kwOverrides[step.id]) {
+      modified = { ...modified, context_keywords: kwOverrides[step.id] };
+    }
+    return modified;
+  }
+
+  getAvailablePhrases() {
+    const mod = this.getDiffMod();
+    const phrases = {};
+    for (const [cat, list] of Object.entries(this.data.phrases)) {
+      const filtered = list.filter(p => p.difficulty <= this.difficulty);
+      if (filtered.length > 0) {
+        phrases[cat] = filtered.map(p => ({
+          ...p,
+          used: this.usedPhrases.has(p.id),
+          showEn: mod.translations_visible,
+          ...(p.politeness_tag ? { politeness_tag: p.politeness_tag } : {})
+        }));
+      }
+    }
+    if (this.currentStep && this.currentStep.context_phrases) {
+      phrases.context = this.currentStep.context_phrases.map(p => ({
+        ...p,
+        used: this.usedPhrases.has(p.id),
+        showEn: mod.translations_visible,
+        ...(p.politeness_tag ? { politeness_tag: p.politeness_tag } : {})
+      }));
+    }
+    return phrases;
+  }
+
+  addToChain(phraseId) {
+    if (this.chain.length >= 3) return false;
+    if (this.chain.find(p => p.id === phraseId)) return false;
+    const phrase = this._findPhrase(phraseId);
+    if (!phrase) return false;
+    this.chain.push(phrase);
+    return true;
+  }
+
+  removeFromChain(phraseId) {
+    this.chain = this.chain.filter(p => p.id !== phraseId);
+  }
+
+  getChain() { return [...this.chain]; }
+
+  _findPhrase(id) {
+    for (const list of Object.values(this.data.phrases)) {
+      const found = list.find(p => p.id === id);
+      if (found) return found;
+    }
+    if (this.currentStep && this.currentStep.context_phrases) {
+      const found = this.currentStep.context_phrases.find(p => p.id === id);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  _getPhraseCategory(id) {
+    for (const [cat, list] of Object.entries(this.data.phrases)) {
+      if (list.find(p => p.id === id)) return cat;
+    }
+    if (this.currentStep && this.currentStep.context_phrases) {
+      if (this.currentStep.context_phrases.find(p => p.id === id)) return 'context';
+    }
+    return null;
+  }
+
+  submitChain() {
+    if (this.chain.length === 0 || !this.currentStep) return null;
+
+    this.turns++;
+    this.totalTurns++;
+    const step = this.currentStep;
+    const chainCats = this.chain.map(p => this._getPhraseCategory(p.id));
+    const chainIds = this.chain.map(p => p.id);
+
+    // Mark phrases as used
+    chainIds.forEach(id => this.usedPhrases.add(id));
+
+    // Politeness tracking
+    for (const p of this.chain) {
+      if (p.politeness_tag && !this.politeActions.has(p.politeness_tag)) {
+        this.politeActions.add(p.politeness_tag);
+        this.politeScore += 5;
+        this.totalPolite += 5;
+      }
+    }
+
+    // Check if any phrase is in accept_phrases
+    const accepted = chainIds.some(id => step.accept_phrases && step.accept_phrases.includes(id));
+
+    // Check intents — context phrases count as valid intent
+    const validIntents = step.valid_intents || [];
+    const hasValidIntent = chainCats.some(c => validIntents.includes(c));
+    const hasContext = chainCats.includes('context');
+
+    // Check context keywords
+    const chainText = this.chain.map(p => p.es).join(' ').toLowerCase();
+    const keywords = step.context_keywords || [];
+    const hasKeywords = keywords.length === 0 || keywords.some(k => chainText.includes(k.toLowerCase()));
+
+    // Chain bonus check
+    let chainBonus = false;
+    if (step.chain_bonus && this.chain.length >= 2) {
+      const bonusSeq = Array.isArray(step.chain_bonus) ? step.chain_bonus : [];
+      if (bonusSeq.length > 0 && bonusSeq.every((cat, i) => chainCats[i] === cat)) {
+        chainBonus = true;
+        this.chainBonuses++;
+        this.totalChains++;
+      }
+    }
+
+    // Determine success — context phrase with right keywords is sufficient
+    const success = (accepted || hasValidIntent || (hasContext && hasKeywords)) && hasKeywords;
+
+    if (success) {
+      this.score += 10 + (chainBonus ? 5 : 0) + (this.chain.length > 1 ? 3 : 0);
+
+      // Find next step
+      const firstIntent = chainCats.find(c => validIntents.includes(c)) || chainCats[0];
+      let nextId = step.on_success
+        || step[`on_success_${firstIntent}`]
+        || step.on_success_affirm;
+
+      this.chain = [];
+
+      if (nextId === 'complete') {
+        const key = `${this.scenario.id}_d${this.difficulty}`;
+        const prev = this.completed[key];
+        const current = { score: this.score, turns: this.turns, chains: this.chainBonuses };
+        // Keep best score, or save if first time
+        if (!prev || current.score > prev.score) {
+          this.completed[key] = current;
+        }
+        this._saveCompleted();
+        return { type: 'complete', chainBonus, isNewBest: !prev || current.score > prev.score, prevBest: prev, politeScore: this.politeScore, politeActions: [...this.politeActions] };
+      }
+
+      const nextStep = this.scenario.steps.find(s => s.id === nextId);
+      if (nextStep) {
+        this.currentStep = this._resolveStep(nextStep);
+        return { type: 'success', chainBonus, nextStep: this.currentStep };
+      }
+    }
+
+    // Failure — find appropriate fail response
+    this.chain = [];
+    const failResponses = step.on_fail || [];
+    let failMsg = null;
+
+    if (!hasKeywords && failResponses.find(f => f.trigger === 'no_keyword')) {
+      failMsg = failResponses.find(f => f.trigger === 'no_keyword');
+    } else if (!hasValidIntent && failResponses.find(f => f.trigger === 'wrong_intent')) {
+      failMsg = failResponses.find(f => f.trigger === 'wrong_intent');
+    } else if (failResponses.find(f => f.trigger === firstIntent)) {
+      failMsg = failResponses.find(f => f.trigger === firstIntent);
+    } else {
+      failMsg = failResponses[0];
+    }
+
+    return {
+      type: 'fail',
+      npc_says: failMsg ? failMsg.npc : '¿Cómo dice?',
+      npc_says_en: failMsg ? failMsg.npc_en : "What did you say?"
+    };
+  }
+
+  isCompleted(scenarioId) {
+    return Object.keys(this.completed).some(k => k.startsWith(scenarioId + '_'));
+  }
+
+  getCompletedInfo(scenarioId) {
+    const key = `${scenarioId}_d${this.difficulty}`;
+    return this.completed[key] || null;
+  }
+}
+
+
+/* ═══════════════════════════════════════════
+   UI CONTROLLER
+   ═══════════════════════════════════════════ */
+
+class DialogUI {
+  constructor(engine) {
+    this.engine = engine;
+    this.activeTab = 'greet';
+    this.dom = {
+      taskText: document.getElementById('task-text'),
+      taskEn: document.getElementById('task-en'),
+      scenarioList: document.getElementById('scenario-list'),
+      dialogArea: document.getElementById('dialog-area'),
+      screenSelect: document.getElementById('screen-select'),
+      picker: document.getElementById('picker'),
+      pickerTabs: document.getElementById('picker-tabs'),
+      phraseGrid: document.getElementById('phrase-grid'),
+      chainPreview: document.getElementById('chain-preview'),
+      sendBtn: document.getElementById('send-btn'),
+      statDone: document.getElementById('stat-done'),
+      statTurns: document.getElementById('stat-turns'),
+      statChains: document.getElementById('stat-chains'),
+      statPolite: document.getElementById('stat-polite'),
+      completion: document.getElementById('completion'),
+      completionMsg: document.getElementById('completion-msg'),
+      compTurns: document.getElementById('comp-turns'),
+      compChains: document.getElementById('comp-chains'),
+      compScore: document.getElementById('comp-score'),
+      compPolite: document.getElementById('comp-polite'),
+      bestInfo: document.getElementById('best-info'),
+      nextBtn: document.getElementById('next-btn'),
+      replayBtn: document.getElementById('replay-btn')
+    };
+  }
+
+  init() {
+    this._renderScenarios();
+    this._bindDifficulty();
+    this._bindSend();
+    this._bindNext();
+    this._updateStats();
+  }
+
+  _bindDifficulty() {
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.engine.setDifficulty(parseInt(btn.dataset.diff));
+        this._renderScenarios();
+        if (this.engine.scenario) {
+          this._renderPhrases();
+        }
+      });
+    });
+  }
+
+  _bindSend() {
+    this.dom.sendBtn.addEventListener('click', () => this._sendChain());
+  }
+
+  _bindNext() {
+    this.dom.nextBtn.addEventListener('click', () => {
+      this.dom.completion.classList.remove('active');
+      // Find next uncompleted scenario
+      const scenarios = this.engine.data.scenarios;
+      const current = scenarios.findIndex(s => s.id === this.engine.scenario.id);
+      const next = scenarios[(current + 1) % scenarios.length];
+      this._startScenario(next.id);
+    });
+    this.dom.replayBtn.addEventListener('click', () => {
+      this.dom.completion.classList.remove('active');
+      this._startScenario(this.engine.scenario.id);
+    });
+  }
+
+  _renderScenarios() {
+    const container = this.dom.scenarioList;
+    const h3 = container.querySelector('h3');
+    container.innerHTML = '';
+    container.appendChild(h3);
+
+    const byCategory = {};
+    this.engine.data.scenarios.forEach(s => {
+      if (!byCategory[s.category]) byCategory[s.category] = [];
+      byCategory[s.category].push(s);
+    });
+
+    const catLabels = { transport: 'Transporte', shopping: 'Compras', services: 'Servicios' };
+
+    for (const [cat, scenarios] of Object.entries(byCategory)) {
+      const catH = document.createElement('h3');
+      catH.textContent = catLabels[cat] || cat;
+      catH.style.marginTop = '.8rem';
+      container.appendChild(catH);
+
+      scenarios.forEach(s => {
+        const div = document.createElement('div');
+        div.className = 'scenario-item';
+        div.dataset.id = s.id;
+        const done = this.engine.isCompleted(s.id);
+        const info = this.engine.getCompletedInfo(s.id);
+        let metaHtml = s.title_en;
+        if (done && info) {
+          metaHtml += ` <span class="done">✓ ${info.score}pts · ${info.turns}t</span>`;
+        } else if (done) {
+          metaHtml += ' <span class="done">✓</span>';
+        }
+        div.innerHTML = `
+          <div class="title">${s.title}</div>
+          <div class="meta">${metaHtml}</div>
+        `;
+        div.addEventListener('click', () => this._startScenario(s.id));
+        if (this.engine.scenario && this.engine.scenario.id === s.id) {
+          div.classList.add('active');
+        }
+        container.appendChild(div);
+      });
+    }
+  }
+
+  _startScenario(id) {
+    const step = this.engine.startScenario(id);
+    if (!step) return;
+
+    // Update sidebar
+    this._renderScenarios();
+    const s = this.engine.scenario;
+    const mod = this.engine.getDiffMod();
+    const variant = this.engine.activeVariant;
+    this.dom.taskText.textContent = variant ? variant.task_es : s.task.es;
+    this.dom.taskEn.textContent = mod.translations_visible ? (variant ? variant.task_en : s.task.en) : '';
+
+    // Clear dialog, show NPC
+    this.dom.screenSelect.style.display = 'none';
+    this.dom.dialogArea.innerHTML = '';
+    this._addNpcBubble(step.npc_says, step.npc_says_en, s.npc);
+
+    // Show picker
+    this.dom.picker.style.display = '';
+    this.activeTab = (step.context_phrases && step.context_phrases.length > 0) ? 'context' : 'greet';
+    this._renderPhrases();
+    this._updateChainPreview();
+  }
+
+  _addNpcBubble(text, textEn, npc) {
+    const mod = this.engine.getDiffMod();
+    const div = document.createElement('div');
+    div.className = 'bubble npc';
+    div.innerHTML = `
+      <div class="name">${npc.name} — ${npc.role}</div>
+      <div>${text}</div>
+      ${mod.translations_visible && textEn ? `<div class="translation">${textEn}</div>` : ''}
+    `;
+    this.dom.dialogArea.appendChild(div);
+    this._scrollDialog();
+  }
+
+  _addPlayerBubble(text) {
+    const div = document.createElement('div');
+    div.className = 'bubble player';
+    div.textContent = text;
+    this.dom.dialogArea.appendChild(div);
+    this._scrollDialog();
+  }
+
+  _addSystemBubble(text, type = 'system') {
+    const div = document.createElement('div');
+    div.className = `bubble ${type}`;
+    div.textContent = text;
+    this.dom.dialogArea.appendChild(div);
+    this._scrollDialog();
+  }
+
+  _scrollDialog() {
+    requestAnimationFrame(() => {
+      this.dom.dialogArea.scrollTop = this.dom.dialogArea.scrollHeight;
+    });
+  }
+
+  _renderPhrases() {
+    const phrases = this.engine.getAvailablePhrases();
+    const categories = Object.keys(phrases);
+
+    // Fall back if active tab no longer exists (e.g. step changed)
+    if (!categories.includes(this.activeTab)) {
+      this.activeTab = categories[0] || 'greet';
+    }
+
+    // Tabs
+    this.dom.pickerTabs.innerHTML = '';
+    categories.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = `picker-tab ${cat === this.activeTab ? 'active' : ''} ${cat === 'context' ? 'context-tab' : ''}`;
+      const catLabels = {
+        greet: 'Saludar', affirm: 'Afirmar', deny: 'Negar', clarify: 'Aclarar',
+        apologize: 'Disculpar', request: 'Pedir', negotiate: 'Negociar', farewell: 'Despedir',
+        thank: 'Agradecer', context: '★ Contexto'
+      };
+      btn.innerHTML = `${catLabels[cat] || cat}<span class="count">${phrases[cat].length}</span>`;
+      btn.addEventListener('click', () => {
+        this.activeTab = cat;
+        this._renderPhrases();
+      });
+      this.dom.pickerTabs.appendChild(btn);
+    });
+
+    // Phrase buttons
+    this.dom.phraseGrid.innerHTML = '';
+    const activePhrases = phrases[this.activeTab] || [];
+    const chain = this.engine.getChain();
+    const chainIds = chain.map(p => p.id);
+
+    activePhrases.forEach(p => {
+      const btn = document.createElement('button');
+      const isSelected = chainIds.includes(p.id);
+      const isUsed = p.used && !isSelected;
+      btn.className = `phrase-btn ${isSelected ? 'selected' : ''} ${isUsed ? 'used' : ''} ${this.activeTab === 'context' ? 'context-phrase' : ''}`;
+      btn.innerHTML = `${p.es}${p.showEn ? `<span class="en">${p.en}</span>` : ''}`;
+      btn.addEventListener('click', () => {
+        if (isSelected) {
+          this.engine.removeFromChain(p.id);
+        } else {
+          this.engine.addToChain(p.id);
+        }
+        this._renderPhrases();
+        this._updateChainPreview();
+      });
+      this.dom.phraseGrid.appendChild(btn);
+    });
+  }
+
+  _updateChainPreview() {
+    const chain = this.engine.getChain();
+    this.dom.chainPreview.innerHTML = '';
+    chain.forEach((p, i) => {
+      if (i > 0) {
+        const conn = document.createElement('span');
+        conn.className = 'chain-connector';
+        conn.textContent = '+';
+        this.dom.chainPreview.appendChild(conn);
+      }
+      const chip = document.createElement('span');
+      const isContext = this.engine._getPhraseCategory(p.id) === 'context';
+      chip.className = `chain-chip ${isContext ? 'context' : ''}`;
+      chip.textContent = p.es;
+      chip.addEventListener('click', () => {
+        this.engine.removeFromChain(p.id);
+        this._renderPhrases();
+        this._updateChainPreview();
+      });
+      this.dom.chainPreview.appendChild(chip);
+    });
+    this.dom.sendBtn.classList.toggle('ready', chain.length > 0);
+  }
+
+  _sendChain() {
+    const chain = this.engine.getChain();
+    if (chain.length === 0) return;
+
+    // Show player bubble
+    const playerText = chain.map(p => p.es).join(' ');
+    this._addPlayerBubble(playerText);
+
+    // Submit to engine
+    const result = this.engine.submitChain();
+    if (!result) return;
+
+    this._updateChainPreview();
+    this._updateStats();
+
+    if (result.type === 'complete') {
+      if (result.chainBonus) {
+        this._addSystemBubble('🔗 ¡Cadena bonus!');
+      }
+      const s = this.engine.scenario;
+      const mod = this.engine.getDiffMod();
+      const msg = s.completion_message;
+      setTimeout(() => {
+        this._addSystemBubble(msg.es);
+        this.dom.picker.style.display = 'none';
+        // Show completion overlay
+        this.dom.completionMsg.textContent = mod.translations_visible ? `${msg.es}\n${msg.en}` : msg.es;
+        this.dom.compTurns.textContent = this.engine.turns;
+        this.dom.compChains.textContent = this.engine.chainBonuses;
+        this.dom.compScore.textContent = this.engine.score;
+        this.dom.compPolite.textContent = this.engine.politeScore;
+        if (result.isNewBest && result.prevBest) {
+          this.dom.bestInfo.textContent = `🏆 ¡Nuevo récord! (anterior: ${result.prevBest.score} pts)`;
+          this.dom.bestInfo.style.color = 'var(--green)';
+        } else if (result.isNewBest) {
+          this.dom.bestInfo.textContent = '🏆 ¡Primera victoria!';
+          this.dom.bestInfo.style.color = 'var(--green)';
+        } else {
+          this.dom.bestInfo.textContent = `Mejor puntuación: ${result.prevBest.score} pts`;
+          this.dom.bestInfo.style.color = 'var(--muted)';
+        }
+        this.dom.completion.classList.add('active');
+        this._renderScenarios();
+      }, 600);
+      return;
+    }
+
+    if (result.type === 'success') {
+      if (result.chainBonus) {
+        this._addSystemBubble('🔗 ¡Cadena bonus! +5 puntos');
+      }
+      setTimeout(() => {
+        this._addNpcBubble(result.nextStep.npc_says, result.nextStep.npc_says_en, this.engine.scenario.npc);
+        if (result.nextStep.context_phrases && result.nextStep.context_phrases.length > 0) {
+          this.activeTab = 'context';
+        }
+        this._renderPhrases();
+      }, 400);
+      return;
+    }
+
+    if (result.type === 'fail') {
+      this._addSystemBubble('Intenta otra combinación.', 'error');
+      setTimeout(() => {
+        this._addNpcBubble(result.npc_says, result.npc_says_en, this.engine.scenario.npc);
+        this._renderPhrases();
+      }, 400);
+    }
+  }
+
+  _updateStats() {
+    const done = Object.keys(this.engine.completed).length;
+    this.dom.statDone.textContent = done;
+    this.dom.statTurns.textContent = this.engine.totalTurns;
+    this.dom.statChains.textContent = this.engine.totalChains;
+    this.dom.statPolite.textContent = this.engine.totalPolite;
+  }
+}
+
+
+/* ═══════════════════════════════════════════
+   BOOTSTRAP
+   ═══════════════════════════════════════════ */
+(async function boot() {
+  let data = null;
+  try {
+    const resp = await fetch('dialog-data.json');
+    if (resp.ok) data = await resp.json();
+  } catch (e) {
+    console.error('[Diálogos] Failed to load dialog-data.json:', e);
+  }
+
+  if (!data) {
+    document.getElementById('screen-select').innerHTML = `
+      <h2 style="color:var(--red)">Error</h2>
+      <p>No se pudo cargar dialog-data.json</p>
+    `;
+    return;
+  }
+
+  const engine = new DialogEngine(data);
+  const ui = new DialogUI(engine);
+  ui.init();
+
+  window.__engine = engine;
+  window.__ui = ui;
+})();
+</script>
+</body>
+</html>

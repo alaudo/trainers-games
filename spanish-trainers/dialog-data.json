@@ -1,0 +1,1113 @@
+{
+  "meta": {
+    "title": "Diálogos — Entrenador de Español",
+    "version": "1.0",
+    "description": "Interactive Spanish dialog trainer with phrase chaining and NPC complications"
+  },
+
+  "difficulty_modifiers": {
+    "1": { "label": "Turístico", "label_en": "Tourist", "hints": true, "translations_visible": true, "npc_complications": false, "chain_required": false, "max_phrases_shown": 8 },
+    "2": { "label": "Conversacional", "label_en": "Conversational", "hints": true, "translations_visible": false, "npc_complications": false, "chain_required": false, "max_phrases_shown": 15 },
+    "3": { "label": "Nativo", "label_en": "Native", "hints": false, "translations_visible": false, "npc_complications": true, "chain_required": true, "max_phrases_shown": 999 }
+  },
+
+  "chain_rules": {
+    "valid_sequences": [
+      ["greet", "request"],
+      ["greet", "affirm"],
+      ["apologize", "clarify"],
+      ["apologize", "request"],
+      ["clarify", "request"],
+      ["affirm", "request"],
+      ["deny", "clarify"],
+      ["deny", "negotiate"],
+      ["negotiate", "request"],
+      ["request", "farewell"],
+      ["affirm", "farewell"],
+      ["greet", "request", "negotiate"],
+      ["apologize", "clarify", "request"],
+      ["deny", "negotiate", "request"],
+      ["affirm", "negotiate", "farewell"],
+      ["thank", "farewell"],
+      ["affirm", "thank"],
+      ["affirm", "thank", "farewell"],
+      ["thank", "affirm"]
+    ],
+    "invalid_sequences": [
+      ["farewell", "greet"],
+      ["farewell", "request"],
+      ["deny", "affirm"],
+      ["affirm", "deny"]
+    ]
+  },
+
+  "phrases": {
+    "greet": [
+      { "id": "g01", "es": "¡Buenos días!", "en": "Good morning!", "register": "formal", "difficulty": 1, "politeness_tag": "greeting" },
+      { "id": "g02", "es": "¡Buenas tardes!", "en": "Good afternoon!", "register": "formal", "difficulty": 1, "politeness_tag": "greeting" },
+      { "id": "g03", "es": "¡Buenas noches!", "en": "Good evening!", "register": "formal", "difficulty": 1, "politeness_tag": "greeting" },
+      { "id": "g04", "es": "¡Hola!", "en": "Hi!", "register": "casual", "difficulty": 1, "politeness_tag": "greeting" },
+      { "id": "g05", "es": "¡Hola, buenas!", "en": "Hey, hello!", "register": "casual", "difficulty": 1, "politeness_tag": "greeting" },
+      { "id": "g06", "es": "¿Qué tal?", "en": "How's it going?", "register": "casual", "difficulty": 1 },
+      { "id": "g07", "es": "¿Cómo está usted?", "en": "How are you? (formal)", "register": "formal", "difficulty": 1, "politeness_tag": "formal_address" },
+      { "id": "g08", "es": "¿Cómo le va?", "en": "How's it going for you?", "register": "formal", "difficulty": 2 },
+      { "id": "g09", "es": "Mucho gusto.", "en": "Nice to meet you.", "register": "formal", "difficulty": 1 },
+      { "id": "g10", "es": "Encantado de conocerle.", "en": "Delighted to meet you.", "register": "formal", "difficulty": 2 },
+      { "id": "g11", "es": "¿Qué hay de nuevo?", "en": "What's new?", "register": "casual", "difficulty": 2 },
+      { "id": "g12", "es": "¡Cuánto tiempo sin verle!", "en": "Long time no see!", "register": "formal", "difficulty": 3 },
+      { "id": "g13", "es": "Oiga, disculpe...", "en": "Excuse me, listen...", "register": "formal", "difficulty": 2 },
+      { "id": "g14", "es": "Perdone que le moleste.", "en": "Sorry to bother you.", "register": "formal", "difficulty": 2, "politeness_tag": "apology" },
+      { "id": "g15", "es": "Mire, necesito su ayuda.", "en": "Look, I need your help.", "register": "neutral", "difficulty": 2 }
+    ],
+
+    "affirm": [
+      { "id": "a01", "es": "Sí, exacto.", "en": "Yes, exactly.", "register": "neutral", "difficulty": 1 },
+      { "id": "a02", "es": "Claro que sí.", "en": "Of course.", "register": "casual", "difficulty": 1 },
+      { "id": "a03", "es": "Por supuesto.", "en": "Of course.", "register": "formal", "difficulty": 1 },
+      { "id": "a04", "es": "Eso es.", "en": "That's it.", "register": "neutral", "difficulty": 1 },
+      { "id": "a05", "es": "De acuerdo.", "en": "Agreed.", "register": "neutral", "difficulty": 1 },
+      { "id": "a06", "es": "Perfecto, así queda.", "en": "Perfect, that's settled.", "register": "neutral", "difficulty": 2 },
+      { "id": "a07", "es": "Me parece bien.", "en": "Sounds good to me.", "register": "neutral", "difficulty": 1 },
+      { "id": "a08", "es": "Vale, trato hecho.", "en": "OK, it's a deal.", "register": "casual", "difficulty": 2 },
+      { "id": "a09", "es": "Estupendo.", "en": "Wonderful.", "register": "neutral", "difficulty": 1 },
+      { "id": "a10", "es": "Sin problema.", "en": "No problem.", "register": "casual", "difficulty": 1 },
+      { "id": "a11", "es": "Tiene toda la razón.", "en": "You're absolutely right.", "register": "formal", "difficulty": 2 },
+      { "id": "a12", "es": "Justo lo que necesitaba.", "en": "Just what I needed.", "register": "neutral", "difficulty": 2 },
+      { "id": "a13", "es": "No podría estar más de acuerdo.", "en": "I couldn't agree more.", "register": "formal", "difficulty": 3 },
+      { "id": "a14", "es": "Eso me viene de perlas.", "en": "That suits me perfectly.", "register": "casual", "difficulty": 3 },
+      { "id": "a15", "es": "Faltaría más.", "en": "But of course. / Don't mention it.", "register": "casual", "difficulty": 3 },
+      { "id": "a16", "es": "Hecho.", "en": "Done.", "register": "casual", "difficulty": 1 },
+      { "id": "a17", "es": "Así lo haremos.", "en": "That's what we'll do.", "register": "formal", "difficulty": 2 },
+      { "id": "a18", "es": "Me parece razonable.", "en": "Seems reasonable to me.", "register": "formal", "difficulty": 2 },
+      { "id": "a19", "es": "Sí, sí, eso mismo.", "en": "Yes, yes, exactly that.", "register": "casual", "difficulty": 1 },
+      { "id": "a20", "es": "Venga, vale.", "en": "Come on, OK.", "register": "casual", "difficulty": 1 },
+      { "id": "a21", "es": "Claro, cómo no.", "en": "Sure, why not.", "register": "casual", "difficulty": 1 },
+      { "id": "a22", "es": "Desde luego.", "en": "Certainly.", "register": "formal", "difficulty": 1 },
+      { "id": "a23", "es": "Efectivamente.", "en": "Indeed.", "register": "formal", "difficulty": 2 },
+      { "id": "a24", "es": "Eso, eso.", "en": "That's it, that's it.", "register": "casual", "difficulty": 1 },
+      { "id": "a25", "es": "Cien por cien.", "en": "One hundred percent.", "register": "casual", "difficulty": 2 },
+      { "id": "a26", "es": "Sin duda.", "en": "Without a doubt.", "register": "neutral", "difficulty": 1 },
+      { "id": "a27", "es": "¡Pues claro!", "en": "But of course!", "register": "casual", "difficulty": 1 },
+      { "id": "a28", "es": "Totalmente de acuerdo.", "en": "Totally agree.", "register": "neutral", "difficulty": 1 },
+      { "id": "a29", "es": "Así es.", "en": "That's how it is.", "register": "neutral", "difficulty": 1 },
+      { "id": "a30", "es": "¡Genial!", "en": "Great!", "register": "casual", "difficulty": 1 },
+      { "id": "a31", "es": "Correcto.", "en": "Correct.", "register": "neutral", "difficulty": 1 },
+      { "id": "a32", "es": "Ya lo creo.", "en": "You bet.", "register": "casual", "difficulty": 2 },
+      { "id": "a33", "es": "Encantado.", "en": "Gladly.", "register": "formal", "difficulty": 1 },
+      { "id": "a34", "es": "Con mucho gusto.", "en": "With pleasure.", "register": "formal", "difficulty": 2 },
+      { "id": "a35", "es": "Ni lo dude.", "en": "Don't doubt it.", "register": "casual", "difficulty": 3 }
+    ],
+
+    "deny": [
+      { "id": "d01", "es": "No, gracias.", "en": "No, thanks.", "register": "neutral", "difficulty": 1 },
+      { "id": "d02", "es": "No me interesa.", "en": "I'm not interested.", "register": "neutral", "difficulty": 1 },
+      { "id": "d03", "es": "Prefiero que no.", "en": "I'd rather not.", "register": "formal", "difficulty": 2 },
+      { "id": "d04", "es": "Eso no es lo que pedí.", "en": "That's not what I asked for.", "register": "neutral", "difficulty": 2 },
+      { "id": "d05", "es": "Me temo que no puedo aceptar eso.", "en": "I'm afraid I can't accept that.", "register": "formal", "difficulty": 2 },
+      { "id": "d06", "es": "Ni hablar.", "en": "No way.", "register": "casual", "difficulty": 2 },
+      { "id": "d07", "es": "Eso es demasiado.", "en": "That's too much.", "register": "neutral", "difficulty": 1 },
+      { "id": "d08", "es": "No me convence.", "en": "I'm not convinced.", "register": "neutral", "difficulty": 2 },
+      { "id": "d09", "es": "Lo siento, pero no.", "en": "I'm sorry, but no.", "register": "neutral", "difficulty": 1 },
+      { "id": "d10", "es": "No es lo que tenía en mente.", "en": "That's not what I had in mind.", "register": "formal", "difficulty": 2 },
+      { "id": "d11", "es": "Imposible a ese precio.", "en": "Impossible at that price.", "register": "neutral", "difficulty": 2 },
+      { "id": "d12", "es": "De eso nada.", "en": "Nothing of the sort.", "register": "casual", "difficulty": 3 },
+      { "id": "d13", "es": "Con todo respeto, no estoy de acuerdo.", "en": "With all due respect, I disagree.", "register": "formal", "difficulty": 3 },
+      { "id": "d14", "es": "Ni de broma.", "en": "Not a chance / You must be joking.", "register": "casual", "difficulty": 3 },
+      { "id": "d15", "es": "Paso.", "en": "I'll pass.", "register": "casual", "difficulty": 2 },
+      { "id": "d16", "es": "No, no, no.", "en": "No, no, no.", "register": "casual", "difficulty": 1 },
+      { "id": "d17", "es": "Qué va.", "en": "No way. / Not at all.", "register": "casual", "difficulty": 2 },
+      { "id": "d18", "es": "Para nada.", "en": "Not at all.", "register": "casual", "difficulty": 1 },
+      { "id": "d19", "es": "En absoluto.", "en": "Absolutely not.", "register": "formal", "difficulty": 2 },
+      { "id": "d20", "es": "No me parece bien.", "en": "I don't think that's right.", "register": "neutral", "difficulty": 2 },
+      { "id": "d21", "es": "No es lo que busco.", "en": "That's not what I'm looking for.", "register": "neutral", "difficulty": 1 },
+      { "id": "d22", "es": "Me lo voy a pensar.", "en": "I'll think about it.", "register": "neutral", "difficulty": 2 },
+      { "id": "d23", "es": "No, mejor no.", "en": "No, better not.", "register": "casual", "difficulty": 1 },
+      { "id": "d24", "es": "No creo que sea buena idea.", "en": "I don't think that's a good idea.", "register": "formal", "difficulty": 2 },
+      { "id": "d25", "es": "Eso no me vale.", "en": "That doesn't work for me.", "register": "casual", "difficulty": 2 },
+      { "id": "d26", "es": "Definitivamente no.", "en": "Definitely not.", "register": "neutral", "difficulty": 1 },
+      { "id": "d27", "es": "Así no, gracias.", "en": "Not like that, thanks.", "register": "neutral", "difficulty": 2 },
+      { "id": "d28", "es": "Quizá en otra ocasión.", "en": "Maybe another time.", "register": "formal", "difficulty": 2 },
+      { "id": "d29", "es": "No, lo dejo.", "en": "No, I'll leave it.", "register": "casual", "difficulty": 1 }
+    ],
+
+    "clarify": [
+      { "id": "c01", "es": "¿Perdone, puede repetir?", "en": "Sorry, can you repeat that?", "register": "formal", "difficulty": 1 },
+      { "id": "c02", "es": "¿Cómo dice?", "en": "What did you say?", "register": "formal", "difficulty": 1 },
+      { "id": "c03", "es": "No le he entendido bien.", "en": "I didn't quite understand you.", "register": "formal", "difficulty": 1 },
+      { "id": "c04", "es": "¿A qué se refiere exactamente?", "en": "What exactly do you mean?", "register": "formal", "difficulty": 2 },
+      { "id": "c05", "es": "¿Me lo puede explicar de otra manera?", "en": "Can you explain it another way?", "register": "formal", "difficulty": 2 },
+      { "id": "c06", "es": "A ver si me aclaro...", "en": "Let me get this straight...", "register": "neutral", "difficulty": 2 },
+      { "id": "c07", "es": "Quiere decir que...", "en": "You mean that...", "register": "neutral", "difficulty": 2 },
+      { "id": "c08", "es": "Creo que me he expresado mal.", "en": "I think I expressed myself wrong.", "register": "formal", "difficulty": 2 },
+      { "id": "c09", "es": "Lo que quiero decir es...", "en": "What I mean is...", "register": "neutral", "difficulty": 2 },
+      { "id": "c10", "es": "Más despacio, por favor.", "en": "Slower, please.", "register": "neutral", "difficulty": 1 },
+      { "id": "c11", "es": "Espere, déjeme pensar.", "en": "Wait, let me think.", "register": "neutral", "difficulty": 2 },
+      { "id": "c12", "es": "¿Puede hablar más lento?", "en": "Can you speak more slowly?", "register": "formal", "difficulty": 1 },
+      { "id": "c13", "es": "No me queda claro.", "en": "It's not clear to me.", "register": "neutral", "difficulty": 2 },
+      { "id": "c14", "es": "O sea, usted me está diciendo que...", "en": "So, you're telling me that...", "register": "neutral", "difficulty": 3 },
+      { "id": "c15", "es": "Vamos a ver, recapitulemos.", "en": "Let's see, let's recap.", "register": "formal", "difficulty": 3 },
+      { "id": "c16", "es": "Mejor probemos otra cosa.", "en": "Let's try something else.", "register": "neutral", "difficulty": 2 }
+    ],
+
+    "apologize": [
+      { "id": "p01", "es": "Perdone.", "en": "Excuse me.", "register": "formal", "difficulty": 1, "politeness_tag": "apology" },
+      { "id": "p02", "es": "Disculpe.", "en": "Pardon me.", "register": "formal", "difficulty": 1, "politeness_tag": "apology" },
+      { "id": "p03", "es": "Lo siento mucho.", "en": "I'm very sorry.", "register": "neutral", "difficulty": 1, "politeness_tag": "apology" },
+      { "id": "p04", "es": "Perdone la molestia.", "en": "Sorry for the trouble.", "register": "formal", "difficulty": 2, "politeness_tag": "apology" },
+      { "id": "p05", "es": "Lamento la confusión.", "en": "I'm sorry for the confusion.", "register": "formal", "difficulty": 2, "politeness_tag": "apology" },
+      { "id": "p06", "es": "Le pido disculpas.", "en": "I apologize to you.", "register": "formal", "difficulty": 2, "politeness_tag": "apology" },
+      { "id": "p07", "es": "No era mi intención.", "en": "That wasn't my intention.", "register": "formal", "difficulty": 2 },
+      { "id": "p08", "es": "Ha sido un malentendido.", "en": "It was a misunderstanding.", "register": "neutral", "difficulty": 2 },
+      { "id": "p09", "es": "Culpa mía.", "en": "My fault.", "register": "casual", "difficulty": 1 },
+      { "id": "p10", "es": "Mil disculpas.", "en": "A thousand apologies.", "register": "formal", "difficulty": 2 },
+      { "id": "p11", "es": "No volverá a pasar.", "en": "It won't happen again.", "register": "formal", "difficulty": 3 },
+      { "id": "p12", "es": "Siento haberle hecho perder el tiempo.", "en": "Sorry to have wasted your time.", "register": "formal", "difficulty": 3 }
+    ],
+
+    "request": [
+      { "id": "r01", "es": "Necesito...", "en": "I need...", "register": "neutral", "difficulty": 1 },
+      { "id": "r02", "es": "Quisiera...", "en": "I would like...", "register": "formal", "difficulty": 1 },
+      { "id": "r03", "es": "¿Podría ayudarme con...?", "en": "Could you help me with...?", "register": "formal", "difficulty": 1 },
+      { "id": "r04", "es": "¿Tiene...?", "en": "Do you have...?", "register": "neutral", "difficulty": 1 },
+      { "id": "r05", "es": "Me gustaría...", "en": "I would like...", "register": "formal", "difficulty": 1 },
+      { "id": "r06", "es": "¿Cuánto cuesta?", "en": "How much does it cost?", "register": "neutral", "difficulty": 1 },
+      { "id": "r07", "es": "¿Dónde puedo encontrar...?", "en": "Where can I find...?", "register": "neutral", "difficulty": 1 },
+      { "id": "r08", "es": "¿A qué hora...?", "en": "At what time...?", "register": "neutral", "difficulty": 1 },
+      { "id": "r09", "es": "Quiero reservar...", "en": "I want to book...", "register": "neutral", "difficulty": 1 },
+      { "id": "r10", "es": "Deme..., por favor.", "en": "Give me..., please.", "register": "neutral", "difficulty": 1 },
+      { "id": "r11", "es": "¿Sería posible...?", "en": "Would it be possible...?", "register": "formal", "difficulty": 2 },
+      { "id": "r12", "es": "¿Me puede recomendar algo?", "en": "Can you recommend something?", "register": "neutral", "difficulty": 2 },
+      { "id": "r13", "es": "¿Hay alguna alternativa?", "en": "Is there an alternative?", "register": "neutral", "difficulty": 2 },
+      { "id": "r14", "es": "Necesito que me lleve a...", "en": "I need you to take me to...", "register": "neutral", "difficulty": 2 },
+      { "id": "r15", "es": "¿Le importaría...?", "en": "Would you mind...?", "register": "formal", "difficulty": 2 },
+      { "id": "r16", "es": "Estoy buscando...", "en": "I'm looking for...", "register": "neutral", "difficulty": 1 },
+      { "id": "r17", "es": "¿Podría indicarme...?", "en": "Could you point me to...?", "register": "formal", "difficulty": 2 },
+      { "id": "r18", "es": "¿Tiene disponibilidad para...?", "en": "Do you have availability for...?", "register": "formal", "difficulty": 2 },
+      { "id": "r19", "es": "Póngame... también.", "en": "I'll also have...", "register": "neutral", "difficulty": 2 },
+      { "id": "r20", "es": "¿Me hace la cuenta?", "en": "Can I get the bill?", "register": "neutral", "difficulty": 2 },
+      { "id": "r21", "es": "Vengo a recoger...", "en": "I'm here to pick up...", "register": "neutral", "difficulty": 2 },
+      { "id": "r22", "es": "¿Se puede pagar con tarjeta?", "en": "Can I pay by card?", "register": "neutral", "difficulty": 2 },
+      { "id": "r23", "es": "Quisiera que me cortaran el pelo.", "en": "I'd like a haircut.", "register": "formal", "difficulty": 2 },
+      { "id": "r24", "es": "Necesito un corte y un afeitado.", "en": "I need a cut and a shave.", "register": "neutral", "difficulty": 2 },
+      { "id": "r25", "es": "¿Tienen hora libre?", "en": "Do you have an open slot?", "register": "neutral", "difficulty": 2 }
+    ],
+
+    "negotiate": [
+      { "id": "n01", "es": "¿No podría ser un poco menos?", "en": "Couldn't it be a bit less?", "register": "neutral", "difficulty": 2 },
+      { "id": "n02", "es": "Es un poco caro para mí.", "en": "It's a bit expensive for me.", "register": "neutral", "difficulty": 1 },
+      { "id": "n03", "es": "¿Me hace un descuento?", "en": "Can you give me a discount?", "register": "casual", "difficulty": 2 },
+      { "id": "n04", "es": "¿Y si llevo dos?", "en": "What if I take two?", "register": "casual", "difficulty": 2 },
+      { "id": "n05", "es": "He visto que en otro sitio cuesta menos.", "en": "I've seen it's cheaper elsewhere.", "register": "neutral", "difficulty": 2 },
+      { "id": "n06", "es": "¿No hay otra opción más económica?", "en": "Isn't there a cheaper option?", "register": "neutral", "difficulty": 2 },
+      { "id": "n07", "es": "¿Qué me ofrece por ese precio?", "en": "What do you offer at that price?", "register": "neutral", "difficulty": 2 },
+      { "id": "n08", "es": "Puedo pagar hasta...", "en": "I can pay up to...", "register": "neutral", "difficulty": 2 },
+      { "id": "n09", "es": "¿Incluye...?", "en": "Does it include...?", "register": "neutral", "difficulty": 1 },
+      { "id": "n10", "es": "Mire, yo le propongo...", "en": "Look, I propose...", "register": "neutral", "difficulty": 3 },
+      { "id": "n11", "es": "Hagamos una cosa...", "en": "Let's do this...", "register": "casual", "difficulty": 3 },
+      { "id": "n12", "es": "Si me lo deja en..., nos quedamos los dos contentos.", "en": "If you let me have it for..., we're both happy.", "register": "casual", "difficulty": 3 },
+      { "id": "n13", "es": "Le pago en efectivo si me rebaja.", "en": "I'll pay cash if you lower the price.", "register": "casual", "difficulty": 3 },
+      { "id": "n14", "es": "¿No me puede mejorar el precio?", "en": "Can't you do better on the price?", "register": "neutral", "difficulty": 2 },
+      { "id": "n15", "es": "¿Eso es el precio final?", "en": "Is that the final price?", "register": "neutral", "difficulty": 2 }
+    ],
+
+    "farewell": [
+      { "id": "f01", "es": "¡Gracias, adiós!", "en": "Thanks, goodbye!", "register": "neutral", "difficulty": 1 },
+      { "id": "f02", "es": "Muchas gracias por todo.", "en": "Thank you very much for everything.", "register": "formal", "difficulty": 1, "politeness_tag": "polite_farewell" },
+      { "id": "f03", "es": "¡Hasta luego!", "en": "See you later!", "register": "casual", "difficulty": 1 },
+      { "id": "f04", "es": "Que tenga un buen día.", "en": "Have a nice day.", "register": "formal", "difficulty": 1, "politeness_tag": "polite_farewell" },
+      { "id": "f05", "es": "Ha sido muy amable.", "en": "You've been very kind.", "register": "formal", "difficulty": 2, "politeness_tag": "polite_farewell" },
+      { "id": "f06", "es": "Se lo agradezco de verdad.", "en": "I really appreciate it.", "register": "formal", "difficulty": 2 },
+      { "id": "f07", "es": "¡Nos vemos!", "en": "See you!", "register": "casual", "difficulty": 1 },
+      { "id": "f08", "es": "Que le vaya bien.", "en": "All the best.", "register": "formal", "difficulty": 2 },
+      { "id": "f09", "es": "Un placer, como siempre.", "en": "A pleasure, as always.", "register": "formal", "difficulty": 3 },
+      { "id": "f10", "es": "Volveré otro día.", "en": "I'll come back another day.", "register": "neutral", "difficulty": 2 },
+      { "id": "f11", "es": "Le recomendaré a mis amigos.", "en": "I'll recommend you to my friends.", "register": "formal", "difficulty": 3, "politeness_tag": "polite_farewell" },
+      { "id": "f12", "es": "¡Chao!", "en": "Ciao!", "register": "casual", "difficulty": 1 }
+    ],
+
+    "thank": [
+      { "id": "t01", "es": "Gracias.", "en": "Thanks.", "register": "neutral", "difficulty": 1, "politeness_tag": "thanks" },
+      { "id": "t02", "es": "Muchas gracias.", "en": "Thank you very much.", "register": "neutral", "difficulty": 1, "politeness_tag": "thanks" },
+      { "id": "t03", "es": "Mil gracias.", "en": "A thousand thanks.", "register": "neutral", "difficulty": 1, "politeness_tag": "thanks" },
+      { "id": "t04", "es": "Muchísimas gracias.", "en": "Thank you so so much.", "register": "neutral", "difficulty": 1, "politeness_tag": "thanks" },
+      { "id": "t05", "es": "Se lo agradezco.", "en": "I appreciate it.", "register": "formal", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t06", "es": "Se lo agradezco mucho.", "en": "I really appreciate it.", "register": "formal", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t07", "es": "Le estoy muy agradecido.", "en": "I'm very grateful.", "register": "formal", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t08", "es": "Es usted muy amable.", "en": "You're very kind.", "register": "formal", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t09", "es": "Muy amable por su parte.", "en": "Very kind of you.", "register": "formal", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t10", "es": "Gracias por la ayuda.", "en": "Thanks for the help.", "register": "neutral", "difficulty": 1, "politeness_tag": "thanks" },
+      { "id": "t11", "es": "Gracias por su paciencia.", "en": "Thanks for your patience.", "register": "formal", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t12", "es": "Gracias por la información.", "en": "Thanks for the information.", "register": "neutral", "difficulty": 1, "politeness_tag": "thanks" },
+      { "id": "t13", "es": "No sabe cuánto se lo agradezco.", "en": "You have no idea how grateful I am.", "register": "formal", "difficulty": 3, "politeness_tag": "thanks" },
+      { "id": "t14", "es": "Ha sido de gran ayuda.", "en": "You've been a great help.", "register": "formal", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t15", "es": "De verdad, muchísimas gracias.", "en": "Really, thank you so much.", "register": "neutral", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t16", "es": "¡Qué amable!", "en": "How kind!", "register": "casual", "difficulty": 1, "politeness_tag": "thanks" },
+      { "id": "t17", "es": "¡Dios se lo pague!", "en": "God bless you! (idiomatic thanks)", "register": "casual", "difficulty": 3, "politeness_tag": "thanks" },
+      { "id": "t18", "es": "Te debo una.", "en": "I owe you one.", "register": "casual", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t19", "es": "Gracias, ha sido un placer.", "en": "Thanks, it's been a pleasure.", "register": "formal", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t20", "es": "¡Fenomenal, gracias!", "en": "Awesome, thanks!", "register": "casual", "difficulty": 1, "politeness_tag": "thanks" },
+      { "id": "t21", "es": "Oiga, muchas gracias por todo.", "en": "Hey, thanks a lot for everything.", "register": "neutral", "difficulty": 2, "politeness_tag": "thanks" },
+      { "id": "t22", "es": "No tengo palabras para agradecérselo.", "en": "I have no words to thank you.", "register": "formal", "difficulty": 3, "politeness_tag": "thanks" }
+    ]
+  },
+
+  "scenarios": [
+    {
+      "id": "taxi_airport",
+      "title": "Taxi al aeropuerto",
+      "title_en": "Taxi to the airport",
+      "category": "transport",
+      "difficulty": 1,
+      "task": { "es": "Pide un taxi al aeropuerto. Negocia el precio si es demasiado caro.", "en": "Get a taxi to the airport. Negotiate the price if it's too expensive." },
+      "npc": { "name": "Carlos", "role": "Taxista" },
+      "steps": [
+        {
+          "id": "s1",
+          "npc_says": "¡Buenas! ¿Adónde le llevo?",
+          "npc_says_en": "Hey! Where to?",
+          "valid_intents": ["request"],
+          "context_keywords": ["aeropuerto", "lleve"],
+          "context_phrases": [
+            { "id": "cx_taxi_1", "es": "al aeropuerto", "en": "to the airport" },
+            { "id": "cx_taxi_2", "es": "al aeropuerto, por favor", "en": "to the airport, please" },
+            { "id": "cx_taxi_3", "es": "que me lleve al aeropuerto", "en": "to take me to the airport" },
+            { "id": "cx_taxi_4", "es": "a la estación de tren", "en": "to the train station" }
+          ],
+          "accept_phrases": ["r01", "r02", "r05", "r14", "r16"],
+          "chain_bonus": ["greet", "request"],
+          "on_success": "s2",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "Perdone, no le entiendo. ¿Adónde quiere ir?", "npc_en": "Sorry, I don't understand. Where do you want to go?" },
+            { "trigger": "no_keyword", "npc": "Sí, pero... ¿adónde exactamente?", "npc_en": "Yes, but... where exactly?" }
+          ]
+        },
+        {
+          "id": "s2",
+          "npc_says": "Al aeropuerto, vale. Son 35 euros.",
+          "npc_says_en": "To the airport, OK. That's 35 euros.",
+          "valid_intents": ["affirm", "negotiate", "deny"],
+          "accept_phrases": ["a01", "a02", "a05", "a07", "n01", "n02", "n03", "n06", "d07"],
+          "chain_bonus": ["negotiate", "request"],
+          "on_success_affirm": "s4",
+          "on_success_negotiate": "s3",
+          "on_success_deny": "s3",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Entonces qué? ¿Vamos o no?", "npc_en": "So what? Are we going or not?" }
+          ],
+          "complication": {
+            "trigger_difficulty": 3,
+            "npc_says": "Al aeropuerto... bueno, a esta hora hay mucho tráfico. Le cobro 45.",
+            "npc_says_en": "To the airport... well, at this hour there's a lot of traffic. I'll charge 45.",
+            "replaces_step": "s2"
+          }
+        },
+        {
+          "id": "s3",
+          "npc_says": "Bueno, le dejo en 28. ¿Le parece?",
+          "npc_says_en": "OK, I'll do 28. Sound good?",
+          "valid_intents": ["affirm", "negotiate", "deny"],
+          "accept_phrases": ["a01", "a02", "a05", "a06", "a07", "a08", "d07", "n08"],
+          "chain_bonus": ["affirm", "farewell"],
+          "on_success_affirm": "s4",
+          "on_success_negotiate": "s3b",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "Oiga, ¿quiere el taxi o no?", "npc_en": "Hey, do you want the taxi or not?" }
+          ]
+        },
+        {
+          "id": "s3b",
+          "npc_says": "Es mi último precio. 28 euros, tómelo o déjelo.",
+          "npc_says_en": "That's my final price. 28 euros, take it or leave it.",
+          "valid_intents": ["affirm"],
+          "accept_phrases": ["a01", "a02", "a05", "a07", "a08", "a16"],
+          "on_success": "s4",
+          "on_fail": [
+            { "trigger": "deny", "npc": "Pues entonces pruebe suerte con otro taxi. ¡Adiós!", "npc_en": "Well then try your luck with another taxi. Bye!" }
+          ]
+        },
+        {
+          "id": "s4",
+          "npc_says": "Suba, suba. ¿Tiene equipaje?",
+          "npc_says_en": "Get in, get in. Do you have luggage?",
+          "valid_intents": ["affirm", "deny"],
+          "context_phrases": [
+            { "id": "cx_taxi_5", "es": "sí, una maleta", "en": "yes, one suitcase" },
+            { "id": "cx_taxi_6", "es": "sí, llevo dos maletas", "en": "yes, I have two suitcases" },
+            { "id": "cx_taxi_7", "es": "no, solo el bolso", "en": "no, just my bag" },
+            { "id": "cx_taxi_8", "es": "sí, va en el maletero", "en": "yes, it goes in the trunk" }
+          ],
+          "accept_phrases": ["a01", "a02", "a04", "d01", "d02"],
+          "on_success": "s5",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Maletas? ¿Lleva algo?", "npc_en": "Suitcases? Are you carrying anything?" }
+          ]
+        },
+        {
+          "id": "s5",
+          "npc_says": "Muy bien, ya llegamos en unos veinte minutos si no hay tráfico.",
+          "npc_says_en": "Great, we'll be there in about twenty minutes if there's no traffic.",
+          "valid_intents": ["affirm", "farewell", "thank"],
+          "accept_phrases": ["a01", "a07", "a09", "f01", "f02", "f04", "f05", "t01", "t02", "t03", "t04", "t10"],
+          "chain_bonus": ["affirm", "farewell"],
+          "on_success": "complete",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Perdone?", "npc_en": "Pardon?" }
+          ]
+        }
+      ],
+      "completion_message": { "es": "¡Has llegado al aeropuerto! ¡Buen viaje!", "en": "You've arrived at the airport! Have a good trip!" },
+      "variants": [
+        {
+          "task_es": "Pide un taxi al aeropuerto. Negocia el precio si es demasiado caro.",
+          "task_en": "Get a taxi to the airport. Negotiate the price if it's too expensive.",
+          "context_overrides": { "s1": [
+            {"id":"cx_taxi_1","es":"al aeropuerto","en":"to the airport"},
+            {"id":"cx_taxi_2","es":"al aeropuerto, por favor","en":"to the airport, please"},
+            {"id":"cx_taxi_3","es":"a la terminal 2 del aeropuerto","en":"to airport terminal 2"},
+            {"id":"cx_taxi_4","es":"a la estación de tren","en":"to the train station"}
+          ]}
+        },
+        {
+          "task_es": "Pide un taxi a la estación de Atocha.",
+          "task_en": "Get a taxi to Atocha station.",
+          "context_overrides": { "s1": [
+            {"id":"cx_taxi_1","es":"a la estación de Atocha","en":"to Atocha station"},
+            {"id":"cx_taxi_2","es":"a Atocha, por favor","en":"to Atocha, please"},
+            {"id":"cx_taxi_3","es":"a la estación de trenes","en":"to the train station"},
+            {"id":"cx_taxi_4","es":"al centro comercial","en":"to the shopping mall"}
+          ]},
+          "keyword_overrides": { "s1": ["Atocha", "estación"] }
+        },
+        {
+          "task_es": "Pide un taxi al hospital San Carlos.",
+          "task_en": "Get a taxi to San Carlos hospital.",
+          "context_overrides": { "s1": [
+            {"id":"cx_taxi_1","es":"al hospital San Carlos","en":"to San Carlos hospital"},
+            {"id":"cx_taxi_2","es":"al hospital, por favor","en":"to the hospital, please"},
+            {"id":"cx_taxi_3","es":"al Hospital San Carlos, es urgente","en":"to San Carlos hospital, it's urgent"},
+            {"id":"cx_taxi_4","es":"al parque del Retiro","en":"to Retiro park"}
+          ]},
+          "keyword_overrides": { "s1": ["hospital", "San Carlos"] }
+        }
+      ]
+    },
+
+    {
+      "id": "bus_ticket",
+      "title": "Billete de autobús",
+      "title_en": "Bus ticket",
+      "category": "transport",
+      "difficulty": 1,
+      "task": { "es": "Compra un billete de autobús a Sevilla para mañana por la mañana.", "en": "Buy a bus ticket to Seville for tomorrow morning." },
+      "npc": { "name": "Elena", "role": "Taquillera" },
+      "steps": [
+        {
+          "id": "s1",
+          "npc_says": "¡Buenos días! ¿En qué puedo ayudarle?",
+          "npc_says_en": "Good morning! How can I help you?",
+          "valid_intents": ["request"],
+          "context_keywords": ["billete", "Sevilla", "autobús"],
+          "context_phrases": [
+            { "id": "cx_bus_1", "es": "un billete a Sevilla", "en": "a ticket to Seville" },
+            { "id": "cx_bus_2", "es": "un billete de autobús para Sevilla", "en": "a bus ticket to Seville" },
+            { "id": "cx_bus_3", "es": "un billete a Sevilla para mañana", "en": "a ticket to Seville for tomorrow" },
+            { "id": "cx_bus_4", "es": "un pasaje a Granada", "en": "a ticket to Granada" }
+          ],
+          "accept_phrases": ["r01", "r02", "r05", "r09"],
+          "chain_bonus": ["greet", "request"],
+          "on_success": "s2",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "Dígame, ¿qué necesita?", "npc_en": "Tell me, what do you need?" },
+            { "trigger": "no_keyword", "npc": "¿Para qué destino?", "npc_en": "To which destination?" }
+          ]
+        },
+        {
+          "id": "s2",
+          "npc_says": "Sevilla... tenemos salidas a las 7:30, 9:00 y 11:15. ¿Cuál prefiere?",
+          "npc_says_en": "Seville... we have departures at 7:30, 9:00 and 11:15. Which do you prefer?",
+          "valid_intents": ["request", "clarify"],
+          "context_keywords": ["9", "nueve", "7", "siete", "11", "once", "mañana"],
+          "context_phrases": [
+            { "id": "cx_bus_5", "es": "el de las nueve", "en": "the nine o'clock one" },
+            { "id": "cx_bus_6", "es": "el de las 9 de la mañana", "en": "the 9 AM one" },
+            { "id": "cx_bus_7", "es": "el de las 7:30, por favor", "en": "the 7:30 one, please" },
+            { "id": "cx_bus_8", "es": "el de las 3 de la tarde", "en": "the 3 PM one" }
+          ],
+          "accept_phrases": ["r02", "r05", "r08", "c04"],
+          "on_success": "s3",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿A qué hora quiere salir?", "npc_en": "What time do you want to leave?" }
+          ],
+          "complication": {
+            "trigger_difficulty": 3,
+            "npc_says": "Sevilla... Uy, mañana por la mañana hay pocas plazas. Solo queda el de las 6:45 y el de las 11:15.",
+            "npc_says_en": "Seville... Oh, tomorrow morning there are few seats. Only the 6:45 and 11:15 are left.",
+            "replaces_step": "s2"
+          }
+        },
+        {
+          "id": "s3",
+          "npc_says": "Perfecto. ¿Ida y vuelta o solo ida? La ida cuesta 22 euros, ida y vuelta 38.",
+          "npc_says_en": "Perfect. Round trip or one-way? One-way is 22 euros, round trip 38.",
+          "valid_intents": ["request", "affirm", "clarify"],
+          "context_keywords": ["ida", "vuelta"],
+          "context_phrases": [
+            { "id": "cx_bus_9", "es": "ida y vuelta", "en": "round trip" },
+            { "id": "cx_bus_10", "es": "solo ida", "en": "one-way only" },
+            { "id": "cx_bus_11", "es": "ida y vuelta, por favor", "en": "round trip, please" },
+            { "id": "cx_bus_12", "es": "un abono mensual", "en": "a monthly pass" }
+          ],
+          "accept_phrases": ["r01", "r02", "r05", "c04", "r06"],
+          "on_success": "s4",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Ida y vuelta, o solo ida?", "npc_en": "Round trip or one-way?" }
+          ]
+        },
+        {
+          "id": "s4",
+          "npc_says": "Muy bien. ¿Paga en efectivo o con tarjeta?",
+          "npc_says_en": "Very well. Cash or card?",
+          "valid_intents": ["request", "affirm"],
+          "context_phrases": [
+            { "id": "cx_bus_13", "es": "con tarjeta", "en": "by card" },
+            { "id": "cx_bus_14", "es": "en efectivo", "en": "in cash" },
+            { "id": "cx_bus_15", "es": "con tarjeta, por favor", "en": "by card, please" },
+            { "id": "cx_bus_16", "es": "pago en efectivo", "en": "I'll pay cash" }
+          ],
+          "accept_phrases": ["r22", "a01", "a02", "a05", "a07", "a16", "a19", "a20", "a21", "a22", "a26", "a27", "a29", "a31"],
+          "on_success": "s5",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Efectivo o tarjeta?", "npc_en": "Cash or card?" }
+          ]
+        },
+        {
+          "id": "s5",
+          "npc_says": "Aquí tiene su billete. Andén 4. ¡Buen viaje!",
+          "npc_says_en": "Here's your ticket. Platform 4. Have a good trip!",
+          "valid_intents": ["farewell", "affirm", "thank"],
+          "accept_phrases": ["f01", "f02", "f03", "f04", "f05", "a09", "t01", "t02", "t03", "t04", "t10"],
+          "on_success": "complete",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Necesita algo más?", "npc_en": "Do you need anything else?" }
+          ]
+        }
+      ],
+      "completion_message": { "es": "¡Tienes tu billete! Andén 4, no lo olvides.", "en": "You've got your ticket! Platform 4, don't forget." },
+      "variants": [
+        {
+          "task_es": "Compra un billete de autobús a Sevilla para mañana por la mañana.",
+          "task_en": "Buy a bus ticket to Seville for tomorrow morning.",
+          "context_overrides": { "s1": [
+            {"id":"cx_bus_1","es":"un billete a Sevilla","en":"a ticket to Seville"},
+            {"id":"cx_bus_2","es":"un billete de autobús para Sevilla","en":"a bus ticket to Seville"},
+            {"id":"cx_bus_3","es":"un billete a Sevilla para mañana","en":"a ticket to Seville for tomorrow"},
+            {"id":"cx_bus_4","es":"un pasaje a Granada","en":"a ticket to Granada"}
+          ]}
+        },
+        {
+          "task_es": "Compra un billete de autobús a Barcelona para esta tarde.",
+          "task_en": "Buy a bus ticket to Barcelona for this afternoon.",
+          "context_overrides": { "s1": [
+            {"id":"cx_bus_1","es":"un billete a Barcelona","en":"a ticket to Barcelona"},
+            {"id":"cx_bus_2","es":"un pasaje a Barcelona para hoy","en":"a ticket to Barcelona for today"},
+            {"id":"cx_bus_3","es":"un billete a Barcelona, esta tarde","en":"a ticket to Barcelona, this afternoon"},
+            {"id":"cx_bus_4","es":"un billete a Málaga","en":"a ticket to Malaga"}
+          ]},
+          "keyword_overrides": { "s1": ["Barcelona", "billete", "autobús"] }
+        },
+        {
+          "task_es": "Compra un billete de autobús a Valencia, solo ida.",
+          "task_en": "Buy a one-way bus ticket to Valencia.",
+          "context_overrides": { "s1": [
+            {"id":"cx_bus_1","es":"un billete a Valencia","en":"a ticket to Valencia"},
+            {"id":"cx_bus_2","es":"un billete de autobús a Valencia, solo ida","en":"a one-way bus ticket to Valencia"},
+            {"id":"cx_bus_3","es":"un pasaje a Valencia para mañana","en":"a ticket to Valencia for tomorrow"},
+            {"id":"cx_bus_4","es":"un billete a Zaragoza","en":"a ticket to Zaragoza"}
+          ]},
+          "keyword_overrides": { "s1": ["Valencia", "billete"] }
+        }
+      ]
+    },
+
+    {
+      "id": "grocery_store",
+      "title": "En el supermercado",
+      "title_en": "At the grocery store",
+      "category": "shopping",
+      "difficulty": 1,
+      "task": { "es": "Compra pan, jamón y queso manchego. Pregunta por el precio.", "en": "Buy bread, ham and manchego cheese. Ask about the price." },
+      "npc": { "name": "Marta", "role": "Dependienta" },
+      "steps": [
+        {
+          "id": "s1",
+          "npc_says": "¡Hola! ¿Qué le pongo?",
+          "npc_says_en": "Hi! What can I get you?",
+          "valid_intents": ["request"],
+          "context_keywords": ["pan", "jamón", "queso"],
+          "context_phrases": [
+            { "id": "cx_groc_1", "es": "pan y jamón", "en": "bread and ham" },
+            { "id": "cx_groc_2", "es": "pan, jamón y queso", "en": "bread, ham and cheese" },
+            { "id": "cx_groc_3", "es": "medio kilo de jamón y una barra de pan", "en": "half a kilo of ham and a loaf of bread" },
+            { "id": "cx_groc_4", "es": "una botella de aceite", "en": "a bottle of oil" }
+          ],
+          "accept_phrases": ["r01", "r02", "r04", "r05", "r10", "r16"],
+          "chain_bonus": ["greet", "request"],
+          "on_success": "s2",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "Dígame, ¿qué necesita hoy?", "npc_en": "Tell me, what do you need today?" },
+            { "trigger": "no_keyword", "npc": "¿Y qué más?", "npc_en": "And what else?" }
+          ]
+        },
+        {
+          "id": "s2",
+          "npc_says": "Muy bien. ¿El queso lo quiere curado o semicurado?",
+          "npc_says_en": "Very well. Do you want the cheese aged or semi-aged?",
+          "valid_intents": ["request", "clarify", "affirm"],
+          "context_keywords": ["curado", "semicurado"],
+          "context_phrases": [
+            { "id": "cx_groc_5", "es": "curado", "en": "aged" },
+            { "id": "cx_groc_6", "es": "semicurado, por favor", "en": "semi-aged, please" },
+            { "id": "cx_groc_7", "es": "el curado, que tiene más sabor", "en": "the aged one, it has more flavor" },
+            { "id": "cx_groc_8", "es": "el más tierno", "en": "the mildest one" }
+          ],
+          "accept_phrases": ["r02", "r05", "r12", "c04", "a01"],
+          "on_success": "s3",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Curado o semicurado? Es que tenemos de los dos.", "npc_en": "Aged or semi-aged? We have both." }
+          ],
+          "complication": {
+            "trigger_difficulty": 3,
+            "npc_says": "Ay, manchego no nos queda. Tengo uno de Zamora que está buenísimo. ¿Le pongo ese?",
+            "npc_says_en": "Oh, we're out of manchego. I have one from Zamora that's excellent. Shall I get you that?",
+            "replaces_step": "s2"
+          }
+        },
+        {
+          "id": "s3",
+          "npc_says": "Aquí tiene. ¿Algo más?",
+          "npc_says_en": "Here you go. Anything else?",
+          "valid_intents": ["deny", "request", "affirm"],
+          "accept_phrases": ["d01", "r06", "r19", "a01"],
+          "on_success_deny": "s4",
+          "on_success_request": "s3b",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Le pongo algo más?", "npc_en": "Shall I get you anything else?" }
+          ]
+        },
+        {
+          "id": "s3b",
+          "npc_says": "¡Marchando! ¿Algo más?",
+          "npc_says_en": "Coming right up! Anything else?",
+          "valid_intents": ["deny", "request"],
+          "context_keywords": ["aceitunas", "leche", "fruta", "tomates", "huevos"],
+          "context_phrases": [
+            { "id": "cx_groc_9", "es": "una docena de huevos", "en": "a dozen eggs" },
+            { "id": "cx_groc_10", "es": "un litro de leche", "en": "a liter of milk" },
+            { "id": "cx_groc_11", "es": "unas aceitunas y tomates", "en": "some olives and tomatoes" },
+            { "id": "cx_groc_12", "es": "una botella de vino", "en": "a bottle of wine" }
+          ],
+          "accept_phrases": ["d01", "r06", "r20"],
+          "on_success": "s4",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "Dígame.", "npc_en": "Tell me." }
+          ]
+        },
+        {
+          "id": "s4",
+          "npc_says": "Son 12 euros con 40. ¿Paga con tarjeta?",
+          "npc_says_en": "That's 12 euros 40. Paying by card?",
+          "valid_intents": ["affirm", "deny"],
+          "context_phrases": [
+            { "id": "cx_groc_13", "es": "sí, con tarjeta", "en": "yes, by card" },
+            { "id": "cx_groc_14", "es": "no, en efectivo", "en": "no, in cash" },
+            { "id": "cx_groc_15", "es": "con tarjeta, por favor", "en": "by card, please" },
+            { "id": "cx_groc_16", "es": "pago en efectivo", "en": "I'll pay cash" }
+          ],
+          "accept_phrases": ["a01", "a02", "d01", "r22"],
+          "on_success": "s5",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Tarjeta o efectivo?", "npc_en": "Card or cash?" }
+          ]
+        },
+        {
+          "id": "s5",
+          "npc_says": "Listo. ¡Que le aproveche!",
+          "npc_says_en": "Done. Enjoy your meal!",
+          "valid_intents": ["farewell", "affirm", "thank"],
+          "accept_phrases": ["f01", "f02", "f03", "f04", "a09", "t01", "t02", "t03", "t10"],
+          "on_success": "complete",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¡Hasta luego!", "npc_en": "See you later!" }
+          ]
+        }
+      ],
+      "completion_message": { "es": "¡Compra hecha! Pan, jamón y queso en la bolsa.", "en": "Shopping done! Bread, ham and cheese in the bag." },
+      "variants": [
+        {
+          "task_es": "Compra pan, jamón y queso manchego. Pregunta por el precio.",
+          "task_en": "Buy bread, ham and manchego cheese. Ask about the price.",
+          "context_overrides": { "s1": [
+            {"id":"cx_groc_1","es":"pan, jamón y queso manchego","en":"bread, ham and manchego cheese"},
+            {"id":"cx_groc_2","es":"pan y jamón, por favor","en":"bread and ham, please"},
+            {"id":"cx_groc_3","es":"medio kilo de jamón y una barra de pan","en":"half a kilo of ham and a loaf of bread"},
+            {"id":"cx_groc_4","es":"una botella de aceite","en":"a bottle of oil"}
+          ]}
+        },
+        {
+          "task_es": "Compra fruta y verdura: manzanas, tomates y lechuga.",
+          "task_en": "Buy fruit and vegetables: apples, tomatoes and lettuce.",
+          "context_overrides": { "s1": [
+            {"id":"cx_groc_1","es":"manzanas, tomates y lechuga","en":"apples, tomatoes and lettuce"},
+            {"id":"cx_groc_2","es":"un kilo de manzanas y medio de tomates","en":"a kilo of apples and half of tomatoes"},
+            {"id":"cx_groc_3","es":"fruta y verdura fresca","en":"fresh fruit and vegetables"},
+            {"id":"cx_groc_4","es":"una docena de huevos","en":"a dozen eggs"}
+          ]},
+          "keyword_overrides": { "s1": ["manzanas", "tomates", "lechuga", "fruta"] }
+        },
+        {
+          "task_es": "Compra pescado fresco y aceitunas para la cena.",
+          "task_en": "Buy fresh fish and olives for dinner.",
+          "context_overrides": { "s1": [
+            {"id":"cx_groc_1","es":"pescado fresco y aceitunas","en":"fresh fish and olives"},
+            {"id":"cx_groc_2","es":"un filete de merluza y aceitunas negras","en":"a hake fillet and black olives"},
+            {"id":"cx_groc_3","es":"pescado para la cena","en":"fish for dinner"},
+            {"id":"cx_groc_4","es":"pollo y arroz","en":"chicken and rice"}
+          ]},
+          "keyword_overrides": { "s1": ["pescado", "aceitunas"] }
+        }
+      ]
+    },
+
+    {
+      "id": "clothing_store",
+      "title": "La tienda de ropa",
+      "title_en": "The clothing store",
+      "category": "shopping",
+      "difficulty": 2,
+      "task": { "es": "Busca una camisa azul talla M. Pregunta si tienen otras opciones.", "en": "Look for a blue shirt size M. Ask if they have other options." },
+      "npc": { "name": "Sofía", "role": "Vendedora" },
+      "steps": [
+        {
+          "id": "s1",
+          "npc_says": "¡Buenas tardes! ¿Le puedo ayudar en algo?",
+          "npc_says_en": "Good afternoon! Can I help you with anything?",
+          "valid_intents": ["request"],
+          "context_keywords": ["camisa", "azul"],
+          "context_phrases": [
+            { "id": "cx_cloth_1", "es": "una camisa azul", "en": "a blue shirt" },
+            { "id": "cx_cloth_2", "es": "una camisa azul, por favor", "en": "a blue shirt, please" },
+            { "id": "cx_cloth_3", "es": "una camisa azul de manga larga", "en": "a long-sleeved blue shirt" },
+            { "id": "cx_cloth_4", "es": "unos pantalones negros", "en": "black pants" }
+          ],
+          "accept_phrases": ["r01", "r02", "r05", "r16"],
+          "chain_bonus": ["greet", "request"],
+          "on_success": "s2",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Busca algo en particular?", "npc_en": "Are you looking for anything in particular?" }
+          ]
+        },
+        {
+          "id": "s2",
+          "npc_says": "Camisas azules... Tenemos estas de algodón y estas de lino. ¿Cuál le gusta más?",
+          "npc_says_en": "Blue shirts... We have these cotton ones and these linen ones. Which do you prefer?",
+          "valid_intents": ["request", "clarify"],
+          "context_keywords": ["algodón", "lino"],
+          "context_phrases": [
+            { "id": "cx_cloth_5", "es": "la de algodón", "en": "the cotton one" },
+            { "id": "cx_cloth_6", "es": "la de lino, por favor", "en": "the linen one, please" },
+            { "id": "cx_cloth_7", "es": "prefiero la de algodón", "en": "I prefer the cotton one" },
+            { "id": "cx_cloth_8", "es": "la de poliéster", "en": "the polyester one" }
+          ],
+          "accept_phrases": ["r02", "r05", "r06", "r13", "c04"],
+          "on_success": "s3",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Algodón o lino?", "npc_en": "Cotton or linen?" }
+          ]
+        },
+        {
+          "id": "s3",
+          "npc_says": "Buena elección. ¿Qué talla?",
+          "npc_says_en": "Good choice. What size?",
+          "valid_intents": ["request", "affirm"],
+          "context_keywords": ["M", "mediana"],
+          "context_phrases": [
+            { "id": "cx_cloth_9", "es": "la M", "en": "medium" },
+            { "id": "cx_cloth_10", "es": "talla M, por favor", "en": "size M, please" },
+            { "id": "cx_cloth_11", "es": "una talla mediana", "en": "a medium size" },
+            { "id": "cx_cloth_12", "es": "la XL", "en": "extra-large" }
+          ],
+          "accept_phrases": ["r01", "r02", "a01"],
+          "on_success": "s4",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿S, M, L, XL?", "npc_en": "S, M, L, XL?" }
+          ],
+          "complication": {
+            "trigger_difficulty": 3,
+            "npc_says": "Buena elección. Pero en M solo nos queda en verde oliva. Azul tenemos en S y L.",
+            "npc_says_en": "Good choice. But in M we only have olive green. Blue is available in S and L.",
+            "replaces_step": "s3"
+          }
+        },
+        {
+          "id": "s4",
+          "npc_says": "Aquí la tiene. ¿Quiere probársela? El probador está al fondo.",
+          "npc_says_en": "Here it is. Want to try it on? The fitting room is in the back.",
+          "valid_intents": ["affirm", "deny"],
+          "context_phrases": [
+            { "id": "cx_cloth_13", "es": "sí, por favor", "en": "yes, please" },
+            { "id": "cx_cloth_14", "es": "sí, ¿dónde está el probador?", "en": "yes, where's the fitting room?" },
+            { "id": "cx_cloth_15", "es": "no, me la llevo directamente", "en": "no, I'll take it as is" },
+            { "id": "cx_cloth_16", "es": "no hace falta, es mi talla", "en": "no need, it's my size" }
+          ],
+          "accept_phrases": ["a01", "a02", "a07", "d01", "d03"],
+          "on_success": "s5",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "El probador está por allí, si quiere.", "npc_en": "The fitting room is over there, if you want." }
+          ]
+        },
+        {
+          "id": "s5",
+          "npc_says": "¿Se la lleva? Son 39 euros con 95.",
+          "npc_says_en": "Are you taking it? It's 39 euros 95.",
+          "valid_intents": ["affirm", "negotiate"],
+          "accept_phrases": ["a01", "a02", "a07", "a16", "n01", "n02", "n03", "r06", "r22"],
+          "chain_bonus": ["affirm", "farewell"],
+          "on_success": "s6",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿La quiere o no?", "npc_en": "Do you want it or not?" }
+          ]
+        },
+        {
+          "id": "s6",
+          "npc_says": "Perfecto. ¿Le envuelvo para regalo o la lleva puesta?",
+          "npc_says_en": "Perfect. Shall I gift-wrap it or are you wearing it?",
+          "valid_intents": ["request", "affirm", "deny"],
+          "context_phrases": [
+            { "id": "cx_cloth_17", "es": "envuélvamela para regalo", "en": "gift-wrap it for me" },
+            { "id": "cx_cloth_18", "es": "en bolsa, por favor", "en": "in a bag, please" },
+            { "id": "cx_cloth_19", "es": "me la llevo puesta", "en": "I'll wear it out" },
+            { "id": "cx_cloth_20", "es": "sí, es un regalo", "en": "yes, it's a gift" }
+          ],
+          "accept_phrases": ["a01", "d01", "r02", "t01", "t02", "t03"],
+          "on_success": "complete",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Con bolsa?", "npc_en": "In a bag?" }
+          ]
+        }
+      ],
+      "completion_message": { "es": "¡Nueva camisa! Te queda muy bien.", "en": "New shirt! It looks great on you." },
+      "variants": [
+        {
+          "task_es": "Busca una camisa azul talla M. Pregunta si tienen otras opciones.",
+          "task_en": "Look for a blue shirt size M. Ask if they have other options.",
+          "context_overrides": { "s1": [
+            {"id":"cx_cloth_1","es":"una camisa azul, talla M","en":"a blue shirt, size M"},
+            {"id":"cx_cloth_2","es":"una camisa azul","en":"a blue shirt"},
+            {"id":"cx_cloth_3","es":"camisas azules de mi talla","en":"blue shirts in my size"},
+            {"id":"cx_cloth_4","es":"pantalones negros","en":"black trousers"}
+          ]}
+        },
+        {
+          "task_es": "Busca unos pantalones negros talla L.",
+          "task_en": "Look for black trousers size L.",
+          "context_overrides": { "s1": [
+            {"id":"cx_cloth_1","es":"unos pantalones negros, talla L","en":"black trousers, size L"},
+            {"id":"cx_cloth_2","es":"pantalones negros","en":"black trousers"},
+            {"id":"cx_cloth_3","es":"pantalones de vestir negros","en":"black dress trousers"},
+            {"id":"cx_cloth_4","es":"una chaqueta gris","en":"a grey jacket"}
+          ]},
+          "keyword_overrides": { "s1": ["pantalones", "negros"] }
+        },
+        {
+          "task_es": "Busca un vestido rojo talla S para una fiesta.",
+          "task_en": "Look for a red dress size S for a party.",
+          "context_overrides": { "s1": [
+            {"id":"cx_cloth_1","es":"un vestido rojo, talla S","en":"a red dress, size S"},
+            {"id":"cx_cloth_2","es":"un vestido rojo para una fiesta","en":"a red dress for a party"},
+            {"id":"cx_cloth_3","es":"vestidos rojos de fiesta","en":"red party dresses"},
+            {"id":"cx_cloth_4","es":"una falda blanca","en":"a white skirt"}
+          ]},
+          "keyword_overrides": { "s1": ["vestido", "rojo"] }
+        }
+      ]
+    },
+
+    {
+      "id": "barber_phone",
+      "title": "Cita en la barbería",
+      "title_en": "Barber appointment",
+      "category": "services",
+      "difficulty": 2,
+      "task": { "es": "Llama a la barbería y pide cita para el jueves a las 5 con Raúl.", "en": "Call the barbershop and book an appointment for Thursday at 5 with Raúl." },
+      "npc": { "name": "Raúl", "role": "Barbero" },
+      "steps": [
+        {
+          "id": "s1",
+          "npc_says": "Barbería Raúl, ¡dígame!",
+          "npc_says_en": "Raúl's Barbershop, how can I help?",
+          "valid_intents": ["greet", "request"],
+          "context_keywords": ["cita", "corte", "pelo"],
+          "context_phrases": [
+            { "id": "cx_barb_1", "es": "una cita para un corte de pelo", "en": "an appointment for a haircut" },
+            { "id": "cx_barb_2", "es": "un corte de pelo", "en": "a haircut" },
+            { "id": "cx_barb_3", "es": "pedir cita", "en": "to make an appointment" },
+            { "id": "cx_barb_4", "es": "un tinte y unas mechas", "en": "a dye job and highlights" }
+          ],
+          "accept_phrases": ["g04", "g13", "g14", "r02", "r05", "r09", "r23", "r24", "r25"],
+          "chain_bonus": ["greet", "request"],
+          "on_success": "s2",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿En qué le puedo ayudar?", "npc_en": "How can I help you?" },
+            { "trigger": "no_keyword", "npc": "¿Quiere pedir cita?", "npc_en": "Do you want to make an appointment?" }
+          ]
+        },
+        {
+          "id": "s2",
+          "npc_says": "Claro. ¿Para qué día y a qué hora le vendría bien?",
+          "npc_says_en": "Sure. What day and time works for you?",
+          "valid_intents": ["request"],
+          "context_keywords": ["jueves", "cinco", "5"],
+          "context_phrases": [
+            { "id": "cx_barb_5", "es": "el jueves a las cinco", "en": "Thursday at five" },
+            { "id": "cx_barb_6", "es": "el jueves a las 5 de la tarde", "en": "Thursday at 5 PM" },
+            { "id": "cx_barb_7", "es": "para el jueves, si puede ser", "en": "for Thursday, if possible" },
+            { "id": "cx_barb_8", "es": "el lunes por la mañana", "en": "Monday morning" }
+          ],
+          "accept_phrases": ["r02", "r05", "r08", "r18"],
+          "on_success": "s3",
+          "on_fail": [
+            { "trigger": "no_keyword", "npc": "¿Qué día prefiere?", "npc_en": "Which day do you prefer?" }
+          ],
+          "complication": {
+            "trigger_difficulty": 3,
+            "npc_says": "Claro. Pero el jueves lo tengo bastante completo. Me queda un hueco a las 2 y otro a las 7. ¿Le vale alguno?",
+            "npc_says_en": "Sure. But Thursday is pretty full. I have a slot at 2 and another at 7. Does either work?",
+            "replaces_step": "s2"
+          }
+        },
+        {
+          "id": "s3",
+          "npc_says": "Jueves a las 5... Sí, tengo hueco. ¿Solo corte o también barba?",
+          "npc_says_en": "Thursday at 5... Yes, I have a slot. Just a cut or beard too?",
+          "valid_intents": ["request", "affirm"],
+          "accept_phrases": ["r01", "r23", "r24", "a01"],
+          "on_success": "s4",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Corte solo, o corte y barba?", "npc_en": "Just a cut, or cut and beard?" }
+          ]
+        },
+        {
+          "id": "s4",
+          "npc_says": "Apuntado. ¿A nombre de quién?",
+          "npc_says_en": "Noted. Under what name?",
+          "valid_intents": ["affirm", "request"],
+          "context_phrases": [
+            { "id": "cx_barb_9", "es": "a nombre de García", "en": "under García" },
+            { "id": "cx_barb_10", "es": "a nombre de Martín López", "en": "under Martín López" },
+            { "id": "cx_barb_11", "es": "ponga García, por favor", "en": "put García, please" },
+            { "id": "cx_barb_12", "es": "a mi nombre: Fernández", "en": "under my name: Fernández" }
+          ],
+          "accept_phrases": ["a01", "r01"],
+          "on_success": "s5",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Su nombre, por favor?", "npc_en": "Your name, please?" }
+          ]
+        },
+        {
+          "id": "s5",
+          "npc_says": "Perfecto, le espero el jueves a las 5. ¡Hasta entonces!",
+          "npc_says_en": "Perfect, I'll see you Thursday at 5. Until then!",
+          "valid_intents": ["farewell", "affirm", "thank"],
+          "accept_phrases": ["f01", "f02", "f03", "f04", "f05", "a09", "t01", "t02", "t03", "t10"],
+          "chain_bonus": ["affirm", "farewell"],
+          "on_success": "complete",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Algo más?", "npc_en": "Anything else?" }
+          ]
+        }
+      ],
+      "completion_message": { "es": "¡Cita reservada! Jueves a las 5 con Raúl.", "en": "Appointment booked! Thursday at 5 with Raúl." },
+      "variants": [
+        {
+          "task_es": "Llama a la barbería y pide cita para el jueves a las 5 con Raúl.",
+          "task_en": "Call the barbershop and book an appointment for Thursday at 5 with Raúl.",
+          "context_overrides": { "s2": [
+            {"id":"cx_barb_5","es":"el jueves a las cinco","en":"Thursday at five"},
+            {"id":"cx_barb_6","es":"el jueves a las 5 de la tarde","en":"Thursday at 5 PM"},
+            {"id":"cx_barb_7","es":"el jueves por la tarde, a las 5","en":"Thursday afternoon, at 5"},
+            {"id":"cx_barb_8","es":"el lunes por la mañana","en":"Monday morning"}
+          ]}
+        },
+        {
+          "task_es": "Llama a la barbería y pide cita para el martes a las 10.",
+          "task_en": "Call the barbershop and book for Tuesday at 10.",
+          "context_overrides": { "s2": [
+            {"id":"cx_barb_5","es":"el martes a las diez","en":"Tuesday at ten"},
+            {"id":"cx_barb_6","es":"el martes a las 10 de la mañana","en":"Tuesday at 10 AM"},
+            {"id":"cx_barb_7","es":"el martes por la mañana, a las 10","en":"Tuesday morning, at 10"},
+            {"id":"cx_barb_8","es":"el viernes por la noche","en":"Friday evening"}
+          ]},
+          "keyword_overrides": { "s2": ["martes", "diez", "10"] }
+        },
+        {
+          "task_es": "Llama a la barbería y pide cita para el sábado a las 3.",
+          "task_en": "Call the barbershop and book for Saturday at 3.",
+          "context_overrides": { "s2": [
+            {"id":"cx_barb_5","es":"el sábado a las tres","en":"Saturday at three"},
+            {"id":"cx_barb_6","es":"el sábado a las 3 de la tarde","en":"Saturday at 3 PM"},
+            {"id":"cx_barb_7","es":"el sábado después de comer","en":"Saturday after lunch"},
+            {"id":"cx_barb_8","es":"el domingo a mediodía","en":"Sunday at noon"}
+          ]},
+          "keyword_overrides": { "s2": ["sábado", "tres", "3"] }
+        }
+      ]
+    },
+
+    {
+      "id": "restaurant_reservation",
+      "title": "Reserva en el restaurante",
+      "title_en": "Restaurant reservation",
+      "category": "services",
+      "difficulty": 2,
+      "task": { "es": "Reserva una mesa para 4 personas el sábado a las 9 de la noche. Pide mesa en la terraza.", "en": "Book a table for 4 on Saturday at 9 PM. Ask for a terrace table." },
+      "npc": { "name": "Javier", "role": "Maitre" },
+      "steps": [
+        {
+          "id": "s1",
+          "npc_says": "Restaurante La Cazuela, buenas noches. ¿En qué puedo ayudarle?",
+          "npc_says_en": "Restaurant La Cazuela, good evening. How can I help?",
+          "valid_intents": ["request"],
+          "context_keywords": ["reservar", "mesa", "reserva"],
+          "context_phrases": [
+            { "id": "cx_rest_1", "es": "una mesa", "en": "a table" },
+            { "id": "cx_rest_2", "es": "reservar una mesa", "en": "to book a table" },
+            { "id": "cx_rest_3", "es": "hacer una reserva para cenar", "en": "to make a dinner reservation" },
+            { "id": "cx_rest_4", "es": "una habitación", "en": "a room" }
+          ],
+          "accept_phrases": ["r02", "r05", "r09", "r18"],
+          "chain_bonus": ["greet", "request"],
+          "on_success": "s2",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "Dígame, ¿qué necesita?", "npc_en": "Tell me, what do you need?" }
+          ]
+        },
+        {
+          "id": "s2",
+          "npc_says": "¿Para cuántas personas y qué día?",
+          "npc_says_en": "For how many and what day?",
+          "valid_intents": ["request"],
+          "context_keywords": ["cuatro", "4", "sábado"],
+          "context_phrases": [
+            { "id": "cx_rest_5", "es": "para cuatro personas el sábado", "en": "for four people on Saturday" },
+            { "id": "cx_rest_6", "es": "para 4, el sábado a las nueve", "en": "for 4, Saturday at nine" },
+            { "id": "cx_rest_7", "es": "cuatro personas el sábado por la noche", "en": "four people Saturday evening" },
+            { "id": "cx_rest_8", "es": "para dos el viernes", "en": "for two on Friday" }
+          ],
+          "accept_phrases": ["r01", "r02", "r05", "r08"],
+          "on_success": "s3",
+          "on_fail": [
+            { "trigger": "no_keyword", "npc": "¿Cuántos van a ser?", "npc_en": "How many will there be?" }
+          ]
+        },
+        {
+          "id": "s3",
+          "npc_says": "Cuatro personas, sábado a las 9... Sí, puedo. ¿Interior o terraza?",
+          "npc_says_en": "Four people, Saturday at 9... Yes, I can. Inside or terrace?",
+          "valid_intents": ["request", "affirm"],
+          "context_keywords": ["terraza"],
+          "context_phrases": [
+            { "id": "cx_rest_9", "es": "en la terraza", "en": "on the terrace" },
+            { "id": "cx_rest_10", "es": "en la terraza, si es posible", "en": "on the terrace, if possible" },
+            { "id": "cx_rest_11", "es": "terraza, por favor", "en": "terrace, please" },
+            { "id": "cx_rest_12", "es": "en el salón privado", "en": "in the private dining room" }
+          ],
+          "accept_phrases": ["r02", "r05", "a01"],
+          "on_success": "s4",
+          "on_fail": [
+            { "trigger": "no_keyword", "npc": "¿Prefiere dentro o fuera?", "npc_en": "Do you prefer inside or outside?" }
+          ],
+          "complication": {
+            "trigger_difficulty": 3,
+            "npc_says": "Cuatro personas, sábado a las 9... En terraza no me queda. Tengo una dentro junto a la ventana, o en terraza pero a las 10.",
+            "npc_says_en": "Four people, Saturday at 9... No terrace available. I have one inside by the window, or terrace but at 10.",
+            "replaces_step": "s3"
+          }
+        },
+        {
+          "id": "s4",
+          "npc_says": "Perfecto, terraza. ¿A nombre de quién?",
+          "npc_says_en": "Perfect, terrace. Under what name?",
+          "valid_intents": ["affirm", "request"],
+          "context_phrases": [
+            { "id": "cx_rest_13", "es": "a nombre de García", "en": "under García" },
+            { "id": "cx_rest_14", "es": "a nombre de Martín López", "en": "under Martín López" },
+            { "id": "cx_rest_15", "es": "ponga García, por favor", "en": "put García, please" },
+            { "id": "cx_rest_16", "es": "a mi nombre: Fernández", "en": "under my name: Fernández" }
+          ],
+          "accept_phrases": ["a01", "r01"],
+          "on_success": "s5",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¿Me dice su nombre?", "npc_en": "Can you give me your name?" }
+          ]
+        },
+        {
+          "id": "s5",
+          "npc_says": "Apuntado. Mesa para 4 en terraza, sábado a las 9. ¡Le esperamos!",
+          "npc_says_en": "Noted. Table for 4 on the terrace, Saturday at 9. We'll be expecting you!",
+          "valid_intents": ["farewell", "affirm", "thank"],
+          "accept_phrases": ["f01", "f02", "f04", "f05", "f06", "a09", "t01", "t02", "t03", "t10"],
+          "chain_bonus": ["affirm", "farewell"],
+          "on_success": "complete",
+          "on_fail": [
+            { "trigger": "wrong_intent", "npc": "¡Hasta el sábado!", "npc_en": "Until Saturday!" }
+          ]
+        }
+      ],
+      "completion_message": { "es": "¡Reserva confirmada! Terraza, sábado 9 PM, 4 personas.", "en": "Reservation confirmed! Terrace, Saturday 9 PM, 4 people." },
+      "variants": [
+        {
+          "task_es": "Reserva una mesa para 4 personas el sábado a las 9 de la noche. Pide mesa en la terraza.",
+          "task_en": "Book a table for 4 on Saturday at 9 PM. Ask for a terrace table.",
+          "context_overrides": { "s2": [
+            {"id":"cx_rest_5","es":"para cuatro personas, el sábado a las nueve","en":"for four people, Saturday at nine"},
+            {"id":"cx_rest_6","es":"cuatro personas, sábado noche","en":"four people, Saturday night"},
+            {"id":"cx_rest_7","es":"para 4, el sábado a las 9","en":"for 4, Saturday at 9"},
+            {"id":"cx_rest_8","es":"dos personas el viernes","en":"two people on Friday"}
+          ]}
+        },
+        {
+          "task_es": "Reserva una mesa para 2 personas el viernes a las 8. Interior.",
+          "task_en": "Book a table for 2 on Friday at 8. Inside.",
+          "context_overrides": {
+            "s2": [
+              {"id":"cx_rest_5","es":"para dos personas, el viernes a las ocho","en":"for two people, Friday at eight"},
+              {"id":"cx_rest_6","es":"dos personas, viernes noche","en":"two people, Friday night"},
+              {"id":"cx_rest_7","es":"para 2, el viernes a las 8","en":"for 2, Friday at 8"},
+              {"id":"cx_rest_8","es":"seis personas el domingo","en":"six people on Sunday"}
+            ],
+            "s3": [
+              {"id":"cx_rest_9","es":"dentro, por favor","en":"inside, please"},
+              {"id":"cx_rest_10","es":"interior, si puede ser","en":"inside, if possible"},
+              {"id":"cx_rest_11","es":"preferimos interior","en":"we prefer inside"},
+              {"id":"cx_rest_12","es":"en la terraza","en":"on the terrace"}
+            ]
+          },
+          "keyword_overrides": { "s2": ["dos", "2", "viernes"], "s3": ["dentro", "interior"] }
+        },
+        {
+          "task_es": "Reserva una mesa para 6 personas el domingo al mediodía. Terraza.",
+          "task_en": "Book a table for 6 on Sunday at noon. Terrace.",
+          "context_overrides": {
+            "s2": [
+              {"id":"cx_rest_5","es":"para seis personas, el domingo al mediodía","en":"for six people, Sunday at noon"},
+              {"id":"cx_rest_6","es":"seis personas, domingo a la una","en":"six people, Sunday at one"},
+              {"id":"cx_rest_7","es":"para 6, el domingo","en":"for 6, on Sunday"},
+              {"id":"cx_rest_8","es":"tres personas el lunes","en":"three people on Monday"}
+            ]
+          },
+          "keyword_overrides": { "s2": ["seis", "6", "domingo"] }
+        }
+      ]
+    }
+  ]
+}

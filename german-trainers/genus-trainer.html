@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Genus-Trainer — Немецкий род для русскоговорящих</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#1a1a2e;--card:#16213e;--accent:#0f3460;--der:#3498db;--die:#e74c3c;--das:#2ecc71;--txt:#e8e8e8;--txt2:#a0a0b0;--warn:#f39c12}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent;user-select:none}
+header{width:100%;max-width:600px;padding:14px 12px 6px;text-align:center}
+header h1{font-size:1.3em;margin-bottom:2px}
+header .sub{font-size:.78em;color:var(--txt2)}
+.stats-bar{width:100%;max-width:600px;padding:6px 12px;font-size:.78em;color:var(--txt2)}
+.stats-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:4px}
+.stats-row b{color:var(--warn)}
+.progress-outer{height:6px;background:var(--accent);border-radius:3px;overflow:hidden;margin:4px 0}
+.progress-inner{height:100%;background:var(--das);transition:width .4s;border-radius:3px}
+.gender-acc{display:flex;gap:12px;justify-content:center;font-size:.8em;margin-top:2px}
+.gender-acc span{opacity:.8}
+.gender-acc .g-der{color:var(--der)}
+.gender-acc .g-die{color:var(--die)}
+.gender-acc .g-das{color:var(--das)}
+.filters{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:4px 12px 10px;width:100%;max-width:600px}
+.filters button{background:var(--accent);border:2px solid transparent;color:var(--txt2);padding:5px 11px;border-radius:8px;cursor:pointer;font-size:.78em;transition:all .2s}
+.filters button.active{border-color:var(--warn);color:var(--warn)}
+.filters button:hover{color:var(--txt)}
+#card-area{width:100%;max-width:600px;padding:0 12px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.card{background:var(--card);border-radius:16px;padding:32px 24px 28px;width:100%;text-align:center;transition:background .3s,transform .15s;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.card.st-correct{background:#1a3a2a}
+.card.st-wrong{background:#3a1a1a}
+.word-display{font-size:2.2em;font-weight:700;margin-bottom:24px;letter-spacing:.5px}
+.word-display .art{margin-right:6px}
+.art-der{color:var(--der)}
+.art-die{color:var(--die)}
+.art-das{color:var(--das)}
+.btn-row{display:flex;gap:12px;justify-content:center}
+.btn-art{width:90px;height:56px;border-radius:12px;border:3px solid transparent;font-size:1.3em;font-weight:800;cursor:pointer;transition:all .15s;letter-spacing:1px}
+.btn-art:active{transform:scale(.95)}
+.btn-der{background:#1a3050;color:var(--der);border-color:#2a5080}
+.btn-die{background:#3a1a2a;color:var(--die);border-color:#802a3a}
+.btn-das{background:#1a3a2a;color:var(--das);border-color:#2a8050}
+.btn-der:hover{background:#2a4060}
+.btn-die:hover{background:#4a2a3a}
+.btn-das:hover{background:#2a4a3a}
+.btn-art.chosen-wrong{opacity:.4;text-decoration:line-through;transform:scale(.9)}
+.btn-art.chosen-right{animation:pulse .6s ease-in-out 2;box-shadow:0 0 20px currentColor}
+.btn-art.reveal-right{animation:pulse .6s ease-in-out 2;box-shadow:0 0 20px currentColor}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.feedback{margin-top:20px;font-size:.92em;line-height:1.6;text-align:center;max-width:380px}
+.feedback .fb-result{font-size:1.1em;font-weight:700;margin-bottom:6px}
+.feedback .fb-hint{color:var(--txt2);font-size:.85em}
+.footer-bar{width:100%;max-width:600px;padding:10px 12px 16px;text-align:center}
+.reset-btn{background:transparent;border:1px solid #555;color:#888;padding:5px 14px;border-radius:8px;cursor:pointer;font-size:.72em}
+.reset-btn:hover{border-color:var(--die);color:var(--die)}
+.hidden{display:none!important}
+.tap-hint{color:var(--txt2);font-size:.75em;margin-top:12px;opacity:.6}
+@media(max-width:400px){.word-display{font-size:1.7em}.btn-art{width:76px;height:48px;font-size:1.1em}.card{padding:24px 16px 22px;min-height:170px}}
+</style>
+</head>
+<body>
+<header>
+<h1>🇩🇪 Genus-Trainer</h1>
+<p class="sub">der, die oder das? — Тренажёр рода для русскоговорящих</p>
+</header>
+<div class="stats-bar">
+<div class="stats-row">
+<span>Wörter: <b id="st-total">0</b></span>
+<span>Gelernt: <b id="st-learned">0</b></span>
+<span>Gemeistert: <b id="st-mastered">0</b></span>
+<span>Genauigkeit: <b id="st-acc">—</b></span>
+</div>
+<div class="progress-outer"><div class="progress-inner" id="st-bar" style="width:0%"></div></div>
+<div class="gender-acc">
+<span class="g-der">der: <b id="acc-der">—</b></span>
+<span class="g-die">die: <b id="acc-die">—</b></span>
+<span class="g-das">das: <b id="acc-das">—</b></span>
+</div>
+</div>
+<div class="filters" id="filters"></div>
+<div id="card-area">
+<div class="card" id="card">
+<div class="word-display" id="word-display">Laden…</div>
+<div class="btn-row" id="btn-row">
+<button class="btn-art btn-der" data-art="der">DER</button>
+<button class="btn-art btn-die" data-art="die">DIE</button>
+<button class="btn-art btn-das" data-art="das">DAS</button>
+</div>
+<div class="feedback hidden" id="feedback">
+<div class="fb-result" id="fb-result"></div>
+<div class="fb-hint" id="fb-hint"></div>
+</div>
+<div class="tap-hint hidden" id="tap-hint">Tippen → weiter</div>
+</div>
+</div>
+<div class="footer-bar">
+<button class="reset-btn" id="reset-btn">Fortschritt zurücksetzen</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  WORD DATABASE — 1300+ genuinely hard German nouns
+//  [word, article, category, hint]
+//  Categories: ru, trap, loan, dual, hard
+// ═══════════════════════════════════════════════════════
+const WORDS = [
+// ── RU≠DE gender (Russian gender doesn't match German) ──
+["Geräusch","das","ru","шум (м) → das Geräusch"],
+["Interesse","das","ru","интерес (м) → das! Trotz -e"],
+["Erlebnis","das","ru","опыт/переживание (м) → das"],
+["Ergebnis","das","ru","результат (м) → das"],
+["Dokument","das","ru","документ (м) → das"],
+["Museum","das","ru","музей (м) → das Museum"],
+["Problem","das","ru","проблема (ж) → das Problem"],
+["Thema","das","ru","тема (ж) → das Thema"],
+["System","das","ru","система (ж) → das System"],
+["Programm","das","ru","программа (ж) → das Programm"],
+["Salz","das","ru","соль (ж) → das Salz"],
+["Leben","das","ru","жизнь (ж) → das Leben"],
+["Ziel","das","ru","цель (ж) → das Ziel"],
+["Schmerz","der","ru","боль (ж) → der Schmerz"],
+["Schatten","der","ru","тень (ж) → der Schatten"],
+["Tod","der","ru","смерть (ж) → der Tod"],
+["Staub","der","ru","пыль (ж) → der Staub"],
+["Teil","der","ru","часть (ж) → der Teil"],
+["Gedanke","der","ru","мысль (ж) → der Gedanke (schw. Mask.)"],
+["Apfel","der","ru","яблоко (ср) → der Apfel"],
+["Spiegel","der","ru","зеркало (ср) → der Spiegel"],
+["Brief","der","ru","письмо (ср) → der Brief"],
+["Butter","die","ru","масло (ср) → die Butter"],
+["Milch","die","ru","молоко (ср) → die Milch"],
+["Sonne","die","ru","солнце (ср) → die Sonne"],
+["Wein","der","ru","вино (ср) → der Wein"],
+["Name","der","ru","имя (ср) → der Name (schw. Mask.)"],
+["Klima","das","ru","климат (м) → das Klima"],
+["Sofa","das","ru","диван (м) → das Sofa"],
+["Taxi","das","ru","такси (ср) — stimmt, aber -i ist kein Hinweis"],
+["Konto","das","ru","счёт (м) → das Konto"],
+["Visum","das","ru","виза (ж) → das Visum"],
+["Plakat","das","ru","плакат (м) → das Plakat"],
+["Paket","das","ru","пакет (м) → das Paket"],
+["Talent","das","ru","талант (м) → das Talent"],
+["Objekt","das","ru","объект (м) → das Objekt"],
+["Projekt","das","ru","проект (м) → das Projekt"],
+["Konzert","das","ru","концерт (м) → das Konzert"],
+["Subjekt","das","ru","субъект (м) → das Subjekt"],
+["Element","das","ru","элемент (м) → das Element"],
+["Argument","das","ru","аргумент (м) → das Argument"],
+["Instrument","das","ru","инструмент (м) → das Instrument"],
+["Moment","der","ru","момент (м) → der Moment (Augenblick)"],
+["Kontinent","der","ru","континент (м) — der, nicht das"],
+["Akzent","der","ru","акцент (м) — der, nicht das"],
+["Aspekt","der","ru","аспект (м) — der, nicht das"],
+["Effekt","der","ru","эффект (м) — der, nicht das"],
+["Defekt","der","ru","дефект (м) — der, nicht das"],
+["Dialekt","der","ru","диалект (м) — der, nicht das"],
+["Intellekt","der","ru","интеллект (м) — der, nicht das"],
+["Respekt","der","ru","уважение (ср) → der Respekt"],
+["Prozess","der","ru","процесс (м) — der, nicht das"],
+["Kongress","der","ru","конгресс (м) — der, nicht das"],
+["Fortschritt","der","ru","прогресс (м) → der Fortschritt"],
+["Überblick","der","ru","обзор (м) → der Überblick"],
+["Versuch","der","ru","попытка (ж) → der Versuch"],
+["Beweis","der","ru","доказательство (ср) → der Beweis"],
+["Anlass","der","ru","повод (м) → der Anlass"],
+["Anruf","der","ru","звонок (м) → der Anruf"],
+["Beruf","der","ru","профессия (ж) → der Beruf"],
+["Besuch","der","ru","визит (м) → der Besuch"],
+["Betrag","der","ru","сумма (ж) → der Betrag"],
+["Erfolg","der","ru","успех (м) → der Erfolg"],
+["Verlust","der","ru","потеря (ж) → der Verlust"],
+["Zustand","der","ru","состояние (ср) → der Zustand"],
+["Vorwurf","der","ru","упрёк (м) → der Vorwurf"],
+["Ratschlag","der","ru","совет (м) → der Ratschlag"],
+["Empfang","der","ru","приём (м) → der Empfang"],
+["Geruch","der","ru","запах (м) → der Geruch"],
+["Geschmack","der","ru","вкус (м) → der Geschmack"],
+["Lärm","der","ru","шум (м) → der Lärm"],
+["Krieg","der","ru","война (ж) → der Krieg"],
+["Rat","der","ru","совет (м) → der Rat"],
+["Stolz","der","ru","гордость (ж) → der Stolz"],
+["Neid","der","ru","зависть (ж) → der Neid"],
+["Zorn","der","ru","ярость (ж) → der Zorn"],
+["Hass","der","ru","ненависть (ж) → der Hass"],
+["Mut","der","ru","храбрость (ж) → der Mut"],
+["Spaß","der","ru","удовольствие (ср) → der Spaß"],
+["Ruhm","der","ru","слава (ж) → der Ruhm"],
+["Durst","der","ru","жажда (ж) → der Durst"],
+["Hunger","der","ru","голод (м) → der Hunger"],
+["Ärger","der","ru","злость (ж) → der Ärger"],
+["Lohn","der","ru","зарплата (ж) → der Lohn"],
+["Preis","der","ru","цена (ж) → der Preis"],
+["Strand","der","ru","пляж (м) → der Strand"],
+["Raum","der","ru","пространство (ср) → der Raum"],
+["Traum","der","ru","мечта (ж) → der Traum"],
+["Sturm","der","ru","буря (ж) → der Sturm"],
+["Kampf","der","ru","борьба (ж) → der Kampf"],
+["Dienst","der","ru","служба (ж) → der Dienst"],
+["Betrieb","der","ru","предприятие (ср) → der Betrieb"],
+["Verlag","der","ru","издательство (ср) → der Verlag"],
+["Verband","der","ru","союз (м) / повязка (ж) → der Verband"],
+["Vertrag","der","ru","договор (м) → der Vertrag"],
+["Wunsch","der","ru","желание (ср) → der Wunsch"],
+["Zweig","der","ru","ветвь (ж) → der Zweig"],
+["Gewinn","der","ru","выигрыш (м) → der Gewinn"],
+["Verlauf","der","ru","течение (ср) → der Verlauf"],
+["Entwurf","der","ru","проект (м) → der Entwurf"],
+["Ausflug","der","ru","экскурсия (ж) → der Ausflug"],
+["Eindruck","der","ru","впечатление (ср) → der Eindruck"],
+["Ausdruck","der","ru","выражение (ср) → der Ausdruck"],
+["Vorschlag","der","ru","предложение (ср) → der Vorschlag"],
+["Flug","der","ru","полёт (м) → der Flug"],
+["Umzug","der","ru","переезд (м) → der Umzug"],
+["Macht","die","ru","власть (ж) — stimmt, aber Vorsicht: die, nicht der"],
+["Pflicht","die","ru","долг/обязанность (м/ж) → die Pflicht"],
+["Schuld","die","ru","вина (ж) / долг (м) → die Schuld"],
+["Wahl","die","ru","выбор (м) → die Wahl"],
+["Qual","die","ru","мучение (ср) → die Qual"],
+["Flucht","die","ru","побег (м) → die Flucht"],
+["Sucht","die","ru","зависимость (ж) → die Sucht"],
+["Zucht","die","ru","разведение (ср) → die Zucht"],
+["Sicht","die","ru","видение (ср) / вид (м) → die Sicht"],
+["Schicht","die","ru","слой (м) / смена (ж) → die Schicht"],
+["Kraft","die","ru","сила (ж) → die Kraft"],
+["Schrift","die","ru","письмо (ср) / шрифт (м) → die Schrift"],
+["Vernunft","die","ru","разум (м) → die Vernunft"],
+["Kunst","die","ru","искусство (ср) → die Kunst"],
+["Lust","die","ru","желание (ср) → die Lust"],
+["Last","die","ru","груз (м) → die Last"],
+["Haut","die","ru","кожа (ж) → die Haut"],
+["Braut","die","ru","невеста (ж) → die Braut"],
+["Geburt","die","ru","рождение (ср) → die Geburt"],
+["Gestalt","die","ru","фигура (ж) / образ (м) → die Gestalt"],
+["Gewalt","die","ru","насилие (ср) → die Gewalt"],
+["Geduld","die","ru","терпение (ср) → die Geduld"],
+["Gefahr","die","ru","опасность (ж) → die Gefahr"],
+["Absicht","die","ru","намерение (ср) → die Absicht"],
+["Aussicht","die","ru","вид (м) / перспектива (ж) → die Aussicht"],
+["Aufsicht","die","ru","надзор (м) → die Aufsicht"],
+["Einsicht","die","ru","понимание (ср) → die Einsicht"],
+["Ansicht","die","ru","мнение (ср) → die Ansicht"],
+["Vorsicht","die","ru","осторожность (ж) → die Vorsicht"],
+["Nachricht","die","ru","сообщение (ср) → die Nachricht"],
+["Vorschrift","die","ru","предписание (ср) → die Vorschrift"],
+["Zukunft","die","ru","будущее (ср) → die Zukunft"],
+["Herkunft","die","ru","происхождение (ср) → die Herkunft"],
+["Auskunft","die","ru","справка (ж) → die Auskunft"],
+["Ankunft","die","ru","прибытие (ср) → die Ankunft"],
+["Abfahrt","die","ru","отправление (ср) → die Abfahrt"],
+["Ausfahrt","die","ru","выезд (м) → die Ausfahrt"],
+["Eigenschaft","die","ru","свойство (ср) → die Eigenschaft"],
+["Spur","die","ru","след (м) → die Spur"],
+["Rede","die","ru","речь (ж) → die Rede"],
+["Bühne","die","ru","сцена (ж) → die Bühne"],
+["Seele","die","ru","душа (ж) → die Seele"],
+["Ursache","die","ru","причина (ж) → die Ursache"],
+["Folge","die","ru","следствие (ср) → die Folge"],
+["Sorge","die","ru","забота (ж) → die Sorge"],
+["Menge","die","ru","количество (ср) → die Menge"],
+["Grenze","die","ru","граница (ж) → die Grenze"],
+["Kerze","die","ru","свеча (ж) → die Kerze"],
+["Ernte","die","ru","урожай (м) → die Ernte"],
+["Miete","die","ru","аренда (ж) → die Miete"],
+["Beute","die","ru","добыча (ж) → die Beute"],
+["Quelle","die","ru","источник (м) → die Quelle"],
+["Stelle","die","ru","место (ср) → die Stelle"],
+["Falle","die","ru","ловушка (ж) → die Falle"],
+["Welle","die","ru","волна (ж) → die Welle"],
+["Lüge","die","ru","ложь (ж) → die Lüge"],
+["Liebe","die","ru","любовь (ж) → die Liebe"],
+["Rache","die","ru","месть (ж) → die Rache"],
+["Klage","die","ru","жалоба (ж) → die Klage"],
+["Probe","die","ru","проба (ж) / репетиция (ж) → die Probe"],
+["Droge","die","ru","наркотик (м) → die Droge"],
+["Krise","die","ru","кризис (м) → die Krise"],
+["These","die","ru","тезис (м) → die These"],
+["Analyse","die","ru","анализ (м) → die Analyse"],
+["Phase","die","ru","фаза (ж) → die Phase"],
+["Dose","die","ru","банка (ж) → die Dose"],
+["Masse","die","ru","масса (ж) → die Masse"],
+["Klasse","die","ru","класс (м) → die Klasse"],
+["Rasse","die","ru","раса (ж) → die Rasse"],
+["Presse","die","ru","пресса (ж) → die Presse"],
+["Kasse","die","ru","касса (ж) → die Kasse"],
+["Tasse","die","ru","чашка (ж) → die Tasse"],
+["Gasse","die","ru","переулок (м) → die Gasse"],
+["Terrasse","die","ru","терраса (ж) → die Terrasse"],
+["Matratze","die","ru","матрас (м) → die Matratze"],
+["Garage","die","ru","гараж (м) → die Garage"],
+["Etage","die","ru","этаж (м) → die Etage"],
+["Passage","die","ru","пассаж (м) → die Passage"],
+["Massage","die","ru","массаж (м) → die Massage"],
+["Montage","die","ru","монтаж (м) → die Montage"],
+["Sabotage","die","ru","саботаж (м) → die Sabotage"],
+["Reportage","die","ru","репортаж (м) → die Reportage"],
+["Plantage","die","ru","плантация (ж) → die Plantage"],
+["Blamage","die","ru","позор (м) → die Blamage"],
+["Courage","die","ru","храбрость (ж) → die Courage"],
+["Branche","die","ru","отрасль (ж) → die Branche"],
+["Revanche","die","ru","реванш (м) → die Revanche"],
+["Nische","die","ru","ниша (ж) → die Nische"],
+["Broschüre","die","ru","брошюра (ж) → die Broschüre"],
+["Chance","die","ru","шанс (м) → die Chance"],
+["Bilanz","die","ru","баланс (м) → die Bilanz"],
+["Distanz","die","ru","дистанция (ж) → die Distanz"],
+["Substanz","die","ru","субстанция (ж) → die Substanz"],
+["Toleranz","die","ru","толерантность (ж) → die Toleranz"],
+["Essenz","die","ru","эссенция (ж) → die Essenz"],
+["Existenz","die","ru","существование (ср) → die Existenz"],
+["Konkurrenz","die","ru","конкуренция (ж) → die Konkurrenz"],
+["Konferenz","die","ru","конференция (ж) → die Konferenz"],
+["Tendenz","die","ru","тенденция (ж) → die Tendenz"],
+["Differenz","die","ru","разница (ж) → die Differenz"],
+["Präsenz","die","ru","присутствие (ср) → die Präsenz"],
+["Potenz","die","ru","потенция (ж) → die Potenz"],
+["Prominenz","die","ru","знаменитость (ж) → die Prominenz"],
+["Residenz","die","ru","резиденция (ж) → die Residenz"],
+["Kompetenz","die","ru","компетенция (ж) → die Kompetenz"],
+["Intelligenz","die","ru","интеллект (м) → die Intelligenz"],
+["Konsequenz","die","ru","последствие (ср) → die Konsequenz"],
+["Frequenz","die","ru","частота (ж) → die Frequenz"],
+["Allianz","die","ru","альянс (м) → die Allianz"],
+["Instanz","die","ru","инстанция (ж) → die Instanz"],
+["Arroganz","die","ru","высокомерие (ср) → die Arroganz"],
+["Eleganz","die","ru","элегантность (ж) → die Eleganz"],
+["Ignoranz","die","ru","невежество (ср) → die Ignoranz"],
+["Revier","das","ru","район (м) → das Revier"],
+["Niveau","das","ru","уровень (м) → das Niveau"],
+["Ventil","das","ru","клапан (м) → das Ventil"],
+["Regal","das","ru","полка (ж) → das Regal"],
+["Pedal","das","ru","педаль (ж) → das Pedal"],
+["Kapital","das","ru","капитал (м) → das Kapital"],
+["Metall","das","ru","металл (м) → das Metall"],
+["Signal","das","ru","сигнал (м) → das Signal"],
+["Kapitel","das","ru","глава (ж) → das Kapitel"],
+["Mittel","das","ru","средство (ср) → das Mittel"],
+["Möbel","das","ru","мебель (ж) → Pl., aber: das Möbelstück"],
+["Kabel","das","ru","кабель (м) → das Kabel"],
+["Pendel","das","ru","маятник (м) → das Pendel"],
+["Puzzle","das","ru","пазл (м) → das Puzzle"],
+["Siegel","das","ru","печать (ж) → das Siegel"],
+["Übel","das","ru","зло (ср) → das Übel"],
+["Genie","das","ru","гений (м) → das Genie"],
+["Gericht","das","ru","суд (м) / блюдо (ср) → das Gericht"],
+["Geschäft","das","ru","магазин (м) / дело (ср) → das Geschäft"],
+["Geschenk","das","ru","подарок (м) → das Geschenk"],
+["Gespräch","das","ru","разговор (м) → das Gespräch"],
+["Gesetz","das","ru","закон (м) → das Gesetz"],
+["Gewicht","das","ru","вес (м) → das Gewicht"],
+["Gewissen","das","ru","совесть (ж) → das Gewissen"],
+["Geheimnis","das","ru","тайна (ж) → das Geheimnis"],
+["Gedächtnis","das","ru","память (ж) → das Gedächtnis"],
+["Gefängnis","das","ru","тюрьма (ж) → das Gefängnis"],
+["Verhältnis","das","ru","отношение (ср) → das Verhältnis"],
+["Vergnügen","das","ru","удовольствие (ср) → das Vergnügen"],
+["Verhalten","das","ru","поведение (ср) → das Verhalten"],
+["Verbrechen","das","ru","преступление (ср) → das Verbrechen"],
+["Verlangen","das","ru","желание (ср) → das Verlangen"],
+["Vermögen","das","ru","имущество (ср) / состояние (ср) → das Vermögen"],
+["Versprechen","das","ru","обещание (ср) → das Versprechen"],
+["Vertrauen","das","ru","доверие (ср) → das Vertrauen"],
+["Verfahren","das","ru","процедура (ж) → das Verfahren"],
+["Vorhaben","das","ru","намерение (ср) → das Vorhaben"],
+["Vorbild","das","ru","образец (м) → das Vorbild"],
+["Viertel","das","ru","четверть (ж) → das Viertel"],
+["Urteil","das","ru","приговор (м) / суждение (ср) → das Urteil"],
+["Vorurteil","das","ru","предрассудок (м) → das Vorurteil"],
+["Gegenteil","das","ru","противоположность (ж) → das Gegenteil"],
+["Abteil","das","ru","купе (ср) → das Abteil"],
+["Lager","das","ru","склад (м) / лагерь (м) → das Lager"],
+["Opfer","das","ru","жертва (ж) → das Opfer"],
+["Ufer","das","ru","берег (м) → das Ufer"],
+["Fieber","das","ru","температура (ж) / лихорадка (ж) → das Fieber"],
+["Leder","das","ru","кожа (ж) → das Leder"],
+["Pulver","das","ru","порошок (м) → das Pulver"],
+["Muster","das","ru","образец (м) → das Muster"],
+["Futter","das","ru","корм (м) → das Futter"],
+["Ruder","das","ru","руль (м) / весло (ср) → das Ruder"],
+["Steuer","das","ru","руль (м) → das Steuer (Lenkrad)"],
+["Wunder","das","ru","чудо (ср) → das Wunder"],
+["Pflaster","das","ru","пластырь (м) → das Pflaster"],
+["Fach","das","ru","предмет (м) / полка (ж) → das Fach"],
+["Dach","das","ru","крыша (ж) → das Dach"],
+["Pech","das","ru","невезение (ср) → das Pech"],
+["Schicksal","das","ru","судьба (ж) → das Schicksal"],
+["Merkmal","das","ru","признак (м) → das Merkmal"],
+["Denkmal","das","ru","памятник (м) → das Denkmal"],
+["Gelände","das","ru","местность (ж) → das Gelände"],
+["Gemälde","das","ru","картина (ж) → das Gemälde"],
+["Gebäude","das","ru","здание (ср) → das Gebäude"],
+["Gebirge","das","ru","горы (мн) → das Gebirge"],
+["Gemüse","das","ru","овощи (мн) → das Gemüse"],
+["Getreide","das","ru","зерно (ср) / злаки (мн) → das Getreide"],
+["Gewebe","das","ru","ткань (ж) → das Gewebe"],
+["Gewitter","das","ru","гроза (ж) → das Gewitter"],
+["Gebiet","das","ru","область (ж) → das Gebiet"],
+["Gebet","das","ru","молитва (ж) → das Gebet"],
+["Gedicht","das","ru","стихотворение (ср) → das Gedicht"],
+["Gemüt","das","ru","нрав (м) / душа (ж) → das Gemüt"],
+["Gerät","das","ru","прибор (м) → das Gerät"],
+["Glück","das","ru","счастье (ср) → das Glück"],
+["Stück","das","ru","кусок (м) → das Stück"],
+["Unglück","das","ru","несчастье (ср) → das Unglück"],
+["Schild","das","ru","табличка (ж) → das Schild (Zeichen)"],
+["Gift","das","ru","яд (м) → das Gift (не «подарок»!)"],
+["Zelt","das","ru","палатка (ж) → das Zelt"],
+["Geld","das","ru","деньги (мн) → das Geld"],
+["Feld","das","ru","поле (ср) → das Feld"],
+["Bild","das","ru","картина (ж) / изображение (ср) → das Bild"],
+["Lied","das","ru","песня (ж) → das Lied"],
+["Glied","das","ru","член (м) / звено (ср) → das Glied"],
+["Blatt","das","ru","лист (м) → das Blatt"],
+["Brett","das","ru","доска (ж) → das Brett"],
+["Netz","das","ru","сеть (ж) → das Netz"],
+["Maß","das","ru","мера (ж) → das Maß"],
+["Schloss","das","ru","замок (м) → das Schloss"],
+["Los","das","ru","жребий (м) / судьба (ж) → das Los"],
+["Schlaf","der","ru","сон (м) → der Schlaf"],
+["Stoff","der","ru","ткань (ж) / вещество (ср) → der Stoff"],
+["Satz","der","ru","предложение (ср) → der Satz"],
+["Platz","der","ru","место (ср) / площадь (ж) → der Platz"],
+["Schatz","der","ru","сокровище (ср) → der Schatz"],
+["Schutz","der","ru","защита (ж) → der Schutz"],
+["Reiz","der","ru","раздражитель (м) / прелесть (ж) → der Reiz"],
+["Geiz","der","ru","жадность (ж) → der Geiz"],
+["Brauch","der","ru","обычай (м) → der Brauch"],
+["Hauch","der","ru","дуновение (ср) → der Hauch"],
+["Abschnitt","der","ru","раздел (м) / отрезок (м) → der Abschnitt"],
+["Auftritt","der","ru","выступление (ср) → der Auftritt"],
+["Beitritt","der","ru","вступление (ср) → der Beitritt"],
+["Rücktritt","der","ru","отставка (ж) → der Rücktritt"],
+["Schritt","der","ru","шаг (м) → der Schritt"],
+["Auftrag","der","ru","заказ (м) / поручение (ср) → der Auftrag"],
+["Antrag","der","ru","заявление (ср) → der Antrag"],
+["Beitrag","der","ru","вклад (м) → der Beitrag"],
+["Vortrag","der","ru","доклад (м) → der Vortrag"],
+["Rang","der","ru","ранг (м) → der Rang"],
+["Zwang","der","ru","принуждение (ср) → der Zwang"],
+["Drang","der","ru","порыв (м) → der Drang"],
+["Klang","der","ru","звук (м) → der Klang"],
+["Umfang","der","ru","объём (м) → der Umfang"],
+["Anfang","der","ru","начало (ср) → der Anfang"],
+["Eingang","der","ru","вход (м) → der Eingang"],
+["Ausgang","der","ru","выход (м) → der Ausgang"],
+["Vorgang","der","ru","процесс (м) → der Vorgang"],
+["Zugang","der","ru","доступ (м) → der Zugang"],
+["Durchgang","der","ru","проход (м) → der Durchgang"],
+["Ursprung","der","ru","происхождение (ср) → der Ursprung"],
+["Sprung","der","ru","прыжок (м) → der Sprung"],
+["Schwung","der","ru","размах (м) → der Schwung"],
+["Fluss","der","ru","река (ж) → der Fluss"],
+["Genuss","der","ru","наслаждение (ср) → der Genuss"],
+["Beschluss","der","ru","решение (ср) → der Beschluss"],
+["Einfluss","der","ru","влияние (ср) → der Einfluss"],
+["Schluss","der","ru","конец (м) / заключение (ср) → der Schluss"],
+["Entschluss","der","ru","решение (ср) → der Entschluss"],
+["Unterschied","der","ru","различие (ср) → der Unterschied"],
+["Grad","der","ru","степень (ж) → der Grad"],
+["Verrat","der","ru","предательство (ср) → der Verrat"],
+["Vorrat","der","ru","запас (м) → der Vorrat"],
+["Draht","der","ru","проволока (ж) → der Draht"],
+["Verstand","der","ru","ум (м) / разум (м) → der Verstand"],
+["Gegenstand","der","ru","предмет (м) → der Gegenstand"],
+["Widerstand","der","ru","сопротивление (ср) → der Widerstand"],
+["Bestand","der","ru","запас (м) / состав (м) → der Bestand"],
+["Abstand","der","ru","расстояние (ср) → der Abstand"],
+["Aufstand","der","ru","восстание (ср) → der Aufstand"],
+["Rückstand","der","ru","отставание (ср) → der Rückstand"],
+
+// ── TRAP: suffix traps & exceptions ──
+["Irrtum","der","trap","-tum ist meist das, aber: der Irrtum!"],
+["Reichtum","der","trap","-tum ist meist das, aber: der Reichtum!"],
+["Kenntnis","die","trap","-nis ist meist das, aber: die Kenntnis!"],
+["Erlaubnis","die","trap","-nis ist meist das, aber: die Erlaubnis!"],
+["Finsternis","die","trap","-nis ist meist das, aber: die Finsternis!"],
+["Besorgnis","die","trap","-nis ist meist das, aber: die Besorgnis!"],
+["Befugnis","die","trap","-nis ist meist das, aber: die Befugnis!"],
+["Wildnis","die","trap","-nis ist meist das, aber: die Wildnis!"],
+["Empfängnis","die","trap","-nis ist meist das, aber: die Empfängnis!"],
+["Zeugnis","das","trap","-nis → das (Regelfall)"],
+["Hindernis","das","trap","-nis → das (Regelfall)"],
+["Ärgernis","das","trap","-nis → das (Regelfall)"],
+["Bedürfnis","das","trap","-nis → das (Regelfall)"],
+["Vermächtnis","das","trap","-nis → das (Regelfall)"],
+["Versäumnis","das","trap","-nis → das (Regelfall)"],
+["Wagnis","das","trap","-nis → das (Regelfall)"],
+["Bildnis","das","trap","-nis → das (Regelfall)"],
+["Bündnis","das","trap","-nis → das (Regelfall)"],
+["Gleichnis","das","trap","-nis → das (Regelfall)"],
+["Ereignis","das","trap","-nis → das (Regelfall)"],
+["Begräbnis","das","trap","-nis → das (Regelfall)"],
+["Zerwürfnis","das","trap","-nis → das (Regelfall)"],
+["Gefängnis","das","trap","-nis → das (Regelfall)"],
+["Geständnis","das","trap","-nis → das (Regelfall)"],
+["Verständnis","das","trap","-nis → das (Regelfall)"],
+["Bekenntnis","das","trap","-nis → das (Regelfall)"],
+
+// -e ending NOT feminine (weak masculines & neuters)
+["Glaube","der","trap","Schwaches Mask. trotz -e: der Glaube"],
+["Wille","der","trap","Schwaches Mask. trotz -e: der Wille"],
+["Friede","der","trap","Schwaches Mask. trotz -e: der Friede"],
+["Buchstabe","der","trap","Schwaches Mask. trotz -e: der Buchstabe"],
+["Funke","der","trap","Schwaches Mask. trotz -e: der Funke"],
+["Same","der","trap","Schwaches Mask. trotz -e: der Same"],
+["Drache","der","trap","Schwaches Mask. trotz -e: der Drache"],
+["Junge","der","trap","Schwaches Mask. trotz -e: der Junge"],
+["Kunde","der","trap","Schwaches Mask. trotz -e: der Kunde (Käufer)"],
+["Neffe","der","trap","Schwaches Mask. trotz -e: der Neffe"],
+["Kollege","der","trap","Schwaches Mask. trotz -e: der Kollege"],
+["Löwe","der","trap","Schwaches Mask. trotz -e: der Löwe"],
+["Hase","der","trap","Schwaches Mask. trotz -e: der Hase"],
+["Affe","der","trap","Schwaches Mask. trotz -e: der Affe"],
+["Rabe","der","trap","Schwaches Mask. trotz -e: der Rabe"],
+["Bote","der","trap","Schwaches Mask. trotz -e: der Bote"],
+["Erbe","der","trap","Schwaches Mask. trotz -e: der Erbe (Erbender)"],
+["Zeuge","der","trap","Schwaches Mask. trotz -e: der Zeuge"],
+["Laie","der","trap","Schwaches Mask. trotz -e: der Laie"],
+["Riese","der","trap","Schwaches Mask. trotz -e: der Riese"],
+["Pate","der","trap","Schwaches Mask. trotz -e: der Pate"],
+["Komplize","der","trap","Schwaches Mask. trotz -e: der Komplize"],
+["Sklave","der","trap","Schwaches Mask. trotz -e: der Sklave"],
+["Matrose","der","trap","Schwaches Mask. trotz -e: der Matrose"],
+["Experte","der","trap","Schwaches Mask. trotz -e: der Experte"],
+["Insasse","der","trap","Schwaches Mask. trotz -e: der Insasse"],
+["Nachkomme","der","trap","Schwaches Mask. trotz -e: der Nachkomme"],
+
+// -e ending NEUTER (Ge- prefix etc.)
+["Ende","das","trap","-e Endung, aber: das Ende"],
+["Auge","das","trap","-e Endung, aber: das Auge"],
+["Erbe","das","trap","das Erbe = Erbschaft (≠ der Erbe)"],
+["Gebäude","das","trap","Ge- Präfix → das"],
+["Gebirge","das","trap","Ge- Präfix → das"],
+["Getreide","das","trap","Ge- Präfix → das"],
+
+// -el/-er feminine or neuter (not default masculine)
+["Schulter","die","trap","-er, aber die! (nicht der)"],
+["Feder","die","trap","-er, aber die! (nicht der)"],
+["Nummer","die","trap","-er, aber die! (nicht der)"],
+["Dauer","die","trap","-er, aber die! (nicht der)"],
+["Mauer","die","trap","-er, aber die! (nicht der)"],
+["Trauer","die","trap","-er, aber die! (nicht der)"],
+["Leiter","die","trap","die Leiter = Treppe (≠ der Leiter)"],
+["Leber","die","trap","-er, aber die! (nicht der)"],
+["Ader","die","trap","-er, aber die! (nicht der)"],
+["Kammer","die","trap","-er, aber die! (nicht der)"],
+["Klammer","die","trap","-er, aber die! (nicht der)"],
+["Ziffer","die","trap","-er, aber die! (nicht der)"],
+["Wimper","die","trap","-er, aber die! (nicht der)"],
+["Folter","die","trap","-er, aber die! (nicht der)"],
+["Gabel","die","trap","-el, aber die! (nicht der)"],
+["Nadel","die","trap","-el, aber die! (nicht der)"],
+["Insel","die","trap","-el, aber die! (nicht der)"],
+["Wurzel","die","trap","-el, aber die! (nicht der)"],
+["Schüssel","die","trap","-el, aber die! (nicht der)"],
+["Kugel","die","trap","-el, aber die! (nicht der)"],
+["Tafel","die","trap","-el, aber die! (nicht der)"],
+["Kartoffel","die","trap","-el, aber die! (nicht der)"],
+["Schachtel","die","trap","-el, aber die! (nicht der)"],
+["Windel","die","trap","-el, aber die! (nicht der)"],
+["Fenster","das","trap","-er, aber das! (nicht der)"],
+["Wasser","das","trap","-er, aber das! (nicht der)"],
+["Wetter","das","trap","-er, aber das! (nicht der)"],
+["Messer","das","trap","-er, aber das! (nicht der)"],
+["Theater","das","trap","-er, aber das! (nicht der)"],
+["Zimmer","das","trap","-er, aber das! (nicht der)"],
+["Alter","das","trap","-er, aber das! (nicht der)"],
+["Laster","das","trap","das Laster = LKW (≠ der Laster = Untugend)"],
+["Polster","das","trap","-er, aber das! (nicht der)"],
+["Kloster","das","trap","-er, aber das! (nicht der)"],
+["Segel","das","trap","-el, aber das! (nicht der)"],
+["Rätsel","das","trap","-el, aber das! (nicht der)"],
+["Mittel","das","trap","-el, aber das! (nicht der)"],
+["Bündel","das","trap","-el, aber das! (nicht der)"],
+["Viertel","das","trap","-el, aber das! (nicht der)"],
+["Pendel","das","trap","-el, aber das! (nicht der)"],
+
+// Mädchen/Fräulein — diminutive meaning trap
+["Mädchen","das","trap","Diminutiv (-chen) → das, obwohl Mädchen!"],
+["Fräulein","das","trap","Diminutiv (-lein) → das, obwohl Frau!"],
+
+// Compound nouns with surprising gender
+["Mittwoch","der","hard","der Mittwoch — alle Wochentage sind der"],
+["Wochenende","das","hard","das Ende → das Wochenende"],
+["Frühling","der","hard","der Frühling — alle Jahreszeiten sind der"],
+["Frühjahr","das","hard","das Jahr → das Frühjahr"],
+["Abenteuer","das","hard","das Abenteuer — kein -er Maskulinum!"],
+["Übersicht","die","hard","die Sicht → die Übersicht"],
+["Fahrzeug","das","hard","das Zeug → das Fahrzeug"],
+["Werkzeug","das","hard","das Zeug → das Werkzeug"],
+["Spielzeug","das","hard","das Zeug → das Spielzeug"],
+["Flugzeug","das","hard","das Zeug → das Flugzeug"],
+["Zeugnis","das","hard","das Zeugnis (← zeugen)"],
+["Schlagzeug","das","hard","das Zeug → das Schlagzeug"],
+["Feuerzeug","das","hard","das Zeug → das Feuerzeug"],
+["Halbzeit","die","hard","die Zeit → die Halbzeit"],
+["Freizeit","die","hard","die Zeit → die Freizeit"],
+["Mahlzeit","die","hard","die Zeit → die Mahlzeit"],
+["Hochzeit","die","hard","die Hochzeit (свадьба, не «высокое время»)"],
+["Handwerk","das","hard","das Werk → das Handwerk"],
+["Bauwerk","das","hard","das Werk → das Bauwerk"],
+["Drehbuch","das","hard","das Buch → das Drehbuch"],
+["Tagebuch","das","hard","das Buch → das Tagebuch"],
+["Lehrbuch","das","hard","das Buch → das Lehrbuch"],
+["Vorwort","das","hard","das Wort → das Vorwort"],
+["Stichwort","das","hard","das Wort → das Stichwort"],
+["Passwort","das","hard","das Wort → das Passwort"],
+["Schlagwort","das","hard","das Wort → das Schlagwort"],
+["Kennwort","das","hard","das Wort → das Kennwort"],
+["Unwetter","das","hard","das Wetter → das Unwetter"],
+["Unrecht","das","hard","das Recht → das Unrecht"],
+
+// ── LOANWORDS ──
+["Handy","das","loan","Englisch, aber: das Handy!"],
+["Computer","der","loan","der Computer — mask. trotz engl. Herkunft"],
+["Laptop","das","loan","das Laptop (auch: der Laptop)"],
+["E-Mail","die","loan","die E-Mail — feminin im Deutschen!"],
+["Blog","der","loan","der Blog — maskulin"],
+["Emoji","das","loan","das Emoji"],
+["App","die","loan","die App — kurz für Applikation (f)"],
+["Hashtag","der","loan","der Hashtag"],
+["Selfie","das","loan","das Selfie"],
+["Podcast","der","loan","der Podcast"],
+["Display","das","loan","das Display"],
+["Firewall","die","loan","die Firewall — feminin"],
+["Screenshot","der","loan","der Screenshot"],
+["Update","das","loan","das Update"],
+["Cloud","die","loan","die Cloud — feminin"],
+["Server","der","loan","der Server"],
+["Tablet","das","loan","das Tablet"],
+["Website","die","loan","die Website — feminin"],
+["Download","der","loan","der Download"],
+["Streaming","das","loan","das Streaming"],
+["Software","die","loan","die Software — feminin"],
+["Cursor","der","loan","der Cursor"],
+["Widget","das","loan","das Widget"],
+["Datenbank","die","loan","die Bank → die Datenbank"],
+["Chip","der","loan","der Chip"],
+["Link","der","loan","der Link"],
+["Chat","der","loan","der Chat"],
+["Account","der","loan","der Account"],
+["Browser","der","loan","der Browser"],
+["Router","der","loan","der Router"],
+["Stick","der","loan","der USB-Stick"],
+["Spam","der","loan","der Spam"],
+["Bug","der","loan","der Bug (IT)"],
+["Code","der","loan","der Code"],
+["Stream","der","loan","der Stream"],
+["Job","der","loan","der Job"],
+["Team","das","loan","das Team"],
+["Image","das","loan","das Image (Ruf)"],
+["Meeting","das","loan","das Meeting"],
+["Timing","das","loan","das Timing"],
+["Ranking","das","loan","das Ranking"],
+["Training","das","loan","das Training"],
+["Coaching","das","loan","das Coaching"],
+["Design","das","loan","das Design"],
+["Event","das","loan","das Event (auch: der Event)"],
+["Ticket","das","loan","das Ticket"],
+["Outlet","das","loan","das Outlet"],
+["Highlight","das","loan","das Highlight"],
+["Layout","das","loan","das Layout"],
+["Statement","das","loan","das Statement"],
+["Comeback","das","loan","das Comeback"],
+["Feedback","das","loan","das Feedback"],
+["Startup","das","loan","das Startup"],
+["Outfit","das","loan","das Outfit"],
+["Detail","das","loan","das Detail"],
+["Budget","das","loan","das Budget"],
+["Buffet","das","loan","das Buffet"],
+["Depot","das","loan","das Depot"],
+["Büro","das","loan","das Büro (← frz. bureau)"],
+["Niveau","das","loan","das Niveau (← frz.)"],
+["Milieu","das","loan","das Milieu (← frz.)"],
+["Plateau","das","loan","das Plateau (← frz.)"],
+["Porträt","das","loan","das Porträt (← frz.)"],
+["Regime","das","loan","das Regime"],
+["Genre","das","loan","das Genre (← frz.)"],
+["Entree","das","loan","das Entree (← frz.)"],
+["Exposé","das","loan","das Exposé (← frz.)"],
+["Klischee","das","loan","das Klischee (← frz. cliché)"],
+
+// Greek/Latin with unexpected gender
+["Chaos","das","loan","griech. → das Chaos"],
+["Kosmos","der","loan","griech. → der Kosmos"],
+["Trauma","das","loan","griech. → das Trauma"],
+["Mythos","der","loan","griech. → der Mythos"],
+["Dilemma","das","loan","griech. → das Dilemma"],
+["Rhythmus","der","loan","griech. → der Rhythmus"],
+["Phantom","das","loan","griech. → das Phantom"],
+["Katalog","der","loan","griech. → der Katalog"],
+["Monopol","das","loan","griech. → das Monopol"],
+["Paragraph","der","loan","griech. → der Paragraph"],
+["Paradox","das","loan","griech. → das Paradox"],
+["Diskurs","der","loan","lat. → der Diskurs"],
+["Privileg","das","loan","lat. → das Privileg"],
+["Horizont","der","loan","griech. → der Horizont"],
+["Manuskript","das","loan","lat. → das Manuskript"],
+["Konflikt","der","loan","lat. → der Konflikt"],
+["Symbol","das","loan","griech. → das Symbol"],
+["Prinzip","das","loan","lat. → das Prinzip"],
+["Dogma","das","loan","griech. → das Dogma"],
+["Stigma","das","loan","griech. → das Stigma"],
+["Pragma","das","loan","griech. → das Pragma"],
+["Aroma","das","loan","griech. → das Aroma"],
+["Diploma","das","loan","griech. → das Diplom"],
+["Schema","das","loan","griech. → das Schema"],
+["Komma","das","loan","griech. → das Komma"],
+["Drama","das","loan","griech. → das Drama"],
+["Panorama","das","loan","griech. → das Panorama"],
+["Pharma","die","loan","griech. → die Pharma(industrie)"],
+["Praxis","die","loan","griech. → die Praxis"],
+["Basis","die","loan","griech. → die Basis"],
+["Thesis","die","loan","griech. → die Thesis"],
+["Diagnose","die","loan","griech. → die Diagnose"],
+["Methode","die","loan","griech. → die Methode"],
+["Periode","die","loan","griech. → die Periode"],
+["Episode","die","loan","griech. → die Episode"],
+["Kategorie","die","loan","griech. → die Kategorie"],
+["Theorie","die","loan","griech. → die Theorie"],
+["Philosophie","die","loan","griech. → die Philosophie"],
+["Demokratie","die","loan","griech. → die Demokratie"],
+["Strategie","die","loan","griech. → die Strategie"],
+["Energie","die","loan","griech. → die Energie"],
+["Therapie","die","loan","griech. → die Therapie"],
+["Utopie","die","loan","griech. → die Utopie"],
+["Anatomie","die","loan","griech. → die Anatomie"],
+["Lektüre","die","loan","lat. → die Lektüre"],
+["Struktur","die","loan","lat. → die Struktur"],
+["Diktatur","die","loan","lat. → die Diktatur"],
+["Karikatur","die","loan","lat. → die Karikatur"],
+["Skulptur","die","loan","lat. → die Skulptur"],
+["Temperatur","die","loan","lat. → die Temperatur"],
+["Korrektur","die","loan","lat. → die Korrektur"],
+["Zensur","die","loan","lat. → die Zensur"],
+["Figur","die","loan","lat. → die Figur"],
+["Prozedur","die","loan","lat. → die Prozedur"],
+["Broschüre","die","loan","frz. → die Broschüre"],
+["Tortur","die","loan","lat. → die Tortur"],
+["Natur","die","loan","lat. → die Natur"],
+["Kultur","die","loan","lat. → die Kultur"],
+["Agentur","die","loan","lat. → die Agentur"],
+["Manufaktur","die","loan","lat. → die Manufaktur"],
+["Miniatur","die","loan","lat. → die Miniatur"],
+
+// Food/drink
+["Croissant","das","loan","frz. → das Croissant"],
+["Joghurt","der","hard","der Joghurt (auch: das)"],
+["Schokolade","die","hard","die Schokolade"],
+["Bonbon","das","hard","das Bonbon (frz.)"],
+["Keks","der","hard","der Keks (← engl. cakes)"],
+["Praline","die","hard","die Praline"],
+["Müsli","das","hard","das Müsli (schweiz.)"],
+["Senf","der","hard","der Senf"],
+["Mayonnaise","die","hard","die Mayonnaise"],
+["Sushi","das","loan","das Sushi (jap.)"],
+["Espresso","der","loan","der Espresso (ital.)"],
+["Limonade","die","hard","die Limonade"],
+["Gulasch","das","hard","das Gulasch (auch: der)"],
+["Camembert","der","loan","der Camembert (frz. Käse)"],
+["Aubergine","die","hard","die Aubergine"],
+["Filet","das","loan","das Filet (frz.)"],
+["Brokkoli","der","hard","der Brokkoli (ital.)"],
+["Avocado","die","hard","die Avocado"],
+["Fondue","das","loan","das Fondue (frz.)"],
+["Püree","das","loan","das Püree (frz.)"],
+["Omelett","das","loan","das Omelett (frz.)"],
+["Ragout","das","loan","das Ragout (frz.)"],
+["Risotto","das","loan","das Risotto (ital.)"],
+["Carpaccio","das","loan","das Carpaccio (ital.)"],
+["Tiramisu","das","loan","das Tiramisu (ital.)"],
+
+// ── DUAL-GENDER (meaning changes) ──
+["Band","der","dual","der Band = том книги (≠ das Band = лента)"],
+["See","der","dual","der See = озеро (≠ die See = море)"],
+["Leiter","der","dual","der Leiter = руководитель (≠ die Leiter = лестница)"],
+["Gehalt","der","dual","der Gehalt = содержание (≠ das Gehalt = зарплата)"],
+["Schild","der","dual","der Schild = щит (≠ das Schild = табличка)"],
+["Tor","der","dual","der Tor = глупец (≠ das Tor = ворота)"],
+["Kiefer","der","dual","der Kiefer = челюсть (≠ die Kiefer = сосна)"],
+["Hut","der","dual","der Hut = шляпа (≠ die Hut = охрана)"],
+["Verdienst","der","dual","der Verdienst = заслуга (≠ das Verdienst = заработок)"],
+["Flur","der","dual","der Flur = коридор (≠ die Flur = поле/луг)"],
+["Steuer","die","dual","die Steuer = налог (≠ das Steuer = руль)"],
+["Tau","der","dual","der Tau = роса (≠ das Tau = канат)"],
+["Kunde","die","dual","die Kunde = весть (≠ der Kunde = клиент)"],
+["Heide","der","dual","der Heide = язычник (≠ die Heide = пустошь)"],
+["Mark","die","dual","die Mark = марка/валюта (≠ das Mark = мозг кости)"],
+["Laster","der","dual","der Laster = порок (≠ das Laster = грузовик)"],
+["Golf","der","dual","der Golf = залив (≠ das Golf = игра)"],
+["Mangel","der","dual","der Mangel = нехватка (≠ die Mangel = каток для белья)"],
+["Jura","die","dual","die Jura = юриспруденция (≠ der Jura = горы)"],
+["Bauer","der","dual","der Bauer = крестьянин (≠ das Bauer = клетка для птиц)"],
+["Pony","der","dual","der Pony = чёлка (≠ das Pony = пони)"],
+["Reis","der","dual","der Reis = рис (≠ das Reis = веточка)"],
+["Erbe","der","dual","der Erbe = наследник (≠ das Erbe = наследство)"],
+
+// ── ANIMALS with surprising gender ──
+["Lama","das","hard","das Lama — Tier auf -a, trotzdem das"],
+["Zebra","das","hard","das Zebra"],
+["Leopard","der","hard","der Leopard"],
+["Giraffe","die","hard","die Giraffe — -e Endung → feminin"],
+["Gepard","der","hard","der Gepard (гепард м → der ✓, aber dennoch tricky)"],
+["Känguru","das","hard","das Känguru"],
+["Delfin","der","hard","der Delfin"],
+["Schlange","die","hard","die Schlange"],
+["Krokodil","das","hard","das Krokodil"],
+["Schmetterling","der","hard","der Schmetterling — -ling ist immer der"],
+["Ameise","die","hard","die Ameise"],
+["Eichhörnchen","das","hard","das Eichhörnchen — Diminutiv (-chen)!"],
+["Papagei","der","hard","der Papagei"],
+["Schildkröte","die","hard","die Schildkröte — die Kröte → die"],
+["Nilpferd","das","hard","das Pferd → das Nilpferd"],
+["Wal","der","hard","der Wal"],
+["Möwe","die","hard","die Möwe"],
+["Chamäleon","das","hard","das Chamäleon"],
+["Pinguin","der","hard","der Pinguin"],
+["Fledermaus","die","hard","die Maus → die Fledermaus"],
+["Faultier","das","hard","das Tier → das Faultier"],
+["Kolibri","der","hard","der Kolibri"],
+["Hyäne","die","hard","die Hyäne"],
+["Gürteltier","das","hard","das Tier → das Gürteltier"],
+["Murmeltier","das","hard","das Tier → das Murmeltier"],
+["Nashorn","das","hard","das Horn → das Nashorn"],
+["Stachelschwein","das","hard","das Schwein → das Stachelschwein"],
+["Seepferdchen","das","hard","das Pferdchen (Diminutiv)"],
+["Schnabeltier","das","hard","das Tier → das Schnabeltier"],
+["Insekt","das","hard","das Insekt"],
+["Säugetier","das","hard","das Tier → das Säugetier"],
+["Reptil","das","hard","das Reptil"],
+
+// ── BODY PARTS ──
+["Knie","das","hard","das Knie — einsilbig, trotzdem das"],
+["Ellbogen","der","hard","der Ellbogen"],
+["Wade","die","hard","die Wade"],
+["Knöchel","der","hard","der Knöchel"],
+["Handgelenk","das","hard","das Gelenk → das Handgelenk"],
+["Ferse","die","hard","die Ferse"],
+["Nacken","der","hard","der Nacken"],
+["Schienbein","das","hard","das Bein → das Schienbein"],
+["Daumen","der","hard","der Daumen"],
+["Pupille","die","hard","die Pupille — lat. -e Endung → die"],
+["Schlüsselbein","das","hard","das Bein → das Schlüsselbein"],
+["Bizeps","der","hard","der Bizeps"],
+["Faust","die","hard","die Faust"],
+["Becken","das","hard","das Becken"],
+["Zwerchfell","das","hard","das Fell → das Zwerchfell"],
+["Gelenk","das","hard","das Gelenk"],
+["Rückenmark","das","hard","das Mark → das Rückenmark"],
+["Schulterblatt","das","hard","das Blatt → das Schulterblatt"],
+["Trommelfell","das","hard","das Fell → das Trommelfell"],
+["Handteller","der","hard","der Teller → der Handteller"],
+["Kehlkopf","der","hard","der Kopf → der Kehlkopf"],
+["Augenlid","das","hard","das Lid → das Augenlid"],
+["Schlüsselbein","das","hard","das Bein → das Schlüsselbein"],
+
+// ── HARD (just hard, various reasons) ──
+["Mut","der","hard","der Mut"],
+["Wut","die","hard","die Wut — trotz ähnlicher Form wie Mut!"],
+["Blut","das","hard","das Blut — trotz ähnlicher Form wie Mut!"],
+["Gut","das","hard","das Gut (Besitz, Ware)"],
+["Glut","die","hard","die Glut — wie Wut, feminin"],
+["Flut","die","hard","die Flut — feminin"],
+["Brut","die","hard","die Brut — feminin"],
+["Hut","der","hard","der Hut (Kopfbedeckung)"],
+["Armut","die","hard","die Armut — -mut ist hier feminin!"],
+["Demut","die","hard","die Demut — -mut ist hier feminin!"],
+["Anmut","die","hard","die Anmut — -mut ist hier feminin!"],
+["Großmut","die","hard","die Großmut — -mut feminin bei Abstrakta"],
+["Schwermut","die","hard","die Schwermut — -mut feminin"],
+["Wehmut","die","hard","die Wehmut — -mut feminin"],
+["Langmut","die","hard","die Langmut — -mut feminin"],
+["Übermut","der","hard","der Übermut — Ausnahme! -mut hier maskulin"],
+["Hochmut","der","hard","der Hochmut — Ausnahme! -mut hier maskulin"],
+["Freimut","der","hard","der Freimut — Ausnahme! -mut hier maskulin"],
+["Gleichmut","der","hard","der Gleichmut — Ausnahme! -mut hier maskulin"],
+["Unmut","der","hard","der Unmut — Ausnahme! -mut hier maskulin"],
+["Missmut","der","hard","der Missmut — Ausnahme! -mut hier maskulin"],
+["Kleinmut","der","hard","der Kleinmut — Ausnahme! -mut hier maskulin"],
+["Wachstum","das","hard","das Wachstum — -tum meist das"],
+["Datum","das","hard","das Datum — -tum → das"],
+["Eigentum","das","hard","das Eigentum — -tum → das"],
+["Altertum","das","hard","das Altertum — -tum → das"],
+["Heiligtum","das","hard","das Heiligtum — -tum → das"],
+["Brauchtum","das","hard","das Brauchtum — -tum → das"],
+["Ungeheuer","das","hard","das Ungeheuer — kein -er Maskulinum!"],
+["Abenteuer","das","hard","das Abenteuer — kein -er Maskulinum!"],
+["Ungetüm","das","hard","das Ungetüm"],
+["Labyrinth","das","hard","das Labyrinth"],
+["Aquarium","das","hard","das Aquarium — -um → das"],
+["Stadium","das","hard","das Stadium — -um → das"],
+["Podium","das","hard","das Podium — -um → das"],
+["Studium","das","hard","das Studium — -um → das"],
+["Medium","das","hard","das Medium — -um → das"],
+["Minimum","das","hard","das Minimum — -um → das"],
+["Maximum","das","hard","das Maximum — -um → das"],
+["Optimum","das","hard","das Optimum — -um → das"],
+["Ultimatum","das","hard","das Ultimatum — -um → das"],
+["Kriterium","das","hard","das Kriterium — -um → das"],
+["Mysterium","das","hard","das Mysterium — -um → das"],
+["Refugium","das","hard","das Refugium — -um → das"],
+["Forum","das","hard","das Forum — -um → das"],
+["Album","das","hard","das Album — -um → das"],
+["Spektrum","das","hard","das Spektrum — -um → das"],
+["Zentrum","das","hard","das Zentrum — -um → das"],
+["Publikum","das","hard","das Publikum — -um → das"],
+["Vakuum","das","hard","das Vakuum — -um → das"],
+["Delirium","das","hard","das Delirium — -um → das"],
+["Embargo","das","hard","das Embargo"],
+["Inferno","das","hard","das Inferno"],
+["Motto","das","hard","das Motto"],
+["Szenario","das","hard","das Szenario"],
+["Embargo","das","hard","das Embargo"],
+["Ghetto","das","hard","das Ghetto"],
+["Konto","das","hard","das Konto"],
+["Tempo","das","hard","das Tempo"],
+["Echo","das","hard","das Echo"],
+["Veto","das","hard","das Veto"],
+["Tabu","das","hard","das Tabu"],
+["Debut","das","hard","das Debüt"],
+["Menü","das","hard","das Menü"],
+["Parfüm","das","hard","das Parfüm"],
+["Kostüm","das","hard","das Kostüm"],
+["Alibi","das","hard","das Alibi"],
+["Taxi","das","hard","das Taxi"],
+["Klo","das","hard","das Klo (kurz für Klosett)"],
+["Depot","das","hard","das Depot"],
+["Wrack","das","hard","das Wrack"],
+["Dock","das","hard","das Dock"],
+["Joch","das","hard","das Joch"],
+["Loch","das","hard","das Loch"],
+["Koch","der","hard","der Koch — aber das Loch!"],
+["Seil","das","hard","das Seil"],
+["Beil","das","hard","das Beil — aber der Teil!"],
+["Heil","das","hard","das Heil"],
+["Eil","die","hard","die Eile — feminin"],
+["Pfeil","der","hard","der Pfeil"],
+["Stil","der","hard","der Stil (Schreibweise, Art)"],
+["Profil","das","hard","das Profil"],
+["Ventil","das","hard","das Ventil"],
+["Fossil","das","hard","das Fossil"],
+["Textil","das","hard","das Textil (meist Pl.: Textilien)"],
+["Projektil","das","hard","das Projektil"],
+["Krokodil","das","hard","das Krokodil"],
+["Exil","das","hard","das Exil"],
+["Tor","das","hard","das Tor (Eingang, Fußballtor)"],
+["Chor","der","hard","der Chor — aber das Tor!"],
+["Rohr","das","hard","das Rohr"],
+["Ohr","das","hard","das Ohr"],
+["Moor","das","hard","das Moor"],
+["Floß","das","hard","das Floß"],
+["Maß","das","hard","das Maß"],
+["Faß","das","hard","das Fass"],
+["Kreuz","das","hard","das Kreuz"],
+["Reiz","der","hard","der Reiz — aber das Kreuz!"],
+["Werkstatt","die","hard","die Statt → die Werkstatt"],
+["Großstadt","die","hard","die Stadt → die Großstadt"],
+["Heimat","die","hard","die Heimat"],
+["Heirat","die","hard","die Heirat"],
+["Monat","der","hard","der Monat — aber die Heimat!"],
+["Senat","der","hard","der Senat"],
+["Apparat","der","hard","der Apparat"],
+["Salat","der","hard","der Salat"],
+["Automat","der","hard","der Automat"],
+["Verrat","der","hard","der Verrat"],
+["Draht","der","hard","der Draht"],
+["Spalt","der","hard","der Spalt"],
+["Halt","der","hard","der Halt"],
+["Inhalt","der","hard","der Inhalt"],
+["Gehalt","das","hard","das Gehalt (Lohn) — aber der Gehalt (Inhalt)!"],
+["Gestalt","die","hard","die Gestalt"],
+["Gewalt","die","hard","die Gewalt"],
+["Haushalt","der","hard","der Haushalt"],
+["Aufenthalt","der","hard","der Aufenthalt"],
+["Unterhalt","der","hard","der Unterhalt"],
+["Rückhalt","der","hard","der Rückhalt"],
+["Anhalt","der","hard","der Anhalt (Anhaltspunkt)"],
+["Überfall","der","hard","der Fall → der Überfall"],
+["Einfall","der","hard","der Fall → der Einfall"],
+["Zufall","der","hard","der Fall → der Zufall"],
+["Unfall","der","hard","der Fall → der Unfall"],
+["Notfall","der","hard","der Fall → der Notfall"],
+["Beifall","der","hard","der Fall → der Beifall"],
+["Vorfall","der","hard","der Fall → der Vorfall"],
+["Abfall","der","hard","der Fall → der Abfall"],
+["Verfall","der","hard","der Fall → der Verfall"],
+["Ausfall","der","hard","der Fall → der Ausfall"],
+["Rückfall","der","hard","der Fall → der Rückfall"],
+["Anfall","der","hard","der Fall → der Anfall"],
+["Zerfall","der","hard","der Fall → der Zerfall"],
+["Zwischenfall","der","hard","der Fall → der Zwischenfall"],
+["Knall","der","hard","der Knall"],
+["Schall","der","hard","der Schall"],
+["Stall","der","hard","der Stall"],
+["Kristall","der","hard","der Kristall"],
+["Skandal","der","hard","der Skandal"],
+["Pedal","das","hard","das Pedal — aber der Skandal!"],
+["Kanal","der","hard","der Kanal"],
+["Ritual","das","hard","das Ritual — -al Neutrum (oft)"],
+["Material","das","hard","das Material"],
+["Mineral","das","hard","das Mineral"],
+["Kapital","das","hard","das Kapital"],
+["Potential","das","hard","das Potenzial"],
+["Terminal","das","hard","das Terminal (auch: der)"],
+["Arsenal","das","hard","das Arsenal"],
+["Ideal","das","hard","das Ideal"],
+["Lokal","das","hard","das Lokal (Gaststätte)"],
+["Signal","das","hard","das Signal"],
+["Metal","das","hard","das Metall"],
+["General","der","hard","der General — Person, daher mask."],
+["Admiral","der","hard","der Admiral — Person, daher mask."],
+["Kardinal","der","hard","der Kardinal — Person, daher mask."],
+["Pokal","der","hard","der Pokal"],
+["Jackal","der","hard","der Schakal"],
+["Regal","das","hard","das Regal (Bücherregal)"],
+["Ding","das","hard","das Ding"],
+["Ring","der","hard","der Ring — aber das Ding!"],
+["Haus","das","hard","das Haus"],
+["Maus","die","hard","die Maus — aber das Haus!"],
+["Strauß","der","hard","der Strauß (Blumen / Vogel)"],
+["Graus","der","hard","der Graus"],
+["Reis","der","hard","der Reis"],
+["Kreis","der","hard","der Kreis"],
+["Beweis","der","hard","der Beweis"],
+["Fleiß","der","hard","der Fleiß"],
+["Schweiß","der","hard","der Schweiß"],
+["Preis","der","hard","der Preis"],
+["Eis","das","hard","das Eis — aber der Reis!"],
+["Gleis","das","hard","das Gleis"],
+["Geheiß","das","hard","das Geheiß"],
+["Paradies","das","hard","das Paradies"],
+["Verlies","das","hard","das Verlies"],
+["Geist","der","hard","der Geist"],
+["Dienst","der","hard","der Dienst"],
+["Gunst","die","hard","die Gunst"],
+["Kunst","die","hard","die Kunst — aber der Dunst!"],
+["Dunst","der","hard","der Dunst — aber die Kunst!"],
+["Brunst","die","hard","die Brunst"],
+["Brust","die","hard","die Brust"],
+["Frust","der","hard","der Frust"],
+["Durst","der","hard","der Durst — aber die Wurst!"],
+["Wurst","die","hard","die Wurst — aber der Durst!"],
+["Rost","der","hard","der Rost"],
+["Frost","der","hard","der Frost"],
+["Kost","die","hard","die Kost"],
+["Post","die","hard","die Post — aber der Frost!"],
+["Trost","der","hard","der Trost"],
+["Obst","das","hard","das Obst — Neutrum!"],
+["Ernst","der","hard","der Ernst"],
+["Herbst","der","hard","der Herbst"],
+["Angst","die","hard","die Angst"],
+["Furcht","die","hard","die Furcht"],
+["Flucht","die","hard","die Flucht"],
+["Frucht","die","hard","die Frucht"],
+["Sucht","die","hard","die Sucht"],
+["Zucht","die","hard","die Zucht"],
+["Bucht","die","hard","die Bucht"],
+["Schlucht","die","hard","die Schlucht"],
+["Seuche","die","hard","die Seuche"],
+["Lücke","die","hard","die Lücke"],
+["Brücke","die","hard","die Brücke"],
+["Drücke","die","hard","die Drücke (Pl. von Druck — aber Presse)"],
+["Strecke","die","hard","die Strecke"],
+["Decke","die","hard","die Decke"],
+["Ecke","die","hard","die Ecke"],
+["Schnecke","die","hard","die Schnecke"],
+["Wolke","die","hard","die Wolke"],
+["Marke","die","hard","die Marke"],
+["Maske","die","hard","die Maske"],
+["Aufgabe","die","hard","die Aufgabe"],
+["Ausgabe","die","hard","die Ausgabe"],
+["Angabe","die","hard","die Angabe"],
+["Vorgabe","die","hard","die Vorgabe"],
+["Eingabe","die","hard","die Eingabe"],
+["Abgabe","die","hard","die Abgabe"],
+["Gabe","die","hard","die Gabe"],
+["Silbe","die","hard","die Silbe"],
+["Narbe","die","hard","die Narbe"],
+["Farbe","die","hard","die Farbe"],
+["Garbe","die","hard","die Garbe"],
+["Erbe","das","hard","das Erbe — Erbschaft (≠ der Erbe — Person)"],
+["Spende","die","hard","die Spende"],
+["Wende","die","hard","die Wende"],
+["Rinde","die","hard","die Rinde"],
+["Binde","die","hard","die Binde"],
+["Gemeinde","die","hard","die Gemeinde"],
+["Horde","die","hard","die Horde"],
+["Pfütze","die","hard","die Pfütze"],
+["Hitze","die","hard","die Hitze"],
+["Witze","die","hard","die Witze (Pl.)"],
+["Skizze","die","hard","die Skizze"],
+["Spitze","die","hard","die Spitze"],
+["Mütze","die","hard","die Mütze"],
+["Pfote","die","hard","die Pfote"],
+["Kruste","die","hard","die Kruste"],
+["Küste","die","hard","die Küste"],
+["Liste","die","hard","die Liste"],
+["Kiste","die","hard","die Kiste"],
+["Piste","die","hard","die Piste"],
+["Taste","die","hard","die Taste"],
+["Paste","die","hard","die Paste"],
+["Bestie","die","hard","die Bestie"],
+
+// ── More tricky words ──
+["Abgrund","der","hard","der Grund → der Abgrund"],
+["Hintergrund","der","hard","der Grund → der Hintergrund"],
+["Untergrund","der","hard","der Grund → der Untergrund"],
+["Vordergrund","der","hard","der Grund → der Vordergrund"],
+["Abschied","der","hard","der Abschied"],
+["Bescheid","der","hard","der Bescheid"],
+["Ausweis","der","hard","der Ausweis"],
+["Nachweis","der","hard","der Nachweis"],
+["Hinweis","der","hard","der Hinweis"],
+["Verweis","der","hard","der Verweis"],
+["Beweis","der","hard","der Beweis"],
+["Angriff","der","hard","der Angriff"],
+["Begriff","der","hard","der Begriff"],
+["Zugriff","der","hard","der Zugriff"],
+["Eingriff","der","hard","der Eingriff"],
+["Übergriff","der","hard","der Übergriff"],
+["Rückgriff","der","hard","der Rückgriff"],
+["Griff","der","hard","der Griff"],
+["Stift","der","hard","der Stift — aber das Gift!"],
+["Luft","die","hard","die Luft"],
+["Kluft","die","hard","die Kluft"],
+["Vernunft","die","hard","die Vernunft"],
+["Zunft","die","hard","die Zunft"],
+["Schrift","die","hard","die Schrift"],
+["Drift","die","hard","die Drift"],
+["Trift","die","hard","die Trift"],
+["Kluft","die","hard","die Kluft"],
+["Gruft","die","hard","die Gruft"],
+["Heft","das","hard","das Heft — Neutrum!"],
+["Geschlecht","das","hard","das Geschlecht"],
+["Recht","das","hard","das Recht"],
+["Gefecht","das","hard","das Gefecht"],
+["Geflecht","das","hard","das Geflecht"],
+["Geschlecht","das","hard","das Geschlecht"],
+["Knecht","der","hard","der Knecht — aber das Recht!"],
+["Verdacht","der","hard","der Verdacht"],
+["Bedacht","der","hard","der Bedacht"],
+["Betracht","der","hard","der Betracht (in Betracht ziehen)"],
+["Tracht","die","hard","die Tracht"],
+["Pracht","die","hard","die Pracht"],
+["Racht","die","hard","die Andacht — feminin"],
+["Andacht","die","hard","die Andacht"],
+["Eintracht","die","hard","die Eintracht"],
+["Zwietracht","die","hard","die Zwietracht"],
+["Schlacht","die","hard","die Schlacht"],
+["Nacht","die","hard","die Nacht"],
+["Macht","die","hard","die Macht"],
+["Acht","die","hard","die Acht"],
+["Schlaf","der","hard","der Schlaf"],
+["Schlag","der","hard","der Schlag"],
+["Vorteil","der","hard","der Teil → der Vorteil"],
+["Nachteil","der","hard","der Teil → der Nachteil"],
+["Anteil","der","hard","der Teil → der Anteil"],
+["Bestandteil","der","hard","der Teil → der Bestandteil"],
+["Bruchteil","der","hard","der Teil → der Bruchteil"],
+["Stadtteil","der","hard","der Teil → der Stadtteil"],
+
+// Miscellaneous hard words
+["Zeug","das","hard","das Zeug"],
+["Kreuz","das","hard","das Kreuz"],
+["Fleisch","das","hard","das Fleisch"],
+["Obst","das","hard","das Obst"],
+["Laub","das","hard","das Laub"],
+["Kraut","das","hard","das Kraut"],
+["Unkraut","das","hard","das Unkraut"],
+["Haupt","das","hard","das Haupt (голова, главный)"],
+["Amt","das","hard","das Amt"],
+["Grab","das","hard","das Grab"],
+["Rad","das","hard","das Rad"],
+["Bad","das","hard","das Bad"],
+["Pfand","das","hard","das Pfand"],
+["Verbot","das","hard","das Verbot"],
+["Gebot","das","hard","das Gebot"],
+["Angebot","das","hard","das Angebot"],
+["Aufgebot","das","hard","das Aufgebot"],
+["Boot","das","hard","das Boot — aber der Tod!"],
+["Brot","das","hard","das Brot"],
+["Schrott","der","hard","der Schrott — aber das Brot!"],
+["Knoten","der","hard","der Knoten"],
+["Boden","der","hard","der Boden"],
+["Faden","der","hard","der Faden"],
+["Laden","der","hard","der Laden"],
+["Schaden","der","hard","der Schaden"],
+["Braten","der","hard","der Braten"],
+["Garten","der","hard","der Garten"],
+["Hafen","der","hard","der Hafen"],
+["Ofen","der","hard","der Ofen"],
+["Tropfen","der","hard","der Tropfen"],
+["Wagen","der","hard","der Wagen"],
+["Regen","der","hard","der Regen"],
+["Segen","der","hard","der Segen"],
+["Bogen","der","hard","der Bogen"],
+["Balken","der","hard","der Balken"],
+["Knochen","der","hard","der Knochen"],
+["Kuchen","der","hard","der Kuchen — nicht Diminutiv!"],
+["Rachen","der","hard","der Rachen"],
+["Streifen","der","hard","der Streifen"],
+["Rahmen","der","hard","der Rahmen"],
+["Samen","der","hard","der Samen"],
+["Gaumen","der","hard","der Gaumen"],
+["Rasen","der","hard","der Rasen"],
+["Pfosten","der","hard","der Pfosten"],
+["Posten","der","hard","der Posten"],
+["Kasten","der","hard","der Kasten"],
+
+// More -e neuters
+["Interesse","das","hard","das Interesse — -e, trotzdem das!"],
+["Auge","das","hard","das Auge — -e, trotzdem das!"],
+["Ende","das","hard","das Ende — -e, trotzdem das!"],
+["Erbe","das","hard","das Erbe (Erbschaft) — -e, trotzdem das!"],
+
+// Tricky abstract nouns
+["Bewusstsein","das","hard","das Sein → das Bewusstsein"],
+["Dasein","das","hard","das Sein → das Dasein"],
+["Alleinsein","das","hard","das Sein → das Alleinsein"],
+["Wohlbefinden","das","hard","das Befinden → das Wohlbefinden"],
+["Ansehen","das","hard","das Ansehen (Ruf, Prestige)"],
+["Vorgehen","das","hard","das Vorgehen (Methode)"],
+["Vergehen","das","hard","das Vergehen (Delikt)"],
+["Versehen","das","hard","das Versehen (Irrtum)"],
+["Vergnügen","das","hard","das Vergnügen"],
+["Vermögen","das","hard","das Vermögen"],
+["Benehmen","das","hard","das Benehmen"],
+["Unternehmen","das","hard","das Unternehmen (Firma)"],
+["Abkommen","das","hard","das Abkommen (Vertrag)"],
+["Einkommen","das","hard","das Einkommen (Gehalt)"],
+["Vorkommen","das","hard","das Vorkommen (Ereignis / Lagerstätte)"],
+["Auskommen","das","hard","das Auskommen (Lebensunterhalt)"],
+["Übereinkommen","das","hard","das Übereinkommen (Vereinbarung)"],
+["Gutachten","das","hard","das Gutachten"],
+["Gewissen","das","hard","das Gewissen"],
+["Wesen","das","hard","das Wesen"],
+["Lesen","das","hard","das Lesen (substantiviertes Verb)"],
+["Schreiben","das","hard","das Schreiben (Brief / Tätigkeit)"],
+["Treiben","das","hard","das Treiben"],
+["Leiden","das","hard","das Leiden"],
+["Wissen","das","hard","das Wissen"],
+["Essen","das","hard","das Essen"],
+["Schwimmen","das","hard","das Schwimmen"],
+
+// Abstract -schaft/-heit/-keit are REMOVED per instructions (predictable die)
+// But keeping a few -heit/-keit that people confuse as exceptions — actually no, these are all die. Removing.
+
+// More genuinely tricky
+["Elend","das","hard","das Elend"],
+["Talent","das","hard","das Talent"],
+["Patent","das","hard","das Patent"],
+["Ornament","das","hard","das Ornament"],
+["Monument","das","hard","das Monument — aber der Moment!"],
+["Fundament","das","hard","das Fundament"],
+["Sakrament","das","hard","das Sakrament"],
+["Temperament","das","hard","das Temperament"],
+["Parlament","das","hard","das Parlament"],
+["Experiment","das","hard","das Experiment"],
+["Kompliment","das","hard","das Kompliment"],
+["Medikament","das","hard","das Medikament"],
+["Pergament","das","hard","das Pergament"],
+["Sortiment","das","hard","das Sortiment"],
+["Firmament","das","hard","das Firmament"],
+["Segment","das","hard","das Segment"],
+["Element","das","hard","das Element"],
+["Apartment","das","hard","das Apartment"],
+["Abonnement","das","hard","das Abonnement"],
+["Engagement","das","hard","das Engagement"],
+["Arrangement","das","hard","das Arrangement"],
+["Management","das","hard","das Management"],
+["Ressentiment","das","hard","das Ressentiment"],
+["Sentiment","das","hard","das Sentiment"],
+["Etablissement","das","hard","das Etablissement"],
+["Gouvernement","das","hard","das Gouvernement"],
+
+// -ment mask. exceptions
+["Zement","der","hard","der Zement — Ausnahme: -ment mask.!"],
+["Moment","der","hard","der Moment (Augenblick) — mask.!"],
+["Konsument","der","hard","der Konsument — Person → mask."],
+["Konkurrent","der","hard","der Konkurrent — Person → mask."],
+["Dirigent","der","hard","der Dirigent — Person → mask."],
+["Dozent","der","hard","der Dozent — Person → mask."],
+["Opponent","der","hard","der Opponent — Person → mask."],
+["Patient","der","hard","der Patient — Person → mask."],
+["Präsident","der","hard","der Präsident — Person → mask."],
+["Produzent","der","hard","der Produzent — Person → mask."],
+["Referent","der","hard","der Referent — Person → mask."],
+["Student","der","hard","der Student — Person → mask."],
+["Absolvent","der","hard","der Absolvent — Person → mask."],
+["Assistent","der","hard","der Assistent — Person → mask."],
+["Korrespondent","der","hard","der Korrespondent — Person → mask."],
+["Interessent","der","hard","der Interessent — Person → mask."],
+
+// More tricky loan/international
+["Balkon","der","hard","der Balkon"],
+["Beton","der","hard","der Beton"],
+["Karton","der","hard","der Karton"],
+["Salon","der","hard","der Salon"],
+["Kupon","der","hard","der Kupon / Coupon"],
+["Ballon","der","hard","der Ballon"],
+["Saison","die","hard","die Saison — feminin!"],
+["Lektion","die","hard","die Lektion — -tion immer die (Regel, daher nur als Kontrast)"],
+["Fassade","die","hard","die Fassade"],
+["Parade","die","hard","die Parade"],
+["Dekade","die","hard","die Dekade"],
+["Marmelade","die","hard","die Marmelade"],
+["Eskapade","die","hard","die Eskapade"],
+["Olympiade","die","hard","die Olympiade"],
+["Barrikade","die","hard","die Barrikade"],
+["Tirade","die","hard","die Tirade"],
+["Arkade","die","hard","die Arkade"],
+
+// Additional categories to reach 1300+
+["Rätsel","das","hard","das Rätsel"],
+["Schicksal","das","hard","das Schicksal"],
+["Denkmal","das","hard","das Denkmal"],
+["Merkmal","das","hard","das Merkmal"],
+["Journal","das","hard","das Journal"],
+["Arsenal","das","hard","das Arsenal"],
+["Kapital","das","hard","das Kapital"],
+["Pedal","das","hard","das Pedal"],
+["Podest","das","hard","das Podest"],
+["Rezept","das","hard","das Rezept"],
+["Konzept","das","hard","das Konzept"],
+["Mandat","das","hard","das Mandat"],
+["Zertifikat","das","hard","das Zertifikat"],
+["Syndikat","das","hard","das Syndikat"],
+["Prädikat","das","hard","das Prädikat"],
+["Attentat","das","hard","das Attentat"],
+["Resultat","das","hard","das Resultat"],
+["Plakat","das","hard","das Plakat"],
+["Referat","das","hard","das Referat"],
+["Dezernat","das","hard","das Dezernat"],
+["Aggregat","das","hard","das Aggregat"],
+["Fabrikat","das","hard","das Fabrikat"],
+["Surrogat","das","hard","das Surrogat"],
+["Substrat","das","hard","das Substrat"],
+["Postulat","das","hard","das Postulat"],
+["Regal","das","hard","das Regal"],
+["Lokal","das","hard","das Lokal (Restaurant)"],
+["Ritual","das","hard","das Ritual"],
+["Spital","das","hard","das Spital (Krankenhaus, süddt.)"],
+["Metall","das","hard","das Metall"],
+["Intervall","das","hard","das Intervall"],
+["Protokoll","das","hard","das Protokoll"],
+["Symbol","das","hard","das Symbol"],
+["Idol","das","hard","das Idol"],
+["Molekül","das","hard","das Molekül"],
+["Kalkül","das","hard","das Kalkül"],
+["Porzellan","das","hard","das Porzellan"],
+["Organ","das","hard","das Organ"],
+["Plädoyer","das","hard","das Plädoyer"],
+["Turnier","das","hard","das Turnier"],
+["Quartier","das","hard","das Quartier"],
+["Klavier","das","hard","das Klavier"],
+["Papier","das","hard","das Papier"],
+["Revier","das","hard","das Revier"],
+["Atelier","das","hard","das Atelier"],
+["Geweih","das","hard","das Geweih"],
+["Geschrei","das","hard","das Geschrei"],
+
+// -ur feminines (already have some, adding more pattern reinforcement)
+["Abenddämmerung","die","hard","die Dämmerung"],
+
+// Hard pairs that differ by one letter/sound
+["Schloss","das","hard","das Schloss"],
+["Schuss","der","hard","der Schuss — aber das Schloss!"],
+["Kuss","der","hard","der Kuss"],
+["Nuss","die","hard","die Nuss — aber der Kuss!"],
+["Fluss","der","hard","der Fluss — aber die Nuss!"],
+["Genuss","der","hard","der Genuss"],
+["Guss","der","hard","der Guss"],
+["Stuss","der","hard","der Stuss"],
+["Gruß","der","hard","der Gruß"],
+
+// Specific problem areas for Russian speakers
+["Mitleid","das","hard","das Mitleid (сочувствие ср)"],
+["Leid","das","hard","das Leid (горе ср, страдание)"],
+["Kleid","das","hard","das Kleid (платье ср)"],
+["Neid","der","hard","der Neid — aber das Leid!"],
+["Streit","der","hard","der Streit"],
+["Bescheid","der","hard","der Bescheid"],
+["Unterschied","der","hard","der Unterschied"],
+];
+
+// ═══════════════════════════════════════════════════════
+//  Deduplicate
+// ═══════════════════════════════════════════════════════
+const seen = new Set();
+const UNIQUE_WORDS = [];
+for (const w of WORDS) {
+  const key = w[0] + "|" + w[1]; // word + article as key (allows dual-gender duplicates with different articles)
+  if (!seen.has(key)) { seen.add(key); UNIQUE_WORDS.push(w); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  CATEGORIES
+// ═══════════════════════════════════════════════════════
+const CATS = [
+  ["all", "Alle"],
+  ["ru", "RU≠DE"],
+  ["trap", "Fallen"],
+  ["loan", "Lehnwörter"],
+  ["dual", "Doppelgänger"],
+  ["hard", "Schwer"]
+];
+
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+const LS_KEY = "genus-trainer-v2";
+let state = loadState();
+let currentFilter = "all";
+let currentWord = null;
+let answered = false;
+let advanceTimer = null;
+
+function defaultState() {
+  return { buckets: {}, stats: { total: 0, correct: 0, byGender: { der: [0,0], die: [0,0], das: [0,0] } } };
+}
+
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s && s.buckets && s.stats) {
+      if (!s.stats.byGender) s.stats.byGender = { der:[0,0], die:[0,0], das:[0,0] };
+      return s;
+    }
+  } catch(e) {}
+  return defaultState();
+}
+
+function saveState() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+function getBucket(word) { return state.buckets[word] ?? 0; }
+function setBucket(word, b) { state.buckets[word] = Math.max(0, Math.min(5, b)); }
+
+// ═══════════════════════════════════════════════════════
+//  WORD SELECTION (spaced repetition)
+// ═══════════════════════════════════════════════════════
+function getFilteredWords() {
+  if (currentFilter === "all") return UNIQUE_WORDS;
+  return UNIQUE_WORDS.filter(w => w[2] === currentFilter);
+}
+
+function selectWord() {
+  const pool = getFilteredWords();
+  if (!pool.length) return null;
+
+  // Group by bucket
+  const groups = { low: [], mid: [], high: [], master: [] };
+  for (const w of pool) {
+    const b = getBucket(w[0]);
+    if (b <= 1) groups.low.push(w);
+    else if (b <= 3) groups.mid.push(w);
+    else if (b === 4) groups.high.push(w);
+    else groups.master.push(w);
+  }
+
+  // Weighted random selection
+  const r = Math.random();
+  let chosen;
+  if (r < 0.50 && groups.low.length) chosen = groups.low;
+  else if (r < 0.75 && groups.mid.length) chosen = groups.mid;
+  else if (r < 0.90 && groups.high.length) chosen = groups.high;
+  else if (groups.master.length) chosen = groups.master;
+  else chosen = groups.low.length ? groups.low : groups.mid.length ? groups.mid : groups.high.length ? groups.high : pool;
+
+  // Pick random from chosen, avoid repeating last word
+  let word;
+  let attempts = 0;
+  do {
+    word = chosen[Math.floor(Math.random() * chosen.length)];
+    attempts++;
+  } while (currentWord && word[0] === currentWord[0] && chosen.length > 1 && attempts < 10);
+
+  return word;
+}
+
+// ═══════════════════════════════════════════════════════
+//  UI
+// ═══════════════════════════════════════════════════════
+const $card = document.getElementById("card");
+const $wordDisplay = document.getElementById("word-display");
+const $btnRow = document.getElementById("btn-row");
+const $feedback = document.getElementById("feedback");
+const $fbResult = document.getElementById("fb-result");
+const $fbHint = document.getElementById("fb-hint");
+const $tapHint = document.getElementById("tap-hint");
+const $filtersDiv = document.getElementById("filters");
+
+// Stats elements
+const $stTotal = document.getElementById("st-total");
+const $stLearned = document.getElementById("st-learned");
+const $stMastered = document.getElementById("st-mastered");
+const $stAcc = document.getElementById("st-acc");
+const $stBar = document.getElementById("st-bar");
+const $accDer = document.getElementById("acc-der");
+const $accDie = document.getElementById("acc-die");
+const $accDas = document.getElementById("acc-das");
+
+// Build filter buttons
+CATS.forEach(([key, label]) => {
+  const btn = document.createElement("button");
+  btn.textContent = label;
+  btn.className = key === "all" ? "active" : "";
+  btn.addEventListener("click", () => {
+    currentFilter = key;
+    $filtersDiv.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    showNext();
+  });
+  $filtersDiv.appendChild(btn);
+});
+
+// Article buttons
+const artButtons = $btnRow.querySelectorAll(".btn-art");
+artButtons.forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (answered) return;
+    handleAnswer(btn.dataset.art);
+  });
+});
+
+// Tap to advance
+$card.addEventListener("click", (e) => {
+  if (!answered) return;
+  if (e.target.closest(".btn-art")) return;
+  clearTimeout(advanceTimer);
+  showNext();
+});
+
+// Reset button
+document.getElementById("reset-btn").addEventListener("click", () => {
+  if (confirm("Fortschritt wirklich zurücksetzen?")) {
+    state = defaultState();
+    saveState();
+    showNext();
+  }
+});
+
+// Keyboard support
+document.addEventListener("keydown", (e) => {
+  if (answered) { showNext(); return; }
+  if (e.key === "1" || e.key === "d" || e.key === "D") handleAnswer("der");
+  else if (e.key === "2" || e.key === "i") handleAnswer("die");
+  else if (e.key === "3" || e.key === "a" || e.key === "s" || e.key === "S") handleAnswer("das");
+});
+
+function handleAnswer(chosen) {
+  if (!currentWord || answered) return;
+  answered = true;
+
+  const correct = currentWord[1];
+  const isCorrect = chosen === correct;
+
+  // Update buckets
+  const b = getBucket(currentWord[0]);
+  setBucket(currentWord[0], isCorrect ? b + 1 : Math.max(0, b - 2));
+
+  // Update stats
+  state.stats.total++;
+  if (isCorrect) state.stats.correct++;
+  const gStats = state.stats.byGender[correct];
+  if (gStats) { gStats[0]++; if (isCorrect) gStats[1]++; }
+
+  saveState();
+
+  // UI feedback
+  $card.classList.add(isCorrect ? "st-correct" : "st-wrong");
+
+  // Update buttons
+  artButtons.forEach(btn => {
+    if (btn.dataset.art === chosen && !isCorrect) btn.classList.add("chosen-wrong");
+    if (btn.dataset.art === correct) btn.classList.add(isCorrect ? "chosen-right" : "reveal-right");
+  });
+
+  // Show word with article
+  const artClass = "art-" + correct;
+  $wordDisplay.innerHTML = `<span class="art ${artClass}">${correct}</span> ${currentWord[0]}`;
+
+  // Feedback text
+  if (isCorrect) {
+    $fbResult.innerHTML = `<span style="color:var(--das)">✓ Richtig!</span>`;
+  } else {
+    $fbResult.innerHTML = `<span style="color:var(--die)">✗ Falsch!</span> Du: <b>${chosen}</b> → Richtig: <b>${correct}</b>`;
+  }
+  $fbHint.textContent = currentWord[3];
+  $feedback.classList.remove("hidden");
+  $tapHint.classList.remove("hidden");
+
+  updateStats();
+
+  // Auto-advance
+  advanceTimer = setTimeout(() => showNext(), isCorrect ? 1500 : 3000);
+}
+
+function showNext() {
+  clearTimeout(advanceTimer);
+  answered = false;
+
+  $card.classList.remove("st-correct", "st-wrong");
+  $feedback.classList.add("hidden");
+  $tapHint.classList.add("hidden");
+  artButtons.forEach(btn => btn.classList.remove("chosen-wrong", "chosen-right", "reveal-right"));
+
+  currentWord = selectWord();
+  if (!currentWord) { $wordDisplay.textContent = "Keine Wörter"; return; }
+
+  $wordDisplay.textContent = currentWord[0];
+  updateStats();
+}
+
+function updateStats() {
+  const pool = getFilteredWords();
+  $stTotal.textContent = pool.length;
+
+  let learned = 0, mastered = 0;
+  for (const w of pool) {
+    const b = getBucket(w[0]);
+    if (b >= 3) learned++;
+    if (b >= 5) mastered++;
+  }
+  $stLearned.textContent = learned;
+  $stMastered.textContent = mastered;
+
+  const { total, correct } = state.stats;
+  $stAcc.textContent = total > 0 ? Math.round(100 * correct / total) + "%" : "—";
+  $stBar.style.width = pool.length > 0 ? Math.round(100 * mastered / pool.length) + "%" : "0%";
+
+  // Per-gender accuracy
+  for (const g of ["der", "die", "das"]) {
+    const el = g === "der" ? $accDer : g === "die" ? $accDie : $accDas;
+    const [t, c] = state.stats.byGender[g] || [0, 0];
+    el.textContent = t > 0 ? Math.round(100 * c / t) + "%" : "—";
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+showNext();
+</script>
+</body>
+</html>

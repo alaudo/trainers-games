@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wortschatz — Vocabulary Trainer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232733;
+    --border: #2e3344;
+    --text: #e4e6ef;
+    --text-dim: #8b8fa3;
+    --accent-de: #f59e0b;
+    --accent-en: #3b82f6;
+    --accent-es: #ef4444;
+    --accent-current: var(--accent-de);
+    --card-glow: rgba(245, 158, 11, 0.06);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* === HEADER === */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(15, 17, 23, 0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; align-items: center; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .logo {
+    font-size: 20px; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent-de), #f97316);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+  }
+  .stats {
+    display: flex; gap: 12px; font-size: 12px; color: var(--text-dim);
+    margin-left: auto;
+  }
+  .stat-badge {
+    display: flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 20px;
+    background: var(--surface2); border: 1px solid var(--border);
+  }
+  .stat-badge .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+
+  /* === TOOLBAR === */
+  .toolbar {
+    padding: 12px 24px;
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  .filter-btn {
+    padding: 7px 16px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-dim); font-size: 13px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn:hover { border-color: var(--accent-current); color: var(--text); }
+  .filter-btn.active {
+    background: var(--accent-current); color: #000;
+    border-color: var(--accent-current); font-weight: 600;
+  }
+  .search-box {
+    flex: 1; min-width: 180px;
+    padding: 8px 14px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font-size: 13px; outline: none;
+  }
+  .search-box:focus { border-color: var(--accent-current); }
+  .search-box::placeholder { color: var(--text-dim); }
+
+  .mode-toggle {
+    display: flex; gap: 0; border-radius: 20px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .mode-btn {
+    padding: 7px 14px; border: none;
+    background: var(--surface); color: var(--text-dim);
+    font-size: 13px; cursor: pointer; transition: all 0.2s;
+  }
+  .mode-btn.active {
+    background: var(--accent-current); color: #000; font-weight: 600;
+  }
+
+  /* === BROWSE MODE === */
+  .word-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px; padding: 8px 24px 40px;
+  }
+
+  .word-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .word-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 3px; background: var(--accent-current);
+    opacity: 0; transition: opacity 0.25s;
+  }
+  .word-card:hover {
+    border-color: var(--accent-current);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px var(--card-glow);
+  }
+  .word-card:hover::before { opacity: 1; }
+
+  .card-header {
+    display: flex; align-items: baseline; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .card-word {
+    font-family: 'Noto Serif', serif;
+    font-size: 20px; font-weight: 700;
+    color: var(--accent-current);
+  }
+  .card-pos {
+    font-size: 11px; color: var(--text-dim);
+    background: var(--surface2); padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .card-lang-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    display: inline-block; margin-left: auto; flex-shrink: 0;
+  }
+  .card-def {
+    font-size: 13px; color: var(--text-dim);
+    line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .card-translations {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .trans-chip {
+    padding: 3px 10px; border-radius: 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .trans-chip .flag { margin-right: 4px; }
+
+  /* === DETAIL MODAL === */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(6px);
+    display: none; justify-content: center; align-items: flex-start;
+    padding: 40px 20px; overflow-y: auto;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .detail-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    max-width: 700px; width: 100%;
+    padding: 32px;
+    position: relative;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .detail-close {
+    position: absolute; top: 16px; right: 16px;
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text-dim); font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .detail-close:hover { color: var(--text); border-color: var(--text-dim); }
+
+  .detail-word {
+    font-family: 'Noto Serif', serif;
+    font-size: 32px; font-weight: 700;
+    color: var(--accent-current);
+    margin-bottom: 4px;
+  }
+  .detail-meta {
+    display: flex; gap: 8px; align-items: center;
+    font-size: 13px; color: var(--text-dim);
+    margin-bottom: 20px;
+  }
+  .detail-meta .tag {
+    padding: 3px 10px; border-radius: 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+  }
+
+  .detail-section {
+    margin-bottom: 20px;
+  }
+  .detail-section h3 {
+    font-size: 11px; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--text-dim);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .detail-section h3::after {
+    content: ''; flex: 1; height: 1px;
+    background: var(--border);
+  }
+  .detail-def {
+    font-size: 15px; line-height: 1.7;
+    color: var(--text); font-family: 'Noto Serif', serif;
+  }
+  .detail-translations {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .trans-block {
+    padding: 12px; border-radius: var(--radius-sm);
+    background: var(--surface2); border: 1px solid var(--border);
+  }
+  .trans-block .label {
+    font-size: 11px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .trans-block .value {
+    font-size: 15px; font-weight: 500;
+  }
+
+  .pill-list {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .pill {
+    padding: 5px 12px; border-radius: 16px;
+    background: var(--surface2); border: 1px solid var(--border);
+    font-size: 13px; color: var(--text);
+  }
+  .pill.syn { border-color: rgba(74, 222, 128, 0.3); color: #4ade80; }
+  .pill.ant { border-color: rgba(251, 113, 133, 0.3); color: #fb7185; }
+  .pill.coll { border-color: rgba(96, 165, 250, 0.3); color: #60a5fa; }
+
+  .example-list {
+    list-style: none; display: flex; flex-direction: column; gap: 8px;
+  }
+  .example-list li {
+    font-size: 14px; line-height: 1.6;
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    background: var(--surface2); border-left: 3px solid var(--accent-current);
+    font-family: 'Noto Serif', serif; font-style: italic;
+    color: var(--text);
+  }
+  .etymology-text {
+    font-size: 14px; line-height: 1.7; color: var(--text-dim);
+  }
+
+  /* === QUIZ MODE === */
+  .quiz-container {
+    max-width: 600px; margin: 40px auto; padding: 0 24px;
+    display: none;
+  }
+  .quiz-container.active { display: block; }
+
+  .quiz-progress {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px; font-size: 13px; color: var(--text-dim);
+  }
+  .progress-bar {
+    flex: 1; height: 6px; background: var(--surface2);
+    border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent-current);
+    border-radius: 3px; transition: width 0.4s ease;
+  }
+  .quiz-score {
+    font-weight: 600; color: var(--accent-current);
+  }
+
+  .quiz-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    text-align: center;
+  }
+  .quiz-prompt-label {
+    font-size: 12px; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+  .quiz-word {
+    font-family: 'Noto Serif', serif;
+    font-size: 36px; font-weight: 700;
+    color: var(--accent-current);
+    margin-bottom: 8px;
+  }
+  .quiz-hint {
+    font-size: 13px; color: var(--text-dim);
+    margin-bottom: 28px;
+  }
+
+  .quiz-options {
+    display: flex; flex-direction: column; gap: 10px;
+    text-align: left;
+  }
+  .quiz-option {
+    padding: 14px 18px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text); font-size: 15px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quiz-option:hover:not(.disabled) {
+    border-color: var(--accent-current);
+    background: rgba(245, 158, 11, 0.08);
+  }
+  .quiz-option.correct {
+    border-color: #4ade80; background: rgba(74, 222, 128, 0.12);
+    color: #4ade80;
+  }
+  .quiz-option.wrong {
+    border-color: #fb7185; background: rgba(251, 113, 133, 0.1);
+    color: #fb7185;
+  }
+  .quiz-option.disabled { pointer-events: none; opacity: 0.6; }
+
+  .quiz-reveal {
+    margin-top: 20px; padding: 16px;
+    background: var(--surface2); border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    text-align: left; display: none;
+  }
+  .quiz-reveal.show { display: block; animation: slideUp 0.3s ease; }
+  .quiz-reveal .label { font-size: 11px; text-transform: uppercase; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 4px; }
+  .quiz-reveal .value { font-size: 14px; line-height: 1.6; }
+  .quiz-reveal .value + .label { margin-top: 10px; }
+
+  .quiz-next {
+    margin-top: 20px;
+    padding: 12px 32px; border-radius: 24px;
+    border: none; background: var(--accent-current);
+    color: #000; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    display: none;
+  }
+  .quiz-next.show { display: inline-block; }
+  .quiz-next:hover { transform: scale(1.03); }
+
+  .quiz-type-select {
+    display: flex; gap: 10px; justify-content: center;
+    margin-bottom: 20px;
+  }
+  .quiz-type-btn {
+    padding: 7px 14px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-dim); font-size: 12px; cursor: pointer;
+  }
+  .quiz-type-btn.active {
+    background: var(--accent-current); color: #000; font-weight: 600;
+    border-color: var(--accent-current);
+  }
+
+  /* === RESPONSIVE === */
+  @media (max-width: 600px) {
+    .word-grid { grid-template-columns: 1fr; padding: 8px 14px 40px; }
+    .detail-card { padding: 20px; }
+    .detail-translations { grid-template-columns: 1fr; }
+    .detail-word { font-size: 26px; }
+    header { padding: 10px 14px; }
+    .toolbar { padding: 10px 14px; }
+    .quiz-word { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Wortschatz</div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="toolbar">
+  <button class="filter-btn active" data-lang="all">All</button>
+  <button class="filter-btn" data-lang="German">🇩🇪 Deutsch</button>
+  <button class="filter-btn" data-lang="English">🇬🇧 English</button>
+  <button class="filter-btn" data-lang="Spanish">🇪🇸 Espa&ntilde;ol</button>
+  <input class="search-box" type="text" placeholder="Search words..." id="searchBox">
+  <div class="mode-toggle">
+    <button class="mode-btn active" data-mode="browse">Browse</button>
+    <button class="mode-btn" data-mode="quiz">Quiz</button>
+  </div>
+</div>
+
+<div class="word-grid" id="wordGrid"></div>
+
+<div class="quiz-container" id="quizContainer">
+  <div class="quiz-type-select" id="quizTypeSelect">
+    <button class="quiz-type-btn active" data-qtype="def2word">Definition → Word</button>
+    <button class="quiz-type-btn" data-qtype="word2trans">Word → Translation</button>
+    <button class="quiz-type-btn" data-qtype="trans2word">Translation → Word</button>
+  </div>
+  <div class="quiz-progress">
+    <span id="quizCounter">0 / 0</span>
+    <div class="progress-bar"><div class="progress-fill" id="quizProgressFill"></div></div>
+    <span class="quiz-score" id="quizScore">0%</span>
+  </div>
+  <div class="quiz-card">
+    <div class="quiz-prompt-label" id="quizLabel">What word matches this definition?</div>
+    <div class="quiz-word" id="quizPrompt"></div>
+    <div class="quiz-hint" id="quizHint"></div>
+    <div class="quiz-options" id="quizOptions"></div>
+    <div class="quiz-reveal" id="quizReveal"></div>
+    <button class="quiz-next" id="quizNext">Next →</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="detail-card" id="detailCard"></div>
+</div>
+
+<script>
+// ===== DATA (embedded) =====
+const DATA = {"extracted_at": "2026-06-06", "source": "Gemini conversations (Alexander Galkin)", "total_words": 90, "languages": {"German": 72, "English": 16, "Spanish": 2, "other": 0}, "words": [{"word": "Plattenbau", "language": "German", "definition": "eher die Form", "translation_en": "prefabricated building / panel building", "translation_ru": "панельный дом / панелька", "part_of_speech": "Substantiv, maskulin", "synonyms": [], "antonyms": ["Altbau", "Fachwerkhaus", "Villa"], "collocations": ["Einen Plattenbau errichten / hochziehen (betont die Schnelligkeit)"], "examples": ["Meine Großeltern waren froh, als sie endlich eine moderne Wohnung im Plattenbau mit Fahrstuhl bekamen.", "Die Sanierung der alten Plattenbauten hat das Stadtbild in den letzten Jahren freundlicher gemacht.", "in der Platte wohnen", "Plattenbau-Nostalgie", "Plattenbau-Museum"], "etymology": "Das Wort setzt sich aus Platte (die flache Betonfertigteil-Einheit) und Bau zusammen. Die Technik wurde entwickelt, um den enormen Wohnungsmangel nach dem Zweiten Weltkrieg schnell zu beheben.", "register": "neutral", "source_file": "ausufern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Verpfeifen", "language": "German", "definition": "Jemandem, der eine Autorität darstellt (Lehrer, Polizei, Chef, Eltern), mitteilen, dass eine andere Person etwas Verbotenes getan hat", "translation_en": "to snitch / to rat out / to tell on someone", "translation_ru": "настучать / сдать / наябедничать", "part_of_speech": "starkes Verb", "synonyms": [], "antonyms": ["anzeigen", "denunzieren", "petzen", "singen"], "collocations": ["Den Komplizen / den Mitschüler / den Kollegen"], "examples": ["Ich habe zwar gesehen, dass er die Scheibe eingeschlagen hat, aber ich werde ihn sicher nicht bei der Schulleitung verpfeifen.", "Einer aus der Bande muss die anderen an die Polizei verpfiffen haben, sonst hätten sie uns nie gefunden.", "Jemanden eiskalt verpfeifen.", "Sich nicht verpfeifen lassen.", "Frau Lehrerin, der Max hat..."], "etymology": "Das Wort leitet sich vom Pfeifen ab. Früher nutzten Polizisten oder Nachtwächter Pfeifen, um Alarm zu schlagen oder Verstärkung zu rufen, wenn sie einen Dieb entdeckten. Jemanden zu \"verpfeifen\" bedeutete also ursprünglich, durch ein akustisches Signal (die Pfeife) die Aufmerksamkeit der Obrigkeit auf einen Übeltäter zu lenken.", "register": "umgangssprachlich", "source_file": "ausufern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Suppenkelle", "language": "German", "definition": "Ein tief gewölbtes Schöpfwerkzeug mit einem langen Stiel, das dazu dient, Suppen, Eintöpfe oder andere Flüssigkeiten aus einem Topf in Teller oder Schüsseln zu füllen", "translation_en": "ladle / soup ladle", "translation_ru": "половник / черпак", "part_of_speech": "Substantiv, feminin", "synonyms": ["Schöpfer"], "antonyms": ["Flacher Löffel", "Sieb"], "collocations": ["Die Kelle eintauchen"], "examples": ["Oma hielt die große Suppenkelle bereit, um jedem Gast eine ordentliche Portion Eintopf zu servieren.", "Pass auf, der Stiel der Suppenkelle ist heiß geworden, weil er zu lange im Topf lehnte.", "schwingt er die Kelle", "die Kelle schwingt"], "etymology": "Das Wort Kelle stammt vom althochdeutschen kella ab und ist verwandt mit dem Wort \"Kelch\". Es bezeichnete ursprünglich ein schöpfendes Gefäß. Die Suppenkelle ist also die spezifische Form für die Suppe.", "register": "neutral", "source_file": "ausufern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "SilikonPresse", "language": "German", "definition": "Ein mechanisches (oder elektrisches) Werkzeug, in das eine Kartusche (meist mit Silikon oder Acryl gefüllt) eingelegt wird. Durch Druck auf einen Hebel wird der Boden der Kartusche nach vorne geschoben, sodass die Masse vorne aus der Düse austritt", "translation_en": "caulking gun", "translation_ru": "пистолет для герметика", "part_of_speech": "Substantiv, feminin", "synonyms": [], "antonyms": [], "collocations": ["Die Kartusche in die Presse einlegen"], "examples": [], "etymology": "Das Wort ist eine klassische deutsche Zusammensetzung aus dem Material (Silikon) und der Funktion (Presse). „Presse“ leitet sich vom lateinischen premere (drücken) ab.", "register": "", "source_file": "ausufern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Busifizierung", "language": "German", "definition": "und Definition", "translation_en": "busification", "translation_ru": "бусификация / замена рельсового транспорта автобусами", "part_of_speech": "Substantiv, feminin", "synonyms": [], "antonyms": ["Schienenersatz", "Deprofessionalisierung des Nahverkehrs"], "collocations": ["Einer Busifizierung entgegenwirken"], "examples": [], "etymology": "Das Wort setzt sich aus Bus und der Endung -ifizierung (vom lateinischen facere – machen/werden zu) zusammen. Diese Endung beschreibt im Deutschen meist eine Transformation (vgl. Elektrifizierung, Gentrifizierung, Digitalisierung).", "register": "", "source_file": "ausufern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Schießscharte", "language": "German", "definition": "Eine schmale, senkrechte Öffnung in einer Mauer oder einem Turm (z. B. einer Burg oder eines Bunkers)", "translation_en": "embrasure / loophole / arrow slit", "translation_ru": "бойница / амбразура", "part_of_speech": "Substantiv, feminin", "synonyms": [], "antonyms": [], "collocations": ["Durch eine Schießscharte spähen / zielen"], "examples": ["Die Bogenschützen postierten sich hinter den Schießscharten, um die herannahenden Truppen unter Beschuss zu nehmen.", "Das Zimmer in dem alten Turm war dunkel, da das Licht nur durch eine schmale Schießscharte drang."], "etymology": "Das Wort setzt sich aus schießen und Scharte zusammen. Eine Scharte ist allgemein ein Einschnitt oder eine Kerbe (denk an die „Scharten“ in einer Messerklinge). Es ist also ein „Einschnitt zum Schießen“.", "register": "", "source_file": "ausufern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Schatulle", "language": "German", "definition": "Ein kleines, oft kunstvoll verziertes und meist abschließbares Kästchen zur Aufbewahrung von Wertsachen", "translation_en": "casket / jewelry box / strongbox", "translation_ru": "шкатулка", "part_of_speech": "Substantiv, feminin", "synonyms": [], "antonyms": [], "collocations": ["Eine kostbare / reich verzierte Schatulle"], "examples": [], "etymology": "Das Wort kam im 17. Jahrhundert über das französische cassette und das italienische scatola (Schachtel/Kasten) ins Deutsche. Es ist verwandt mit dem lateinischen scatula. Interessanterweise steckt darin dieselbe Wurzel wie in unserem alltäglichen Wort „Schachtel“, doch die Schatulle hat die „Karriere“ zum Luxusobjekt gemacht.", "register": "", "source_file": "ausufern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Endzeitfilm", "language": "German", "definition": "Ein Filmgenre, das sich mit dem Leben nach einer globalen Katastrophe befasst. Diese Katastrophe kann ein Atomkrieg, eine Pandemie, eine Naturkatastrophe oder der Zusammenbruch der Zivilisation durch Ressourcenknappheit sein", "translation_en": "post-apocalyptic movie / end-of-the-world film", "translation_ru": "постапокалиптический фильм", "part_of_speech": "Substantiv, maskulin", "synonyms": [], "antonyms": [], "collocations": ["Ein düsterer / beklemmender Endzeitfilm"], "examples": ["Trümmerliteratur"], "etymology": "Das Wort setzt sich aus Endzeit (ein Begriff aus der Theologie, der die Zeit unmittelbar vor dem Weltuntergang beschreibt) und Film zusammen. Es impliziert, dass die „alte Zeit“ vorbei ist und eine neue, letzte Ära angebrochen ist.", "register": "", "source_file": "ausufern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Gemäht wie Gras", "language": "German", "definition": "Ein massenhaftes Sterben oder Niederstrecken, meist in einer Schlacht oder durch eine technologisch überlegene Waffe (z. B. ein Maschinengewehr)", "translation_en": "Mowed down like grass", "translation_ru": "Косить как траву", "part_of_speech": "Redewendung / Vergleich", "synonyms": [], "antonyms": [], "collocations": ["Jemanden niedermähen"], "examples": [], "etymology": "Das Bild der Sense als Symbol für den Tod (der „Sensenmann“ oder „Gevatter Tod“) ist tief in der europäischen Kultur verwurzelt. Der Tod unterscheidet nicht zwischen den Halmen; er schneidet alles ab, was ihm im Weg steht. Mit der Erfindung des Maschinengewehrs im 19. Jahrhundert wurde aus dem bäuerlichen Bild der Sense die militärische Realität des „Mähens“.", "register": "", "source_file": "ausufern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Sich klein setzen", "language": "German", "definition": "Seinen Lebensstandard bewusst reduzieren, oft durch den Umzug in eine kleinere Wohnung oder ein kleineres Haus (besonders im Alter)", "translation_en": "to downsize", "translation_ru": "переехать в жилье поменьше / ограничить себя", "part_of_speech": "reflexives Verb", "synonyms": [], "antonyms": ["sich einschränken", "bescheidener leben", "abrüsten"], "collocations": ["Der Auszug der Kinder"], "examples": ["Nachdem die Kinder ausgezogen waren, haben meine Eltern das große Haus verkauft und sich in einer gemütlichen Stadtwohnung klein gesetzt.", "Man muss im Alter lernen, sich klein zu setzen, bevor einem die Arbeit über den Kopf wächst.", "Sich klein machen"], "etymology": "Das Bild leitet sich vermutlich vom „Sich-Niederlassen“ ab. Wer sich „klein setzt“, wählt einen kleineren Platz am Tisch des Lebens. Es erinnert an das Wort „Sitz“ (Wohnsitz).", "register": "", "source_file": "ausufern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Begierden", "language": "German", "definition": "die unstillbare Begierde zwischen zwei Liebenden.“", "translation_en": "desire, lust (sexuell), craving (Sucht/Verlangen), greed (Habgier).", "translation_ru": "вожделение (vozhdelenije - gehoben/sexuell), страсть (strast - Leidenschaft/Gier", "part_of_speech": "Redewendung", "synonyms": ["Entzücken", "Elan", "Passion", "Elan betont den Tatendrang"], "antonyms": ["Desinteresse", "Gleichgültigkeit", "Apathie"], "collocations": ["grenzenlose Begeisterung (sehr stark)"], "examples": [], "etymology": "Das Wort stammt vom althochdeutschen ger ab (was auch in „gern“ steckt) und bedeutet ursprünglich „begehren“ oder „verlangen“. Es ist verwandt mit dem indogermanischen Wort für „Gier“.", "register": "", "source_file": "begeisterung.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Fachen (Verb)", "language": "German", "definition": "lebt in kraftvollen Zusammensetzungen und in der Fachsprache weiter. Ursprünglich stammt es aus der Weberei und der Handwerkstechnik", "translation_en": "to fan (Feuer), to ply / to fold (Textil).", "translation_ru": "раздувать (razduvat' - Feuer), тростить (trostit' - Textil).", "part_of_speech": "schwaches Verb", "synonyms": ["schüren", "aufblasen", "anheizen", "bündeln"], "antonyms": ["löschen", "ersticken"], "collocations": [], "examples": [], "etymology": "Das Wort gehört zur Wortfamilie von „Fach“. Ein Fach war ursprünglich ein Zwischenraum (z.B. beim Weben zwischen den Kettfäden oder beim Fachwerkhaus zwischen den Balken). „Fachen“ bedeutete also ursprünglich, etwas in diese Räume zu ordnen oder Luft in einen Zwischenraum zu blasen.", "register": "", "source_file": "begeisterung.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Entfachen", "language": "German", "definition": "den Moment des Ausbruchs oder des intensiven Beginns", "translation_en": "to ignite, to kindle, to spark, to arouse (emotions).", "translation_ru": "разжигать (razzhigat'), воспламенять (vosplamenyat' - gehoben).", "part_of_speech": "schwaches Verb", "synonyms": ["auslösen", "heraufbeschwören", "schüren", "entfachen ist der Moment der Zündung"], "antonyms": ["löschen", "ersticken", "im Keim ersticken"], "collocations": ["den Zorn / die Wut (jemanden sehr wütend machen)"], "examples": [], "etymology": "", "register": "", "source_file": "begeisterung.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Crackdown", "language": "English", "definition": "a series of severe measures or disciplinary actions taken by an authority (like the government, police, or management) to stop crimes, undesirable behavior, or rule-breaking", "translation_en": "Durchgreifen (general), hartes Vorgehen (firm action), or Repressalien (in a political context).", "translation_ru": "жесткие меры (zhestkiye mery), расправа (rasprava - more violent), or преследование (presledovaniye).", "part_of_speech": "noun", "synonyms": ["Clampdown", "Suppression", "Repression", "Sanctions"], "antonyms": ["Leniency", "Tolerance", "Permissiveness"], "collocations": [], "examples": ["The city announced a major crackdown on illegal parking in the downtown area.", "After the recent scandal, the company began a crackdown on the personal use of social media during work hours.", "Human rights groups criticized the military crackdown on peaceful demonstrators.", "The government’s crackdown on independent media has sparked international concern.", "bringing the hammer down.", "to crack down on."], "etymology": "", "register": "formal", "source_file": "crackdown.txt", "gem": "English Vocabulary Trainer"}, {"word": "Unfurl", "language": "English", "definition": "to unroll, unfold, or spread something out that has been rolled or folded up. It is most commonly used for objects like flags, sails, umbrellas, or even abstract concepts like a story", "translation_en": "Entfalten (to unfold/develop), ausrollen (to unroll), or entrollen (specifically for flags/scrolls).", "translation_ru": "развертывать (razvertyvat' - to deploy/unroll), распускать (raspuskat' - for flowers or sails).", "part_of_speech": "", "synonyms": ["Unroll", "Expand", "Unveil", "Blossom"], "antonyms": ["Furl", "Fold", "Roll", "Conceal"], "collocations": [], "examples": ["As the ship left the harbor, the sailors began to unfurl the massive canvas sails to catch the wind.", "The protesters gathered in the square and unfurled a giant banner with their list of demands.", "We watched the morning mist lift as the beautiful landscape began to unfurl before our eyes.", "As the investigation unfurls, more evidence of corruption is coming to light."], "etymology": "", "register": "Literary, neutral", "source_file": "crackdown.txt", "gem": "English Vocabulary Trainer"}, {"word": "Goon", "language": "English", "definition": "", "translation_en": "Schläger (thug), Handlanger (henchman), or Eiszeit-Rüpel (hockey context).", "translation_ru": "Головорез (golovorez - cutthroat), Громила (gromila - bruiser/thug), or Шестёрка (shestyorka - low-level henchman).", "part_of_speech": "", "synonyms": ["Thug", "Henchman", "Bruiser", "Lackey"], "antonyms": ["Intellectual", "Pacifist", "Leader"], "collocations": [], "examples": ["internet subculture", "The mob boss sent a couple of goons to collect the debt.", "He was surrounded by bodyguards who looked more like goons than professional security.", "The team brought in a goon just to protect their star player from the other team's hits.", "Stop gooning at your screen and go outside.", "clumsy but strong"], "etymology": "", "register": "Slang, slang", "source_file": "crackdown.txt", "gem": "English Vocabulary Trainer"}, {"word": "To rile up", "language": "English", "definition": "to make someone angry, annoyed, or highly excited. It implies a deliberate or accidental provocation that \"stirs\" a person's emotions", "translation_en": "Aufregen (to upset/excite), aufstacheln (to egg on/incite), or aufwühlen (to churn up emotionally).", "translation_ru": "раздражать (razdrazhat' - to irritate), сердить (serdit' - to make angry), or заводить (zavodit' - to wind someone up/excite).", "part_of_speech": "verb", "synonyms": ["Agitate", "Incite", "Provoke", "Wind up"], "antonyms": ["Placate", "Soothe", "Appease", "Mollify"], "collocations": [], "examples": ["Don't mention the election results to him; it will only rile him up, and he'll start shouting.", "The coach's unfair comments really riled up the players before the second half.", "The opening band did a great job of riling up the crowd for the headliner.", "The kids were all riled up after the birthday party and couldn't fall asleep.", "Getting all riled up over nothing"], "etymology": "", "register": "Slang, formal, informal", "source_file": "crackdown.txt", "gem": "English Vocabulary Trainer"}, {"word": "Vorarbeiter", "language": "German", "definition": "also jemanden, der „vor den anderen“ arbeitet oder diese anführt", "translation_en": "stubbornness, obstinacy (eher negativ); self-will (neutraler).", "translation_ru": "упрямство (uprjámstvo - starrköpfig), своенравие (svojenrávije - eher charakterb", "part_of_speech": "Substantiv, maskulin", "synonyms": [], "antonyms": ["negativ)", "Dickköpfigkeit", "Beharren", "Unnachgiebigkeit"], "collocations": [], "examples": [], "etymology": "Das Wort setzt sich zusammen aus der Präposition vor (im Sinne von „vorangehen“ oder „an der Spitze stehen“) und dem Substantiv Arbeiter. Es beschreibt also jemanden, der „vor den anderen“ arbeitet oder diese anführt.", "register": "neutral, umgangssprachlich", "source_file": "eigensinn.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Unzulänglichkeit", "language": "German", "definition": "der „Feierabend“ die Zeit nach der täglichen Arbeit. Es ist jedoch mehr als nur ein Zeitabstand; es ist ein kulturelles Konzept der Erholung", "translation_en": "Finish/End of work (A), After-work time (B). Das Wort „Closing time“ wird eher f", "translation_ru": "Недостаточность (Niedostatotschnost – Mangelhaftigkeit), несовершенство (Nisower", "part_of_speech": "", "synonyms": [], "antonyms": ["Dienstschluss", "Freizeit"], "collocations": ["Die menschliche Unzulänglichkeit (ein sehr häufiger Ausdruck)"], "examples": ["Dann ist aber Feierabend!"], "etymology": "Etymologie: Es steckt das Verb „langen“ (reichen/genügen) darin. Wenn etwas „nicht langt“, dann reicht es nicht bis zu einem bestimmten Ziel oder Standard. Die Vorsilbe un- kehrt die Bedeutung ins Negative um, und die Endung -keit macht daraus einen abstrakten Zustand.\n\nPsychologie: Der Begriff „Minderwertigkeitsgefühl“ (Adler) wird im Deutschen oft im Zusammenhang mit der „empfundenen Unzulänglichkeit“ diskutiert.\n\nLiteratur-Bezug: In der klassischen Literatur (z. B. bei Goethe oder Faust) wird oft die „menschliche Unzulänglichkeit“ thematisiert – die Grenze dessen, was ein Mensch wissen oder", "register": "formell, informell, umgangssprachlich", "source_file": "feierabend.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Skrupeln", "language": "German", "definition": "jene feinen, oft quälenden Zweifel, die uns daran hindern, etwas Unmoralisches oder Unrechtes zu tun", "translation_en": "Scruples (sehr präzise Entsprechung), qualms, moral doubts.", "translation_ru": "Угрызения совести (Ugrysienija sowiesti – Gewissensbisse), сомнения (Somnienija", "part_of_speech": "", "synonyms": [], "antonyms": ["Skrupellosigkeit", "keine Bedenken zu haben)"], "collocations": ["Skrupel haben (Bedenken empfinden)"], "examples": [], "etymology": "Etymologie: Das Wort stammt vom lateinischen scrupulus ab, was wörtlich ein „spitzes Steinchen“ bedeutet.", "register": "bildungssprachlich, formell", "source_file": "feierabend.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "In die Länge ziehen", "language": "German", "definition": "den Vorgang, etwas zeitlich auszudehnen – meistens länger, als es eigentlich notwendig oder angenehm wäre", "translation_en": "To drag out (sehr passend), to prolong, to spin out.", "translation_ru": "Затягивать (Zatjagiwat – in die Länge ziehen), растягивать (Rastjagiwat – dehnen", "part_of_speech": "Redewendung", "synonyms": [], "antonyms": [], "collocations": ["Unnötig in die Länge ziehen"], "examples": [], "etymology": "Etymologie: Die Wendung stammt aus der handwerklichen Bildsprache (wie das Dehnen von Teig oder Metall). In der deutschen Sprache lieben wir es, Zeit als eine räumliche Dimension zu betrachten (lang/kurz).", "register": "neutral, umgangssprachlich", "source_file": "feierabend.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Rivalität beilegen", "language": "German", "definition": "in diesem Zusammenhang, einen Streit oder eine Unstimmigkeit einvernehmlich zu beenden. Es schwingt mit, dass die Sache „zu den Akten gelegt“ wird", "translation_en": "To settle a rivalry, to put aside a rivalry.", "translation_ru": "Положить конец соперничеству (Polozhit' konets sopernichestvu), урегулировать со", "part_of_speech": "Verb", "synonyms": [], "antonyms": [], "collocations": ["Die Wortverbindung: eine Rivalität beilegen", "1. Definitionen und Gebrauch"], "examples": [], "etymology": "Etymologie: Das Wort „Rivalität“ stammt vom lateinischen rivalis ab. Ursprünglich bezeichnete dies Menschen, die denselben Bach (rivus) nutzten. Da Wasser eine knappe Ressource war, kam es oft zum Streit – so wurden aus den „Bach-Nutzern“ die „Gegner“.", "register": "", "source_file": "feierabend.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Beständig", "language": "German", "definition": "etwas, das über einen längeren Zeitraum hinweg gleich bleibt und nicht schwankt", "translation_en": "Constant (A/B), steady (A/B), resistant (C), enduring (B).", "translation_ru": "Постоянный (Postojannyj – ständig/gleichbleibend), устойчивый (Ustojtschiwyj – s", "part_of_speech": "Verb", "synonyms": [], "antonyms": ["Unbeständig", "wechselhaft)"], "collocations": [], "examples": ["Nichts ist so beständig wie der Wandel."], "etymology": "Etymologie: Es steckt das Wort „Stand“ darin. Wer beständig ist, „behält seinen Stand“ oder „bleibt stehen“, auch wenn Wind und Wetter (oder das Leben) an ihm rütteln.\n\nRedewendung: \"Nichts ist so beständig wie der Wandel.\" (Ein berühmtes Zitat, das Heraklit zugeschrieben wird). Es ist ein Paradoxon: Die einzige Sache, die sich niemals ändert, ist die Tatsache, dass sich alles ändert.\n\nWissenswertes: In der Materialwissenschaft ist die „Beständigkeit“ ein Fachbegriff. Man prüft zum Beispiel die UV-Beständigkeit von Kunststoffen oder die Rostbeständigkeit von Stahl.\n\nSuchen Sie ein Wort, das eh", "register": "", "source_file": "feierabend.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Wettrüsten", "language": "German", "definition": "eine Dynamik, in der sich zwei oder mehr Parteien gegenseitig mit militärischen oder technologischen Mitteln zu übertrumpfen versuchen", "translation_en": "Arms race (militärisch), race for supremacy (allgemeiner).", "translation_ru": "Гонка вооружений (Gonka wooruschenij – wörtlich: „Rennen der Bewaffnung“).", "part_of_speech": "", "synonyms": ["Konkurrenzkampf", "weniger militärisch)"], "antonyms": [], "collocations": ["Ein Wettrüsten starten / beginnen"], "examples": [], "etymology": "Etymologie: „Rüsten“ kommt vom althochdeutschen rusten (bereitmachen, schmücken). Ursprünglich meinte man damit das Anlegen der Ritterrüstung.\n\nKultur-Fakt: Das bekannteste Beispiel ist das Wettrüsten zwischen den USA und der UdSSR (ca. 1945–1990). Dies führte zum Prinzip der „Abschreckung“ – man rüstet so sehr auf, dass der Gegner Angst vor einem Angriff hat.\n\nWissenswertes: In der Biologie spricht man vom „evolutionären Wettrüsten“. Ein Beispiel: Eine Pflanze entwickelt ein Gift gegen Insekten, und das Insekt entwickelt daraufhin eine Immunität gegen dieses Gift.\n\nMöchten Sie wissen, wie man", "register": "", "source_file": "feierabend.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Schüren", "language": "German", "definition": "den Vorgang, ein Feuer oder eine Emotion durch Zufuhr von „Brennstoff“ (Informationen, Taten, Luft) am Brennen zu halten oder zu verstärken", "translation_en": "To stoke (feuern/schüren), to fuel (befeuern), to fan (anfachen, z. B. „to fan t", "translation_ru": "Раздувать (Razduvat' – aufblasen/anfachen), подстрекать (Podstrekat' – aufwiegel", "part_of_speech": "Verb", "synonyms": [], "antonyms": [], "collocations": ["Ängste schüren (sehr häufig in der Politik)"], "examples": [], "etymology": "Etymologie: Das Wort ist verwandt mit dem niederdeutschen schüren und dem englischen shear (scheren/schneiden), was ursprünglich auf eine stoßende oder kratzende Bewegung hindeutete – genau die Bewegung, die man macht, wenn man mit einem Schürhaken in der Glut stochert.", "register": "", "source_file": "feierabend.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Frocks", "language": "English", "definition": "the dress; \"Kittel\" refers to the smock/work garment", "translation_en": "", "translation_ru": "", "part_of_speech": "", "synonyms": ["for a dress. In American English", "it is much less common and can sound vintage or whimsical"], "antonyms": ["gown", "garment", "attire", "smock"], "collocations": [], "examples": ["She wore a beautiful floral frock to the garden party.", "The little girls were all dressed up in their best Sunday frocks.", "The monk pulled his brown frock tight against the cold wind.", "Laborers in the 19th century often wore heavy linen frocks to protect their clothes.", "The priest was defrocked following the investigation into his conduct."], "etymology": "", "register": "Literary, formal, neutral", "source_file": "frock.txt", "gem": "English Vocabulary Trainer"}, {"word": "Gehegt und gepflegt", "language": "German", "definition": "das sorgfältige, liebevolle und kontinuierliche Kümmern um etwas oder jemanden. Es impliziert nicht nur das bloße Erhalten, sondern das aktive Fördern des Wachstums oder Zustands", "translation_en": "to cherish and look after / to tend and nurture. Während das Englische oft eher", "translation_ru": "холить и лелеять (cholit' i leleyat') – Dies ist die fast perfekte Entsprechung,", "part_of_speech": "Redewendung", "synonyms": ["um die Bedeutung zu verstärken"], "antonyms": ["gebräuchlich", "beschützend"], "collocations": ["Objekte (Was wird gepflegt?):", "...eine Tradition hegen und pflegen", "...seine Gesundheit hegen und pflegen", "...ein Hobby hegen und pflegen"], "examples": [], "etymology": "Hegen: Stammt vom althochdeutschen hegan ab, was ursprünglich „einzäunen“ oder „schützen“ (an einem gehegten Ort) bedeutete. Ein „Gehege“ ist also ein geschützter Raum.\n\nPflegen: Hat seinen Ursprung im althochdeutschen pflegan („sich einer Sache annehmen“, „für etwas einstehen“). Ursprünglich war damit oft die Verantwortung für eine Person oder ein Amt gemeint.", "register": "Gehoben, Neutral, Umgangssprachlich", "source_file": "hegen_und_pflegen.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Herden,tier", "language": "German", "definition": "Ein Tier, das von Natur aus in einer Gruppe (einer Herde) lebt und ein ausgeprägtes Sozialverhalten zeigt. Diese Lebensweise bietet Schutz vor Raubtieren und erleichtert die Nahrungssuche", "translation_en": "Biologisch: herd animal, gregarious animal", "translation_ru": "Biologisch: стадное животное", "part_of_speech": "", "synonyms": [], "antonyms": ["Kolonietier", "Neutral", "Umgangssprachlich / leicht abwertend: Mitläufer", "Ja-Sager", "„Teil der Masse“", "Biologisch"], "collocations": ["sein („Der Mensch ist ein Herdentier.“)"], "examples": [], "etymology": "Das Wort setzt sich zusammen aus die Herde (althochdeutsch herta, verwandt mit „hüten“ und „Hirte“) und das Tier. Es bezeichnete ursprünglich schlicht das Vieh, das vom Hirten getrieben wurde. Die Übertragung auf die Psychologie des Menschen fand vor allem im 19. und 20. Jahrhundert durch die aufkommende Soziologie und Massenpsychologie Einzug in die Alltagssprache.\n\nKultur & Philosophie", "register": "Neutral, Umgangssprachlich, neutral", "source_file": "herdentier.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Außerstande", "language": "German", "definition": "schlicht: nicht in der Lage sein, etwas nicht können oder nicht die Mittel/Möglichkeiten zu etwas haben", "translation_en": "Formell: to be unable (to do something), to be incapable of", "translation_ru": "Formell/Schriftsprachlich: быть не в состоянии (сделать что-либо), не иметь возм", "part_of_speech": "Adverb", "synonyms": ["Gehoben / Schriftsprachlich: unvermögend sein", "nicht in der Lage sein", "es ist jemandem unmöglich", "Standardsprache", "Umgangssprachlich"], "antonyms": ["Gehoben / Schriftsprachlich: imstande sein", "in der Lage sein", "die Fähigkeit besitzen"], "collocations": ["außerstande sein, zu + Infinitiv: „Sie war außerstande, ein Wort herauszubringen.“"], "examples": [], "etymology": "Das Wort leitet sich von der präpositionalen Wendung „außer Stande“ ab.\n\nAußer (Präposition für „außerhalb von“, „nicht in“).\n\nStand (hier im Sinne von „Zustand“, „Verfassung“ oder „Macht/Fähigkeit“).\n\nWer also außer Stande ist, befindet sich außerhalb des Zustands oder der Verfassung, in der man eine bestimmte Handlung erfolgreich ausführen könnte. Im Laufe der Sprachentwicklung verschmolzen die Präposition und der dativische Substantivrest zu einem einzigen Wort.", "register": "Formell, Gehoben, Umgangssprachlich", "source_file": "herdentier.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Ländereien ausdehnen", "language": "German", "definition": "und eine metaphorische Ebene", "translation_en": "Historisch/Territorial: to expand one's territories / domains, to extend one's l", "translation_ru": "Historisch/Territorial: расширять свои владения / земли / территории", "part_of_speech": "Verb", "synonyms": ["Gehoben / Historisch: Das Staatsgebiet erweitern", "das Herrschaftsgebiet vergrößern", "sein Territorium ausweiten", "Wirtschaftssprache", "Umgangssprachlich"], "antonyms": ["nach Stilebenen"], "collocations": [], "examples": ["Ländereien“ (im Gegensatz zu bloßen „Grundstücken“ oder „Territorien“) immer ein Hauch von Adel, Feudalismus und Großgrundbesitz mit. Wenn ein Brite von"], "etymology": "Das Wort Länderei (meist im Plural verwendet) ist eine Erweiterung des Wortes „Land“. Das Suffix -ei diente im Mittelhochdeutschen oft dazu, Kollektiva oder Bezeichnungen für ein bestimmtes Wesen oder eine Gesamtheit zu bilden (vgl. Meierei, Fischerei). Die „Ländereien“ bezeichnen also nicht einfach nur Erde, sondern die Gesamtheit der landwirtschaftlich oder forstwirtschaftlich nutzbaren Flächen, die zu einem Gutshof oder einer Herrschaft gehören.\n\nKultur & Popkultur\n\nDas Motiv des Ausdehnens von Ländereien ist der absolute Kern fast aller historischen Strategiespiele und der Weltliteratur üb", "register": "Formell, Gehoben, Umgangssprachlich", "source_file": "herdentier.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Himmelstürmende", "language": "German", "definition": "Pläne, Gedanken, Träume oder Menschen (oft Jugendliche), die sich keine Grenzen setzen lassen, die das Unmögliche erreichen wollen und voller Tatendrang und Idealismus stecken", "translation_en": "Für Pläne/Ehrgeiz: sky-high, soaring, overly ambitious, high-flying", "translation_ru": "Wörtlich/Philosophisch: штурмующий небеса (богоборческий)", "part_of_speech": "", "synonyms": ["Gehoben / Literarisch: hochfliegend", "kühn", "enthusiastisch", "stürmisch", "titanisch", "Standardsprache", "Umgangssprachlich"], "antonyms": ["Gehoben"], "collocations": [], "examples": [], "etymology": "und Mythologie", "register": "Gehoben, Literarisch, Poetisch", "source_file": "herdentier.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Winseln", "language": "German", "definition": "das Ausstoßen von leisen, klagenden, meist kontinuierlichen Tönen. Es hat eine primäre biologische (tierische) Bedeutung und eine sehr prägnante übertragene (menschliche) Ebene", "translation_en": "Für Tiere (Hunde): to whimper, to whine", "translation_ru": "Für Tiere (wörtlich): скулить, повизгивать", "part_of_speech": "Verb", "synonyms": ["Tierisch / Neutral: jaulen", "fiepen", "wimmern", "Menschlich / Gehoben: wehklagen", "jammern", "Menschlich / Umgangssprachlich", "kriechen", "kuschen"], "antonyms": ["Tierisch", "Menschlich"], "collocations": [], "examples": [], "etymology": "Das Wort „winseln“ ist lautnachahmend (onomatopoetisch) und tief im Germanischen verwurzelt. Es ist eng verwandt mit dem mittelhochdeutschen Wort wīnsen und dem altenglischen wānian (was „klagen“ oder „weinen“ bedeutete, woraus sich auch das moderne englische to whine entwickelte). Das Suffix -eln im Deutschen wirkt oft frequentativ oder deminutiv – das bedeutet, es beschreibt eine Handlung, die sich ständig wiederholt oder in abgeschwächter Form geschieht (wie bei lächeln von lachen, oder tröpfeln von tropfen). „Winseln“ ist also das wiederholte, leisere Klagen.\n\nBezug aus der Literatur\n\nIn d", "register": "Gehoben, Neutral, Umgangssprachlich", "source_file": "herdentier.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Schwielen", "language": "German", "definition": "eine lokale Verdickung und Verhärtung der Haut. Es hat eine primäre physische (medizinisch-biologische) Bedeutung und eine sehr starke figurative Ebene", "translation_en": "Physisch: calluses (Sg. callus), corns (speziell Hühneraugen am Fuß).", "translation_ru": "Physisch: мозоли (Sg. мозоль).", "part_of_speech": "", "synonyms": ["Figurativ / Standardsprache: Die Abhärtung", "die Unempfindlichkeit", "die Gefühlskälte", "Umgangssprachlich"], "antonyms": ["Physisch", "Figurativ"], "collocations": ["Schwielen bekommen / kriegen"], "examples": [], "etymology": "Das Wort „Schwiele“ ist sprachgeschichtlich sehr alt und tief im Germanischen verwurzelt. Es geht auf das althochdeutsche swilo oder swella zurück, was eng mit dem starken Verb „schwellen“ (größer/andicken werden) verwandt ist. Ursprünglich bezeichnete es also einfach eine „Anschwellung“ der Haut, bevor es sich spezifisch auf die harte Verhornung festlegte.\n\nBezug aus der Literatur und Kultur\n\nIn der Literatur des Realismus und der Arbeiterliteratur (spätes 19. und frühes 20. Jahrhundert) spielten Schwielen eine große symbolische Rolle. Sie waren das optische Unterscheidungsmerkmal zwischen de", "register": "Fachsprache, Umgangssprachlich", "source_file": "herdentier.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Tuscheln", "language": "German", "definition": "eine Atmosphäre, in der hinter vorgehaltener Hand über etwas geredet wird", "translation_en": "to whisper / to tattle", "translation_ru": "шептаться (sheptat'sya)", "part_of_speech": "", "synonyms": [], "antonyms": ["munkeln", "konspirieren", "klatschen"], "collocations": [], "examples": [], "etymology": "Das Wort ist verwandt mit dem Verb „täuschen“ und dem alten Ausdruck „dutschen“ (leise schlagen/stoßen). Es hat sich lautmalerisch (Onomatopoesie) entwickelt: Das „Sch“ im Wort imitiert das Geräusch des Flüsterns.", "register": "neutral", "source_file": "herumstochern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Hämisch", "language": "German", "definition": "eine ganz spezifische, eher unangenehme Form der Freude. Es ist die Freude am Unglück oder an der Niederlage eines anderen", "translation_en": "gloating / malicious", "translation_ru": "злорадный (sloradnyj)", "part_of_speech": "", "synonyms": [], "antonyms": ["gehässig", "spöttisch", "bösartig", "voller Häme", "maliziös"], "collocations": [], "examples": [], "etymology": "Das Wort leitet sich vom mittelhochdeutschen ham (verstümmelt, lahm) ab. Ursprünglich bedeutete es wohl „hinkend“ oder „verstümmelt“. Die Bedeutung entwickelte sich über „hinterlistig“ (wie jemand, der einem anderen ein Bein stellt) hin zu der heutigen Bedeutung von bösartiger Schadenfreude.", "register": "bildungssprachlich", "source_file": "herumstochern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Alles ins Lot bringen", "language": "German", "definition": "", "translation_en": "to set things straight / to put things right", "translation_ru": "привести в порядок (privesti v poryadok) / уладить", "part_of_speech": "Redewendung", "synonyms": [], "antonyms": ["klären", "bereinigen", "geradebiegen", "schlichten"], "collocations": ["Verwandte Ausdrücke: Etwas ist „im Lot“ (alles ist in Ordnung/ausgeglichen)"], "examples": [], "etymology": "Das Senkblei (Lot)", "register": "umgangssprachlich", "source_file": "herumstochern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Eine gehörige Portion", "language": "German", "definition": "hier „ordentlich“, „tüchtig“ oder „gebührend“. Es signalisiert, dass die Menge so groß ist, dass man sie nicht ignorieren kann", "translation_en": "a good helping of / a fair amount of", "translation_ru": "изрядная порция / добрая доля", "part_of_speech": "", "synonyms": [], "antonyms": ["ein beträchtliches Stück", "eine gute Portion", "reichlich", "viel"], "collocations": [], "examples": [], "etymology": "„Gehörig“", "register": "", "source_file": "herumstochern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Wiehevoll", "language": "German", "definition": "eine Haltung, die von Zuneigung, Fürsorge und Herzlichkeit geprägt ist", "translation_en": "affectionate / loving / caring", "translation_ru": "ласковый / заботливый / с любовью", "part_of_speech": "", "synonyms": [], "antonyms": ["zärtlich", "fürsorglich", "hingebungsvoll", "gütig", "behutsam"], "collocations": [], "examples": [], "etymology": "Das Wort setzt sich offensichtlich aus „Liebe“ und dem Suffix „-voll“ zusammen. Es bedeutet also wörtlich: „voll von Liebe“. Im Gegensatz zu „verliebt“ (ein vorübergehender Zustand) beschreibt „liebevoll“ eher eine dauerhafte Charaktereigenschaft oder eine tiefe Qualität einer Handlung.", "register": "", "source_file": "herumstochern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Weihevoll", "language": "German", "definition": "eine Atmosphäre oder ein Verhalten, das von einer feierlichen, fast religiösen Ernsthaftigkeit geprägt ist", "translation_en": "solemn / hallowed / dignified", "translation_ru": "торжественный / благоговейный", "part_of_speech": "", "synonyms": [], "antonyms": ["erhaben", "würdevoll", "ehrfürchtig", "getragen", "sakral"], "collocations": [], "examples": [], "etymology": "Das Wort leitet sich von der „Weihe“ ab (verwandt mit „weihen“, also etwas heiligsprechen oder widmen). Ursprünglich war es rein religiös besetzt (z. B. die Priesterweihe). Heute nutzen wir es säkular für Momente, die sich vom gewöhnlichen Alltag abheben.", "register": "alltäglich, bildungssprachlich, gehoben", "source_file": "herumstochern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Sündige Entweihung", "language": "German", "definition": "Ein heiliger Ort oder ein heiliges Objekt wird durch eine respektlose, verbotene Tat beschmutzt", "translation_en": "sinful desecration / sacrilege", "translation_ru": "греховное осквернение", "part_of_speech": "", "synonyms": [], "antonyms": ["Sakrileg", "Schändung", "Gotteslästerung", "grobe Respektlosigkeit"], "collocations": [], "examples": [], "etymology": "Sündig: Kommt von „Sünde“ (althochdeutsch sunta), was ursprünglich eine „Trennung“ oder „Verfehlung“ gegenüber Gott bezeichnete.\n\nEntweihung: Das Gegenteil von „Weihe“. Man nimmt einem Ort oder einer Sache den geschützten, „geweihten“ Status weg und macht ihn „gemein“ oder schmutzig.", "register": "gehoben", "source_file": "herumstochern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Gepappel", "language": "German", "definition": "ein ununterbrochenes, meist oberflächliches oder sinnloses Reden. Es hat einen kindlichen oder trivialen Beigeschmack", "translation_en": "chatter / babble / prattle", "translation_ru": "болтовня (boltownya) / трепотня", "part_of_speech": "", "synonyms": [], "antonyms": ["Geschwätz", "Gequassel", "Geschnatter", "Palaver"], "collocations": [], "examples": [], "etymology": "„Pappeln“", "register": "umgangssprachlich", "source_file": "herumstochern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Eingebüchst", "language": "German", "definition": "den Zustand, eingesperrt oder an einem engen Ort festgesetzt zu sein", "translation_en": "to box in / to coop up / to clink", "translation_ru": "засадить / запереть (v kletku)", "part_of_speech": "Verb", "synonyms": [], "antonyms": ["festsetzen", "hinter Gitter bringen", "arretieren", "einlochen"], "collocations": [], "examples": [], "etymology": "Die „Büchse“ (vom lateinischen pyxis für Becher/Dose) war früher ein kostbarer Behälter. Später wurde der Begriff für Munition oder einfache Blechdosen verwendet. Jemanden „einzubüchsen“ bedeutet also, ihn so sicher zu verwahren wie den Inhalt einer Konservendose, die man erst mit Gewalt (einem Dosenöffner) wieder öffnen muss.", "register": "formell, umgangssprachlich", "source_file": "herumstochern.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Knotenbeutel", "language": "German", "definition": "", "translation_en": "produce bag / flimsy plastic bag", "translation_ru": "фасовочный пакет (майка)", "part_of_speech": "", "synonyms": [], "antonyms": ["Adjektive", "Verben", "Nomen-Verbindungen", "Gemini is AI and can make mistakes", "including about people. Your privacy & Gemini"], "collocations": [], "examples": ["Vergiss nicht, einen Knotenbeutel für die Kirschen zu nehmen, sonst rollen sie im Einkaufswagen herum.", "Im Sinne der Nachhaltigkeit versuchen viele Kunden, auf Knotenbeutel zu verzichten und stattdessen Stoffnetze zu verwenden."], "etymology": "& Fakten", "register": "", "source_file": "knotenbeutel.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Naturell", "language": "German", "definition": "die angeborene Eigenart, das Temperament oder das Wesen eines Menschen. Es geht dabei um die natürliche Veranlagung, also wie jemand von Grund auf \"gestrickt\" ist", "translation_en": "", "translation_ru": "", "part_of_speech": "", "synonyms": ["„Er hat ein sonniges Naturell.“", "er ist von Natur aus immer fröhlich und optimistisch.)"], "antonyms": [], "collocations": [], "examples": [], "etymology": "& Anwendung:\nDas Wort stammt vom französischen naturel ab. Es wird fast ausschließlich auf Menschen bezogen. Man sagt selten, dass ein Tier ein „Naturell“ hat (hier nutzt man eher „Instinkt“ oder „Wesen“), und bei Objekten verwendet man es gar nicht.", "register": "", "source_file": "kurzlebig.txt", "gem": "General Gemini"}, {"word": "Quetschvergnügt", "language": "German", "definition": "einen Zustand überbordender, fast kindlicher Freude", "translation_en": "chirpy, joyful, tickled pink", "translation_ru": "сияющий от счастья, очень довольный", "part_of_speech": "Redewendung", "synonyms": ["kreuzfidel", "gut gelaunt", "munter", "lebhaft", "selig"], "antonyms": ["griesgrämig", "todtraurig", "niedergeschlagen", "schlecht gelaunt"], "collocations": [], "examples": [], "etymology": "& Kurioses)", "register": "umgangssprachlich", "source_file": "quetschvergnuegt.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "recombobulate", "language": "English", "definition": "to cause someone (or oneself) to become calm, organized, or gathered again after a period of confusion, frustration, or chaos", "translation_en": "", "translation_ru": "", "part_of_speech": "", "synonyms": ["Regroup", "Compose oneself", "Recover"], "antonyms": ["Discombobulate", "Unsettle", "Disorient", "To use recombobulate naturally", "watch for these common pairings", "Verbs", "Adverbs", "Phrases"], "collocations": [], "examples": ["I just need a few minutes to recombobulate after that stressful meeting before I can start the next project.", "The airport has a designated 'recombobulation area' after security where passengers can put their shoes and belts back on.", "Recombobulation Area.", "A moment to recombobulate,", "the need to recombobulate.", "Recombobulation Area"], "etymology": "", "register": "Formal, Informal, Neutral", "source_file": "recombobulate.txt", "gem": "English Vocabulary Trainer"}, {"word": "Regicide", "language": "English", "definition": "an action or a person", "translation_en": "", "translation_ru": "specifically uses the root for \"Tsar\" (царь), deeply tying the word to Russia's own imperial history, whereas the English word relies on the Latin root for a general king.", "part_of_speech": "noun", "synonyms": ["Assassination"], "antonyms": ["To sound natural", "## 4. Etymology", "Trivia", "and Literature", "The Lord’s anointed temple", "and stole thence", "The life o’ the building!\" > — Shakespeare", "Macbeth"], "collocations": [], "examples": ["The rebels plotted a violent regicide, believing it was the only way to free the country from absolute rule.", "In medieval philosophy, regicide was not merely a political crime, but a grave sin against the divine order of the universe.", "Following the restoration of the monarchy, the regicides who signed the late king's death warrant were hunted down and executed.", "History often remembers the assassin as a ruthless regicide rather than a champion of the people.", "Great Chain of Being"], "etymology": "", "register": "neutral", "source_file": "regicide.txt", "gem": "English Vocabulary Trainer"}, {"word": "Schilderwald", "language": "German", "definition": "metaphorisch eine Situation, in der so viele Schilder aufgestellt sind, dass man den Überblick verliert – man sieht sprichwörtlich „den Wald vor lauter Bäumen“ nicht mehr", "translation_en": "forest of signs / signpost jungle", "translation_ru": "лес дорожных знаков (Les dorozhnykh znakov)", "part_of_speech": "", "synonyms": ["Schilderflut", "Beschilderungschaos"], "antonyms": [], "collocations": [], "examples": [], "etymology": "Das Wort entstand im 20. Jahrhundert mit der zunehmenden Motorisierung und der damit einhergehenden Flut an Verkehrsregeln in Deutschland. Es ist ein Paradebeispiel für die deutsche Fähigkeit, komplexe Sachverhalte in einem einzigen, bildhaften Substantiv zusammenzufassen.", "register": "", "source_file": "schilderwald.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Tänzeln", "language": "German", "definition": "eher das Wie der Bewegung als das Ziel", "translation_en": "to prance / to skip / to caper", "translation_ru": "приплясывать (priplyasyvat') / гарцевать (gartsevat')", "part_of_speech": "Verb", "synonyms": ["hüpfen", "trippeln", "federn", "stolzieren"], "antonyms": [], "collocations": ["Adverbien: nervös tänzeln, vor Freude tänzeln, leichtfüßig tänzeln, ungeduldig tänzeln"], "examples": [], "etymology": "Es leitet sich direkt vom mittelhochdeutschen tanzelen ab. Die Endung -eln macht das Wort „kleiner“ und „beweglicher“. Es suggeriert, dass man nicht wirklich tanzt, sondern nur die Bewegungen des Tanzes nachahmt oder andeutet.", "register": "gehoben, neutral", "source_file": "schilderwald.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Tussi", "language": "German", "definition": "ein Verhalten oder einen Stil, der übertrieben weiblich oder künstlich wirkt (z.B. „Das Rosa ist mir ein bisschen zu tussig“)", "translation_en": "bimbo / chick / prissy girl", "translation_ru": "фифа (fifa) / кукла (kukla)", "part_of_speech": "", "synonyms": ["Puppe", "Modepüppchen", "Schnepfe"], "antonyms": [], "collocations": [], "examples": [], "etymology": "(Die Geschichte der Thusnelda):\nThusnelda war die Frau des Cheruskerfürsten Arminius (der die Römer in der Varusschlacht besiegte). Im 19. Jahrhundert war Thusnelda ein Symbol für deutsche Treue. Doch im 20. Jahrhundert wurde der Name zum Inbegriff einer altmodischen, ungeschickten oder dämlichen Person abgewertet, bis nur noch die Abkürzung „Tussi“ übrig blieb.", "register": "neutral, umgangssprachlich", "source_file": "schilderwald.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Schwuchteln", "language": "German", "definition": "von Wörtern zu erklären, sondern Sie auch über deren soziale Wirkung und die damit verbundenen Risiken aufzuklären", "translation_en": "faggot (slur) / pansy", "translation_ru": "педик (pedik) / гомик (gomik)", "part_of_speech": "", "synonyms": ["Hinterlader"], "antonyms": [], "collocations": [], "examples": [], "etymology": "", "register": "umgangssprachlich", "source_file": "schilderwald.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Kentern", "language": "German", "definition": "allgemein „umkippen“ oder „umschlagen“ (für Fahrzeuge/Boote)", "translation_en": "to capsize / to tip over", "translation_ru": "опрокидываться (oprokidyvat'sya)", "part_of_speech": "Verb", "synonyms": ["umschlagen", "umkippen"], "antonyms": [], "collocations": ["Adverbien: beinahe kentern, plötzlich kentern, jämmerlich kentern"], "examples": [], "etymology": "Das Wort stammt vom niederländischen kanteren ab, was „umlegen“ oder „an die Kante legen“ bedeutet (verwandt mit dem deutschen Wort Kante). Wenn ein Boot also so weit auf die Kante geht, dass es umschlägt, dann kentert es.", "register": "", "source_file": "schilderwald.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Trampen", "language": "German", "definition": "eine ganz spezifische Art des Reisens. Es wird meist mit dem Hilfsverb „sein“ konjugiert (ich bin getrampt), kann aber im Sinne der Tätigkeit auch mit „haben“ verwendet werden", "translation_en": "to hitchhike", "translation_ru": "путешествовать автостопом (puteshestvovat' avtostopom)", "part_of_speech": "Verb", "synonyms": ["per Anhalter fahren", "Autostopp machen"], "antonyms": [], "collocations": ["Adverbien: quer durch Europa trampen, alleine trampen, gefährlich trampen"], "examples": [], "etymology": "Das Wort wurde aus dem Englischen übernommen (to tramp = wandern, umherziehen). Ursprünglich bezeichnete ein „Tramp“ einen Landstreicher oder Wanderarbeiter. Im Deutschen hat sich die Bedeutung jedoch fast ausschließlich auf das Mitfahren im Auto spezialisiert.", "register": "umgangssprachlich", "source_file": "schilderwald.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Sandloch", "language": "German", "definition": "schlicht eine Vertiefung in sandigem Boden", "translation_en": "sand pit / sand hole / bunker", "translation_ru": "песчаная яма (peschanaya yama)", "part_of_speech": "", "synonyms": ["Sandkuhle", "Sandgrube"], "antonyms": [], "collocations": [], "examples": [], "etymology": "Das Wort „Loch“ stammt vom althochdeutschen loh ab, was ursprünglich einen Hain oder eine Lichtung bezeichnete, sich dann aber zur Bedeutung einer Öffnung oder Höhle wandelte. In Verbindung mit „Sand“ beschreibt es die Instabilität – ein Sandloch bleibt selten lange bestehen, da der Sand nachrutscht.\n\nTrainer-Tipp: Wenn Sie über den Ort sprechen, an dem Kinder kontrolliert spielen, benutzen Sie lieber „Sandkasten“. Ein „Sandloch“ ist meistens wild, ungeplant und ein wenig unordentlich.\n\nHaben Sie schon einmal selbst ein Sandloch gegraben, oder interessiert Sie ein Begriff, der etwas weniger „s", "register": "Umgangssprachlich", "source_file": "schilderwald.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Tipp-Ex", "language": "German", "definition": "also wörtlich: „Das Getippte wegmachen“", "translation_en": "correction fluid / Wite-Out / Liquid Paper", "translation_ru": "штрих (shtrikh) / корректор (korrektor)", "part_of_speech": "Verb", "synonyms": ["Korrekturflüssigkeit", "Korrekturband", "Korrekturroller", "Weißmacher"], "antonyms": [], "collocations": [], "examples": [], "etymology": "& Geschichte:\nDie Marke wurde 1959 in Frankfurt am Main gegründet. Bevor es die Flüssigkeit gab, waren es kleine Papierstreifen, die man zwischen die Type der Schreibmaschine und das Papier legte, um den Fehler weiß zu „übertippen“. Das war eine Revolution für Sekretärinnen weltweit!", "register": "Umgangssprachlich, formal", "source_file": "schilderwald.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "schwelgen", "language": "German", "definition": "einen Zustand des vollkommenen Genießens, bei dem man sich ganz einer angenehmen Empfindung oder Erinnerung hingibt", "translation_en": "to indulge, to revel, to wallow", "translation_ru": "наслаждаться (naslazhdat'sya), упиваться (upivat'sya)", "part_of_speech": "", "synonyms": [], "antonyms": ["sich ergötzen", "prassen", "baden", "z. B. „in Glück baden“)", "auskosten"], "collocations": ["In Erinnerungen schwelgen\tAn die „gute alte Zeit“ denken", "Im Luxus schwelgen\tEin sehr aufwendiges, teures Leben genießen", "In Glücksgefühlen schwelgen\tEin tiefes Hochgefühl voll auskosten"], "examples": [], "etymology": "Herkunft (Etymologie)\n\nDas Wort ist verwandt mit dem mittelhochdeutschen swelgen, was ursprünglich schlicht „schlucken“ oder „trinken“ bedeutete (verwandt mit dem englischen to swallow). Über die Jahrhunderte wandelte sich die Bedeutung vom rein physischen Schlucken zum übertragenen, genussvollen „Aufsaugen“ von Eindrücken.", "register": "", "source_file": "schwelgen.txt", "gem": "General Gemini"}, {"word": "anschwellen", "language": "German", "definition": "als „schwelgen“, auch wenn sie sich klanglich ein wenig ähneln", "translation_en": "", "translation_ru": "Lautschrift", "part_of_speech": "", "synonyms": [], "antonyms": [], "collocations": [], "examples": [], "etymology": "", "register": "", "source_file": "schwelgen.txt", "gem": "General Gemini"}, {"word": "To cock (gun)", "language": "English", "definition": "to pull back the hammer or the firing mechanism of a gun to prepare it for firing. This action typically compresses a spring, storing the energy needed to strike the primer when the trigger is pulled", "translation_en": "", "translation_ru": "", "part_of_speech": "phrase", "synonyms": ["Prime", "Set", "Ready"], "antonyms": ["Uncock", "Decock", "To use this word naturally", "pay attention to how it pairs with other words", "Verbs", "Nouns", "cock the pistol", "cock the shutter"], "collocations": [], "examples": ["He cocked the revolver with a loud, metallic click that echoed through the silent room.", "Always ensure the safety is on before you cock the hammer of the rifle.", "The soldier cocked his weapon and took aim at the target during the drill.", "go off half-cocked,", "to cock the gun.", "The deer froze as it heard the sharp click of the hunter cocking his rifle in the brush."], "etymology": "", "register": "Informal, Neutral, formal", "source_file": "to_cock.txt", "gem": "English Vocabulary Trainer"}, {"word": "To skirt", "language": "English", "definition": "physical movement along the border or periphery of a place to avoid going through the center", "translation_en": "umgehen, umfahren (physical); ausweichen, umschiffen (figurative).", "translation_ru": "обходить/обойти (physical); уклоняться/ускользать (figurative).", "part_of_speech": "verb", "synonyms": ["border", "traverse", "enter", "sidestep", "tackle", "address", "To use this word naturally", "keep these common pairings in mind"], "antonyms": [], "collocations": [], "examples": ["Skirting the Law", "walking the line."], "etymology": "", "register": "Literary", "source_file": "to_skirt.txt", "gem": "English Vocabulary Trainer"}, {"word": "Vault over", "language": "English", "definition": "using your hands for leverage to propel your body over an object (like a fence or a pommel horse)", "translation_en": "überspringen, (mit den Händen) herüberspringen (physical); sprunghaft aufsteigen (figurative).", "translation_ru": "перепрыгивать/перемахнуть (physical); перескочить (figurative).", "part_of_speech": "verb", "synonyms": ["hurdle", "clear", "stumble", "crawl", "bypass", "sink", "stagnate", "To use \"vault over\" like a native speaker"], "antonyms": [], "collocations": [], "examples": [], "etymology": "", "register": "Literary", "source_file": "to_skirt.txt", "gem": "English Vocabulary Trainer"}, {"word": "Making a beeline", "language": "English", "definition": "", "translation_en": "Schnurstracks auf etwas zugehen, den kürzesten Weg nehmen.", "translation_ru": "направиться прямиком (к чему-либо), идти по кратчайшему пути.", "part_of_speech": "phrase", "synonyms": ["zero in on", "wander", "skirt", "streak", "dawdle", "amble", "Common Objects", "Preposition"], "antonyms": [], "collocations": [], "examples": ["making a beeline", "he went straight to.", "She made a beeline for her car", "making a Great Circle Route for the bar"], "etymology": "", "register": "informal", "source_file": "to_skirt.txt", "gem": "English Vocabulary Trainer"}, {"word": "To beat a retreat", "language": "English", "definition": "the beating of a drum. In the 16th and 17th centuries, before radio communication, military commanders used drum signals to give orders to troops. A specific drum pattern (a \"beat\") signaled the soldiers to \"retreat\" (withdraw) from the battlefield or return to camp at sunset", "translation_en": "den Rückzug antreten, das Feld räumen.", "translation_ru": "поспешно отступить, пускаться в бегство.", "part_of_speech": "idiom", "synonyms": ["withdraw", "flee", "\"get out of Dodge\"", "charge", "stand one's ground", "bold", "Common Adjectives", "Contexts"], "antonyms": [], "collocations": [], "examples": ["making a beeline", "beating a retreat", "get out of there", "get out of Dodge", "To beat a retreat"], "etymology": "", "register": "Literary, formal, slang", "source_file": "to_skirt.txt", "gem": "English Vocabulary Trainer"}, {"word": "Gutsy", "language": "English", "definition": "having the stomach to handle fear or pressure", "translation_en": "mutig, beherzt, schneidig, \"Eier haben\" (very informal/slang).", "translation_ru": "отважный, дерзкий, бесстрашный.", "part_of_speech": "", "synonyms": ["spunky", "bold", "fearful", "spineless", "gritty", "cautious", "meek", "Common Nouns"], "antonyms": [], "collocations": [], "examples": ["beating a retreat,", "A gutsy little [person/team].", "The Gut-Brain Axis", "enteric nervous system"], "etymology": "", "register": "formal, informal, slang", "source_file": "to_skirt.txt", "gem": "English Vocabulary Trainer"}, {"word": "Brave vs gutsy vs grit vs moxie", "language": "English", "definition": "showing courage in the face of fear, pain, or danger. It is the \"purest\" form of the word", "translation_en": "", "translation_ru": "", "part_of_speech": "Adjective", "synonyms": ["for the energy and \"nerve\" it was supposed to provide!"], "antonyms": [], "collocations": [], "examples": ["social registers"], "etymology": "", "register": "formal, informal, slang", "source_file": "to_skirt.txt", "gem": "English Vocabulary Trainer"}, {"word": "Eyes on the prize", "language": "English", "definition": "focus during a specific task. \"Eyes on the prize\" is usually for a longer-term ambition", "translation_en": "Das Ziel fest im Auge behalten, das Wesentliche nicht aus den Augen verlieren.", "translation_ru": "видеть цель, не терять из виду конечный результат.", "part_of_speech": "idiom", "synonyms": ["keep your eye on the ball", "lose focus", "drift", "short-sightedness", "Verbs", "Prepositions", "Contexts", "Interesting Fact"], "antonyms": [], "collocations": [], "examples": ["eyes on the prize", "I know these late-night study sessions are exhausting, but keep your eyes on the prize—that degree will be worth it.", "Keep your eye on the ball", "Keep Your Hand on the Plow.", "Keep your eyes on the prize, hold on."], "etymology": "", "register": "Literary", "source_file": "to_skirt.txt", "gem": "English Vocabulary Trainer"}, {"word": "Aus räuchern", "language": "German", "definition": "den Prozess, etwas durch Rauch zu vertreiben oder zu reinigen", "translation_en": "to smoke out", "translation_ru": "выкуривать (vykurivat')", "part_of_speech": "Verb", "synonyms": [], "antonyms": ["säubern", "desinfizieren", "eliminieren"], "collocations": ["Objekte: ein Wespennest ausräuchern, eine Höhle ausräuchern, ein Zimmer ausräuchern"], "examples": [], "etymology": "Herkunft (Etymologie)\n\nDas Wort setzt sich aus der Vorsilbe aus- (heraus, weg) und räuchern (Rauch erzeugen) zusammen. Das Räuchern an sich ist eine der ältesten Methoden der Menschheit, um Lebensmittel haltbar zu machen oder Räume zu desinfizieren.", "register": "veraltet", "source_file": "toericht.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Strick", "language": "German", "definition": "hier aber das Ergebnis: ein gedrehtes Seil", "translation_en": "rope, cord, snare", "translation_ru": "верёвка (veryovka), аркан (arkan)", "part_of_speech": "Verb", "synonyms": [], "antonyms": ["Kordel", "Leine", "Tau", "Schlinge"], "collocations": [], "examples": [], "etymology": "Herkunft (Etymologie)\n\nDas Wort stammt vom althochdeutschen stric ab, was so viel wie „Linie“, „Band“ oder „Fessel“ bedeutete. Es ist verwandt mit dem Wort „Strich“. Ursprünglich bezeichnete es etwas, das durch Drehen oder Ziehen eine Linie bildet.\nKnot of hemp rope close-up on a white background. Source: Getty Images", "register": "derb, scherzhaft, umgangssprachlich", "source_file": "toericht.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Frösteln", "language": "German", "definition": "nicht das tiefe, schmerzhafte Frieren, sondern jenen Moment, in dem ein leichter Kälteschauer über den Körper läuft", "translation_en": "to shiver, to feel a chill", "translation_ru": "знобить (znobit'), поеживаться (poyezhivat'sya)", "part_of_speech": "Verb", "synonyms": [], "antonyms": ["frösteln", "leicht frieren", "eine Gänsehaut bekommen"], "collocations": [], "examples": [], "etymology": "Herkunft (Etymologie)\n\nDas Wort ist eine sogenannte Diminutivbildung (Verkleinerungsform) von „frieren“. Durch die Endung -eln wird die Handlung abgeschwächt oder wiederholt dargestellt (wie bei lächeln von lachen). Es bedeutet also wörtlich: „ein bisschen frieren“.", "register": "", "source_file": "toericht.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "An jemanden klammern", "language": "German", "definition": "ein sehr enges, fast verzweifeltes Festhalten", "translation_en": "to cling to someone / to latch on", "translation_ru": "цепляться за кого-то (tseplyat'sya za kogo-to)", "part_of_speech": "Verb", "synonyms": [], "antonyms": ["sich an jemanden hängen", "jemanden nicht loslassen", "sich an jemanden klammheimlich binden"], "collocations": ["Adverbien: verzweifelt klammern, krampfhaft klammern, besinnungslos klammern"], "examples": [], "etymology": "Herkunft\n\nDas Wort leitet sich von der Klammer ab (wie die Wäscheklammer oder die Heftklammer). Eine Klammer hat die Funktion, zwei Dinge untrennbar miteinander zu verbinden. Wenn ein Mensch dies tut, überträgt er die mechanische Funktion auf eine zwischenmenschliche Ebene.", "register": "umgangssprachlich", "source_file": "toericht.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Aus Weiden", "language": "German", "definition": "radikal – von handwerklich-schön bis hin zu medizinisch-drastisch", "translation_en": "made of wicker/willow", "translation_ru": "из ивы (iz ivy)", "part_of_speech": "Verb", "synonyms": [], "antonyms": ["Zu „aus Weiden“"], "collocations": ["Handwerk: ein Korb aus Weiden, ein Sessel aus Weidengeflecht"], "examples": [], "etymology": "Herkunft (Etymologie)\n\nDas Wort Weide bezeichnet einerseits den Baum (Gattung Salix), dessen Zweige extrem biegsam sind. Das Verb ausweiden leitet sich hingegen von den Eingeweiden (den inneren Organen) ab. Das Wort „Weide“ bedeutete ursprünglich auch „Nahrung“ oder „Jagd“ – ein „Waidmann“ ist also ein Jäger.", "register": "umgangssprachlich", "source_file": "toericht.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Verharren", "language": "German", "definition": "einen Zustand des Innehaltens oder des Stillstandes. Es ist ein sehr ruhiges, oft fast statisches Wort, das eine gewisse Dauer impliziert", "translation_en": "to remain, to pause, to persist", "translation_ru": "замирать (zamirat'), оставаться (ostavat'sya)", "part_of_speech": "Verb", "synonyms": [], "antonyms": ["verweilen", "versteinern", "beharren", "stagnieren"], "collocations": ["In Schweigen verharren"], "examples": [], "etymology": "Herkunft\n\nDas Wort setzt sich aus der Vorsilbe ver- und dem Verb harren zusammen. Harren bedeutete ursprünglich „warten“ (wir kennen es noch aus „der Dinge harren, die da kommen“). Verharren betont dabei das Verbleiben an einem Punkt über eine gewisse Zeit hinweg.", "register": "", "source_file": "toericht.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Raffen", "language": "German", "definition": "eine schnelle, oft grobe oder zusammenfassende Bewegung – sowohl physisch als auch geistig", "translation_en": "to gather/to clutch", "translation_ru": "подбирать (podbirat'), загребать (zagrebat')", "part_of_speech": "Verb", "synonyms": [], "antonyms": ["bündeln", "kürzen", "straffen", "checken"], "collocations": ["Kleidung: den Rock raffen, die Segel raffen (bei Schiffen)"], "examples": [], "etymology": "Herkunft\n\nDas Wort ist verwandt mit dem „Rechen“ (dem Gartenwerkzeug). Es geht ursprünglich darum, Dinge mit einer bogenförmigen Bewegung zusammenzuholen.", "register": "umgangssprachlich", "source_file": "toericht.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Nein, ich meine folgenden Satz der Bus brummte und tutete", "language": "German", "definition": "das Erzeugen eines tiefen, gleichmäßigen Tons, meistens durch ein Horn oder eine Hupe. Wenn ein Bus „tutet“, dann benutzt der Fahrer die Hupe, oder das Geräusch des Motors/Auspuffs klingt so ähnlich", "translation_en": "", "translation_ru": "„Автобус урчал и гудел.“", "part_of_speech": "schwaches Verb", "synonyms": ["hupen", "schallen", "dröhnen"], "antonyms": [], "collocations": [], "examples": [], "etymology": "", "register": "", "source_file": "ueberschwaenglich.txt", "gem": "General Gemini"}, {"word": "Umpflügen", "language": "German", "definition": "und Definition", "translation_en": "to plow up / to till", "translation_ru": "вспахивать / перепахивать", "part_of_speech": "Verb", "synonyms": ["* Wörtlich: umbrechen", "ackern"], "antonyms": [], "collocations": [], "examples": ["auf den Kopf stellen", "Er hat den Platz umgepflügt.", "Die Schwerter zu Pflugscharen machen"], "etymology": "Das Wort \"Pflug\" hat urindogermanische Wurzeln und ist eng verwandt mit dem englischen plow. Das Präfix \"um-\" signalisiert hier die Veränderung des Zustands (von fest zu locker/gewendet).", "register": "alltäglich, umgangssprachlich", "source_file": "umpfluegen.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Misstrauen nähren", "language": "German", "definition": "und Definition", "translation_en": "to fuel mistrust / to breed distrust", "translation_ru": "питать недоверие / сеять недоверие", "part_of_speech": "Redewendung", "synonyms": ["Misstrauen schüren", "Zweifel säen", "Argwohn erwecken"], "antonyms": ["Zweifel zerstreuen", "Beschwichtigen"], "collocations": ["Was nährt das Misstrauen? (Subjekte)"], "examples": ["Das macht mich misstrauisch.", "nähren“ kann. Man kann einen Groll nähren, eine Hoffnung nähren oder eben Misstrauen nähren. Es impliziert immer, dass das Gefühl nicht von allein verschwindet, sondern durch äußere Umstände"], "etymology": "", "register": "gehoben, umgangssprachlich", "source_file": "umpfluegen.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Liebäugeln", "language": "German", "definition": "einen Zustand des koketten Interesses oder der vorsichtigen Erwägung", "translation_en": "to toy with the idea / to have one's eye on", "translation_ru": "заглядываться / подумывать", "part_of_speech": "", "synonyms": ["Sich mit dem Gedanken tragen", "In Erwägung ziehen", "Flirten mit", "metaphorisch)", "Spekulieren auf"], "antonyms": ["Sich festlegen", "Ignorieren"], "collocations": ["Objekte: mit einem Kauf, mit einer Beförderung, mit einem Umzug, mit dem Ruhestand, mit der Selbstständigkeit"], "examples": ["Die Opposition liebäugelt mit einem Misstrauensvotum."], "etymology": "Das Wort setzt sich aus „lieb“ und „Äuglein“ (dem Diminutiv von Auge) zusammen. Ursprünglich bedeutete es im 16. Jahrhundert tatsächlich, jemanden „mit verliebten Augen anzusehen“ oder jemanden „anzublinzeln“. Heute hat sich die Bedeutung fast vollständig auf das gedankliche Abwägen einer Option verschoben.", "register": "gehoben", "source_file": "umpfluegen.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Gut dotiert", "language": "German", "definition": "es eine Position, einen Preis oder einen Vertrag, der mit einer hohen Geldsumme oder attraktiven finanziellen Mitteln ausgestattet ist", "translation_en": "well-paid / highly remunerated / well-funded", "translation_ru": "высокооплачиваемый / хорошо финансируемый", "part_of_speech": "Verb", "synonyms": ["Lukrativ", "Einträglich", "Hochdotiert", "Finanziell attraktiv"], "antonyms": ["Ehrenamtlich", "Unterbezahlt"], "collocations": [], "examples": ["Der Job bringt ordentlich Kohle.", "Er wechselt in ein gut dotiertes Vorstandsamt."], "etymology": "Das Wort stammt vom lateinischen dos (Genitiv: dotis), was „Mitgift“ bedeutet. Früher war die „Aussteuer“ oder Mitgift das Kapital, das eine Frau in die Ehe einbrachte. Davon leitet sich die heutige Bedeutung ab: Eine Stelle oder ein Preis wird mit Kapital „ausgestattet“.", "register": "alltäglich, umgangssprachlich", "source_file": "umpfluegen.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Orakeln", "language": "German", "definition": "und Definition", "translation_en": "to prophesy / to speak in riddles", "translation_ru": "пророчествовать / изрекать как оракул", "part_of_speech": "", "synonyms": ["Prophezeien", "Mutmaßen", "Spekulieren", "Wahrsagen"], "antonyms": ["Klarstellen", "Verschweigen"], "collocations": [], "examples": [], "etymology": "Das Wort leitet sich vom lateinischen oraculum (Götterspruch, Gebetsstätte) ab. Das berühmteste Orakel der Antike war das Orakel von Delphi. Die dortige Priesterin (Pythia) gab Antworten, die so zweideutig waren, dass sie hinterher fast immer als „wahr“ interpretiert werden konnten – egal, was passierte.", "register": "scherzhaft", "source_file": "umpfluegen.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Die Angst grassiert", "language": "German", "definition": "eine Situation, in der ein Zustand (hier: die Angst) um sich greift und viele Menschen gleichzeitig erfasst", "translation_en": "fear is rampant / fear is spreading like wildfire", "translation_ru": "страх свирепствует / страх распространяется", "part_of_speech": "Redewendung", "synonyms": ["Um sich greifen", "Wüten", "Sich ausbreiten"], "antonyms": ["Eindämmen", "Abklingen", "Verschwinden"], "collocations": [], "examples": [], "etymology": "Das Wort kommt vom lateinischen grassari, was ursprünglich „umherstreifen“ oder „einhergehen“ bedeutete (oft mit der Absicht, zu plündern oder zu schaden). Man stellte sich die Krankheit oder die Angst also wie einen Räuber vor, der durch die Straßen zieht.", "register": "gehoben", "source_file": "umpfluegen.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Venia Legendi", "language": "German", "definition": "Die offizielle Anerkennung der wissenschaftlichen Befähigung, die meist durch eine Habilitation erlangt wird", "translation_en": "Authorization to teach / Right to lecture", "translation_ru": "Право на преподавание (Pravo na prepodavanie)", "part_of_speech": "", "synonyms": [], "antonyms": ["Lehrberechtigung", "facultas docendi"], "collocations": [], "examples": ["Nach erfolgreichem Abschluss seines Habilitationsverfahrens wurde ihm die Venia Legendi für das Fach Mediävistik verliehen.", "Ohne die Venia Legendi darf man an einer deutschen Universität zwar forschen, aber nicht als Privatdozent eigenständig Prüfungen abnehmen.", "Doktor der Wissenschaften", "...für Theoretische Physik", "ewigen Privatdozenten"], "etymology": "Etymologie\n\nDas Wort setzt sich aus zwei lateinischen Bestandteilen zusammen:\n\nvenia: Gnade, Erlaubnis, Gunst.\n\nlegendi: Gerundium von legere (lesen). Ursprünglich war „Lesen“ gleichbedeutend mit dem Vorlesen von Texten und deren Kommentierung vor Studenten.", "register": "formal", "source_file": "venia_legendi.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Entregar", "language": "Spanish", "definition": "varía ligeramente", "translation_en": "", "translation_ru": "", "part_of_speech": "verbo", "synonyms": [], "antonyms": [], "collocations": ["Entregar un examen / una tarea"], "examples": ["Tengo que entregar el informe antes de las cinco de la tarde.", "El cartero entregó el paquete esta mañana.", "El fugitivo decidió entregarse a la policía sin resistencia.", "Es una artista que se entrega totalmente en cada actuación.", "El antiguo dueño me entregó las llaves de la casa ayer.", "poner algo en su lugar original"], "etymology": "", "register": "formal", "source_file": "ventaja.txt", "gem": "General Gemini"}, {"word": "Recursos", "language": "Spanish", "definition": "gira en torno a los medios de los que disponemos para lograr un fin o resolver una necesidad", "translation_en": "", "translation_ru": "", "part_of_speech": "", "synonyms": [], "antonyms": [], "collocations": ["Recursos Humanos (RR.HH.): El departamento de una empresa que gestiona al personal (Human Resources)"], "examples": ["Este país es muy rico en recursos naturales como el petróleo y el litio.", "No disponemos de los recursos financieros necesarios para este proyecto.", "Es un actor con muchos recursos; sabe improvisar muy bien si olvida el guion.", "Ante la crisis, ella demostró tener grandes recursos emocionales.", "El abogado presentará un recurso de apelación ante el juez.", "El Tribunal Supremo desestimó el recurso de la defensa."], "etymology": "", "register": "", "source_file": "ventaja.txt", "gem": "General Gemini"}, {"word": "Winden Blumen", "language": "German", "definition": "(Ausreden suchen) ist es ein sehr gängiger, bildhafter Ausdruck in der Presse und Literatur", "translation_en": "to weave / to wreath", "translation_ru": "плести (венки)", "part_of_speech": "Verb", "synonyms": [], "antonyms": [], "collocations": [], "examples": [], "etymology": "Etymologie\n\nDas Wort stammt vom althochdeutschen wintan ab und ist eng verwandt mit dem Wort „Wand“ (ursprünglich ein aus Zweigen geflochtenes Geflecht) und dem „Windel“ (etwas, das gewickelt wird). Es beschreibt also grundlegend das Prinzip des Wickelns und Drehens.\n\nBotanik-Fakt\n\nEs gibt eine ganze Pflanzenfamilie, die nach dieser Bewegung benannt ist: die Windengewächse (Convolvulaceae). Die bekannteste ist die Ackerwinde, die sich mit ihren Trieben im Uhrzeigersinn um andere Pflanzen windet, um zum Licht zu gelangen.\n\nRedewendung\n\n„Jemandem Lorbeeren winden“: Dies bedeutet, jemanden übersc", "register": "Neutral, poetisch", "source_file": "winden.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Kaff", "language": "German", "definition": "Es ist absolut nichts los)", "translation_en": "backwater / dump / sticks", "translation_ru": "захолустье / дыра", "part_of_speech": "", "synonyms": [], "antonyms": [], "collocations": [], "examples": [], "etymology": "Das Wort stammt wahrscheinlich aus dem Rotwelschen (einer alten deutschen Gaunersprache) und hat Wurzeln im Romani (gaw für Dorf) sowie im Hebräischen (kaphar für Dorf). Es ist also ein Wort, das über Jahrhunderte durch verschiedene Kulturen in den deutschen Slang gewandert ist.\n\nFun Fact\n\nEs gibt in Deutschland tatsächlich Orte, die Namen tragen, die wie „Kaff“ klingen, aber das Wort selbst wird fast nie als offizieller Name genutzt. Wer in einem „Kaff“ lebt, pflegt oft eine Hassliebe dazu: Man schimpft über die Langeweile, genießt aber die Ruhe.\n\nMöchten Sie wissen, wie man „Kaff“ in einem l", "register": "Neutral, Slang, neutral", "source_file": "winden.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Zählebig", "language": "German", "definition": "– eine Mischung aus Widerstandskraft, Ausdauer und einer gewissen Unbezwingbarkeit. Es ist ein sehr „deutsches“ Wort, da es zwei starke Begriffe vereint: zäh (wie Leder oder Fleisch, das man kaum kauen kann) und lebendig", "translation_en": "tenacious / tough / long-lived", "translation_ru": "живучий", "part_of_speech": "", "synonyms": ["Widerstandsfähig", "Hartnäckig", "Unverwüstlich", "Persistent"], "antonyms": ["Hinfällig", "Kurzlebig"], "collocations": [], "examples": [], "etymology": "Etymologie\n\nDas Wort setzt sich zusammen aus:\n\nZäh: Althochdeutsch zāhi, was ursprünglich „klebrig“ oder „fest zusammenhaltend“ bedeutete.\n\nLebig: Eine Ableitung von „leben“.\nZusammen ergibt es das Bild von Leben, das so fest an der Existenz „klebt“, dass man es nicht einfach wegreißen kann.", "register": "Bildungssprachlich", "source_file": "winden.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Abrackern", "language": "German", "definition": "„abrackern“ eine sehr intensive, oft erschöpfende Tätigkeit", "translation_en": "to slave away / to toil / to slog", "translation_ru": "надрываться / вкалывать", "part_of_speech": "", "synonyms": [], "antonyms": ["Faulenzen", "Sich auf die faule Haut legen", "Sich einen Lenz machen"], "collocations": ["Adverbien: sich umsonst abrackern, sich täglich abrackern, sich völlig abrackern"], "examples": [], "etymology": "Etymologie\n\nDas Wort leitet sich vom mittelniederdeutschen racken ab, was so viel wie „fegen“ oder „reinigen“ (oft unter unhygienischen Bedingungen) bedeutete. Früher war ein „Racker“ jemand, der Abfälle wegräumte oder als Henkersknecht arbeitete – also jemand, der die „schmutzige“, harte Arbeit erledigen musste. Heute ist die Verbindung zum Schmutz verschwunden, die Schwere der Arbeit ist geblieben.\n\nTrivia\n\nManchmal nennt man kleine, freche Kinder auch liebevoll „Racker“. Das hat ursprünglich damit zu tun, dass sie so viel Energie haben und ständig in Bewegung sind (sich also „abrackern“ bei", "register": "Slang, umgangssprachlich", "source_file": "winden.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Schwerstarbeit", "language": "German", "definition": "eine Tätigkeit, die das normale Maß an Kraft oder Ausdauer bei weitem übersteigt. Im Arbeitsrecht gibt es sogar genaue Definitionen, was körperliche Schwerarbeit ist (z. B. Bergbau oder Stahlindustrie)", "translation_en": "hard labor / backbreaking work", "translation_ru": "каторжный труд / тяжелейший труд", "part_of_speech": "", "synonyms": [], "antonyms": [], "collocations": [], "examples": [], "etymology": "", "register": "Neutral, Umgangssprachlich, umgangssprachlich", "source_file": "winden.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Bepinseln", "language": "German", "definition": "", "translation_en": "to brush / to coat", "translation_ru": "смазывать кисточкой", "part_of_speech": "Verb", "synonyms": [], "antonyms": [], "collocations": ["Adverbien: vorsichtig bepinseln, gleichmäßig bepinseln, großzügig bepinseln"], "examples": [], "etymology": "„Pinsel“ kommt vom lateinischen penicillus, was ursprünglich „kleiner Schwanz“ bedeutete (wegen der Ähnlichkeit der Borsten mit einem Tierschwanz). Davon leitet sich übrigens auch das Wort Penizillin ab (wegen der pinselförmigen Strukturen des Schimmelpilzes unter dem Mikroskop).\n\nRedewendung (Übertragen)\n\nManchmal sagt man scherzhaft: „Sich die Kehle bepinseln“. Das ist eine sehr alte, humorvolle Art zu sagen, dass man ein alkoholisches Getränk (meist Medizin oder Likör) zu sich nimmt, als würde man den Hals von innen „heilen“.\n\nIhre Wortkette bisher:\n\nIn einem Kaff (Ort)\n\nleistet man Schwers", "register": "", "source_file": "winden.txt", "gem": "Deutsch Wortschatztrainer"}, {"word": "Windfall", "language": "English", "definition": "unexpected good fortune", "translation_en": "", "translation_ru": "", "part_of_speech": "noun", "synonyms": ["Bonanza", "Godsend", "Jackpot"], "antonyms": ["Hardship", "Windfall loss", "Misfortune"], "collocations": [], "examples": ["The family used their share of the inheritance windfall to pay off their mortgage and travel the world.", "Investors are bracing for a tax on the record windfalls reported by oil companies this year.", "After the autumn gale, the orchard floor was covered in windfalls, perfect for making cider.", "The gardener gathered the windfalls quickly before they began to rot in the grass.", "unexpected blessing,"], "etymology": "", "register": "Informal, formal", "source_file": "windfall.txt", "gem": "English Vocabulary Trainer"}, {"word": "Einfädeln", "language": "German", "definition": "eine sehr kurze Zeitspanne – so lange, wie ein Wimpernschlag dauert. Es ist das deutsche Äquivalent zum „Moment“, klingt aber oft etwas bildhafter", "translation_en": "* (Wörtlich): to thread (a needle).", "translation_ru": "* (Wörtlich): вдевать нитку (vdevat' nitku).", "part_of_speech": "Redewendung", "synonyms": ["Moment", "Weile", "Wimpernschlag"], "antonyms": ["Ewigkeit", "Zeitalter", "Dauer"], "collocations": ["Substantive: eine Nadel einfädeln, eine Spur einfädeln, einen Deal einfädeln, eine Intrige einfädeln"], "examples": [], "etymology": "Herkunft: Das Wort ist seit dem 18. Jahrhundert fest im deutschen Wortschatz verankert. Die Metapher des „Fadens“, der den Weg weist oder Dinge verbindet (denken Sie an den roten Faden), ist im Deutschen sehr stark.\n\nRedewendung: Wer etwas „eingefädelt“ hat, wird oft als der „Drahtzieher“ im Hintergrund betrachtet. Es hat etwas fast Handwerkliches, wie ein Puppenspieler, der die Fäden kontrolliert.\n\nMöchten Sie ein weiteres Wort aus dem Bereich Handwerk oder Verkehr untersuchen, oder haben Sie einen ganz anderen Begriff im Kopf?\n\n\n\n\nFlash\n\nGemini is AI and can make mistakes, including about pe", "register": "", "source_file": "wortanalyse2.txt", "gem": "Deutsch Wortschatztrainer"}]};
+
+// ===== STATE =====
+let currentLang = 'all';
+let currentMode = 'browse';
+let quizType = 'def2word';
+let quizWords = [];
+let quizIndex = 0;
+let quizCorrect = 0;
+let quizAnswered = false;
+
+const langColors = { German: '#f59e0b', English: '#3b82f6', Spanish: '#ef4444' };
+const langFlags = { German: '🇩🇪', English: '🇬🇧', Spanish: '🇪🇸' };
+
+// ===== INIT =====
+function init() {
+  renderStats();
+  renderGrid();
+  bindEvents();
+}
+
+function renderStats() {
+  const langs = DATA.languages;
+  document.getElementById('stats').innerHTML = `
+    <span class="stat-badge"><span class="dot" style="background:${langColors.German}"></span>${langs.German} DE</span>
+    <span class="stat-badge"><span class="dot" style="background:${langColors.English}"></span>${langs.English} EN</span>
+    <span class="stat-badge"><span class="dot" style="background:${langColors.Spanish}"></span>${langs.Spanish} ES</span>
+    <span class="stat-badge">${DATA.total_words} total</span>
+  `;
+}
+
+// ===== BROWSE =====
+function getFiltered() {
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  return DATA.words.filter(w => {
+    if (currentLang !== 'all' && w.language !== currentLang) return false;
+    if (q) {
+      return w.word.toLowerCase().includes(q)
+        || (w.definition || '').toLowerCase().includes(q)
+        || (w.translation_en || '').toLowerCase().includes(q)
+        || (w.translation_ru || '').toLowerCase().includes(q);
+    }
+    return true;
+  });
+}
+
+function renderGrid() {
+  const words = getFiltered();
+  const grid = document.getElementById('wordGrid');
+  grid.innerHTML = words.map((w, i) => {
+    const color = langColors[w.language] || '#888';
+    const flag = langFlags[w.language] || '';
+    return `
+      <div class="word-card" onclick="openDetail(${DATA.words.indexOf(w)})" style="--accent-current:${color}">
+        <div class="card-header">
+          <span class="card-word">${esc(w.word)}</span>
+          ${w.part_of_speech ? `<span class="card-pos">${esc(w.part_of_speech.split(',')[0])}</span>` : ''}
+          <span class="card-lang-dot" style="background:${color}" title="${w.language}"></span>
+        </div>
+        <div class="card-def">${esc(w.definition || '—')}</div>
+        <div class="card-translations">
+          ${w.translation_en ? `<span class="trans-chip"><span class="flag">${w.language === 'German' ? '🇬🇧' : '🇩🇪'}</span>${esc(trunc(w.translation_en, 35))}</span>` : ''}
+          ${w.translation_ru ? `<span class="trans-chip"><span class="flag">🇷🇺</span>${esc(trunc(w.translation_ru, 35))}</span>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openDetail(idx) {
+  const w = DATA.words[idx];
+  const color = langColors[w.language] || '#888';
+  const flag = langFlags[w.language] || '';
+
+  let html = `
+    <button class="detail-close" onclick="closeDetail()">&times;</button>
+    <div class="detail-word" style="color:${color}">${flag} ${esc(w.word)}</div>
+    <div class="detail-meta">
+      ${w.part_of_speech ? `<span class="tag">${esc(w.part_of_speech)}</span>` : ''}
+      <span class="tag">${w.language}</span>
+      ${w.register ? `<span class="tag">${esc(w.register)}</span>` : ''}
+      ${w.gem !== 'General Gemini' ? `<span class="tag">via ${esc(w.gem)}</span>` : ''}
+    </div>
+  `;
+
+  if (w.definition) {
+    html += `<div class="detail-section"><h3>Definition</h3><div class="detail-def">${esc(w.definition)}</div></div>`;
+  }
+
+  if (w.translation_en || w.translation_ru) {
+    html += `<div class="detail-section"><h3>Translations</h3><div class="detail-translations">`;
+    if (w.translation_en) html += `<div class="trans-block"><div class="label">${w.language === 'English' ? '🇩🇪 German' : '🇬🇧 English'}</div><div class="value">${esc(w.translation_en)}</div></div>`;
+    if (w.translation_ru) html += `<div class="trans-block"><div class="label">🇷🇺 Russian</div><div class="value">${esc(w.translation_ru)}</div></div>`;
+    html += `</div></div>`;
+  }
+
+  if (w.synonyms?.length) {
+    html += `<div class="detail-section"><h3>Synonyms</h3><div class="pill-list">${w.synonyms.map(s => `<span class="pill syn">${esc(s)}</span>`).join('')}</div></div>`;
+  }
+  if (w.antonyms?.length) {
+    html += `<div class="detail-section"><h3>Antonyms</h3><div class="pill-list">${w.antonyms.map(s => `<span class="pill ant">${esc(s)}</span>`).join('')}</div></div>`;
+  }
+  if (w.collocations?.length) {
+    html += `<div class="detail-section"><h3>Collocations</h3><div class="pill-list">${w.collocations.map(s => `<span class="pill coll">${esc(s)}</span>`).join('')}</div></div>`;
+  }
+  if (w.examples?.length) {
+    html += `<div class="detail-section"><h3>Examples</h3><ul class="example-list">${w.examples.map(e => `<li style="border-color:${color}">${esc(e)}</li>`).join('')}</ul></div>`;
+  }
+  if (w.etymology) {
+    html += `<div class="detail-section"><h3>Etymology</h3><div class="etymology-text">${esc(w.etymology)}</div></div>`;
+  }
+
+  document.getElementById('detailCard').innerHTML = html;
+  document.getElementById('detailCard').style.setProperty('--accent-current', color);
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+// ===== QUIZ =====
+function startQuiz() {
+  const pool = getFiltered().filter(w => w.definition && (w.translation_en || w.translation_ru));
+  quizWords = shuffle([...pool]).slice(0, Math.min(20, pool.length));
+  quizIndex = 0;
+  quizCorrect = 0;
+  showQuestion();
+}
+
+function showQuestion() {
+  if (quizIndex >= quizWords.length) {
+    showQuizEnd();
+    return;
+  }
+  quizAnswered = false;
+  const w = quizWords[quizIndex];
+  const color = langColors[w.language] || '#888';
+  document.getElementById('quizContainer').style.setProperty('--accent-current', color);
+
+  // Progress
+  document.getElementById('quizCounter').textContent = `${quizIndex + 1} / ${quizWords.length}`;
+  document.getElementById('quizProgressFill').style.width = `${((quizIndex) / quizWords.length) * 100}%`;
+  document.getElementById('quizScore').textContent = quizIndex > 0 ? `${Math.round(quizCorrect / quizIndex * 100)}%` : '—';
+
+  // Generate question based on type
+  let prompt, label, hint, correctAnswer;
+  const otherWords = DATA.words.filter(x => x !== w && x.language === w.language);
+
+  if (quizType === 'def2word') {
+    label = `What ${w.language} word matches this definition?`;
+    prompt = `"${trunc(w.definition, 120)}"`;
+    hint = w.part_of_speech || '';
+    correctAnswer = w.word;
+    const wrongs = shuffle(otherWords.filter(x => x.definition)).slice(0, 3).map(x => x.word);
+    renderOptions(correctAnswer, wrongs);
+  } else if (quizType === 'word2trans') {
+    label = `What does this ${w.language} word mean?`;
+    prompt = w.word;
+    hint = w.part_of_speech || '';
+    correctAnswer = w.translation_en || w.translation_ru || '';
+    const wrongs = shuffle(otherWords.filter(x => x.translation_en)).slice(0, 3).map(x => x.translation_en || x.translation_ru || '');
+    renderOptions(correctAnswer, wrongs);
+  } else {
+    const trans = w.translation_ru || w.translation_en || '';
+    label = `Which ${w.language} word translates to this?`;
+    prompt = trans;
+    hint = '';
+    correctAnswer = w.word;
+    const wrongs = shuffle(otherWords.filter(x => x.word)).slice(0, 3).map(x => x.word);
+    renderOptions(correctAnswer, wrongs);
+  }
+
+  document.getElementById('quizLabel').textContent = label;
+  document.getElementById('quizPrompt').textContent = prompt;
+  document.getElementById('quizHint').textContent = hint;
+  document.getElementById('quizReveal').classList.remove('show');
+  document.getElementById('quizNext').classList.remove('show');
+}
+
+function renderOptions(correct, wrongs) {
+  const options = shuffle([correct, ...wrongs.slice(0, 3)]);
+  document.getElementById('quizOptions').innerHTML = options.map(o => {
+    return `<div class="quiz-option" data-correct="${o === correct}" onclick="answerQuiz(this, '${esc(correct)}')">${esc(trunc(o, 80))}</div>`;
+  }).join('');
+}
+
+function answerQuiz(el, correct) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const isCorrect = el.dataset.correct === 'true';
+  if (isCorrect) quizCorrect++;
+
+  el.classList.add(isCorrect ? 'correct' : 'wrong');
+  // Highlight the correct one
+  document.querySelectorAll('.quiz-option').forEach(btn => {
+    btn.classList.add('disabled');
+    if (btn.dataset.correct === 'true') btn.classList.add('correct');
+  });
+
+  // Show reveal
+  const w = quizWords[quizIndex];
+  let reveal = '';
+  if (w.definition) reveal += `<div class="label">Definition</div><div class="value">${esc(w.definition)}</div>`;
+  if (w.translation_en) reveal += `<div class="label">English</div><div class="value">${esc(w.translation_en)}</div>`;
+  if (w.translation_ru) reveal += `<div class="label">Russian</div><div class="value">${esc(w.translation_ru)}</div>`;
+  if (w.examples?.length) reveal += `<div class="label">Example</div><div class="value" style="font-style:italic">${esc(w.examples[0])}</div>`;
+  document.getElementById('quizReveal').innerHTML = reveal;
+  document.getElementById('quizReveal').classList.add('show');
+  document.getElementById('quizNext').classList.add('show');
+
+  // Update score
+  document.getElementById('quizScore').textContent = `${Math.round(quizCorrect / (quizIndex + 1) * 100)}%`;
+}
+
+function nextQuestion() {
+  quizIndex++;
+  document.getElementById('quizProgressFill').style.width = `${(quizIndex / quizWords.length) * 100}%`;
+  showQuestion();
+}
+
+function showQuizEnd() {
+  const pct = Math.round(quizCorrect / quizWords.length * 100);
+  document.querySelector('.quiz-card').innerHTML = `
+    <div class="quiz-prompt-label">Quiz Complete!</div>
+    <div class="quiz-word">${pct}%</div>
+    <div class="quiz-hint">${quizCorrect} of ${quizWords.length} correct</div>
+    <button class="quiz-next show" onclick="startQuiz()">Play Again →</button>
+  `;
+  document.getElementById('quizProgressFill').style.width = '100%';
+  document.getElementById('quizScore').textContent = `${pct}%`;
+}
+
+// ===== EVENTS =====
+function bindEvents() {
+  // Language filters
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentLang = btn.dataset.lang;
+      const color = langColors[currentLang] || langColors.German;
+      document.documentElement.style.setProperty('--accent-current', color);
+      renderGrid();
+      if (currentMode === 'quiz') startQuiz();
+    });
+  });
+
+  // Search
+  document.getElementById('searchBox').addEventListener('input', renderGrid);
+
+  // Mode toggle
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentMode = btn.dataset.mode;
+      document.getElementById('wordGrid').style.display = currentMode === 'browse' ? '' : 'none';
+      document.getElementById('quizContainer').classList.toggle('active', currentMode === 'quiz');
+      document.getElementById('searchBox').style.display = currentMode === 'browse' ? '' : 'none';
+      if (currentMode === 'quiz') startQuiz();
+    });
+  });
+
+  // Quiz type
+  document.querySelectorAll('.quiz-type-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.quiz-type-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      quizType = btn.dataset.qtype;
+      startQuiz();
+    });
+  });
+
+  // Quiz next
+  document.getElementById('quizNext').addEventListener('click', nextQuestion);
+
+  // Modal close on overlay click
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal')) closeDetail();
+  });
+
+  // Keyboard
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeDetail();
+  });
+}
+
+// ===== UTILS =====
+function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+function trunc(s, n) { return (s || '').length > n ? s.slice(0, n) + '...' : (s || ''); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+init();
+</script>
+</body>
+</html>

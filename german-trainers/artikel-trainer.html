@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Artikel-Trainer — Der/Die/Das & Fälle</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0f1117;--surface:#1a1d27;--surface2:#242836;--border:#2e3348;
+--text:#e2e4f0;--dim:#8890a8;--accent:#6c8cff;--accent2:#4a6adf;
+--green:#34d399;--red:#f87171;--orange:#fbbf24;--blue:#60a5fa;
+--radius:12px;
+}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.container{max-width:700px;margin:0 auto;padding:16px}
+
+/* Header */
+.header{text-align:center;padding:20px 0 10px}
+.header h1{font-size:1.5rem;margin-bottom:4px;background:linear-gradient(135deg,var(--accent),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .sub{color:var(--dim);font-size:.85rem}
+
+/* Stats bar */
+.stats{display:flex;justify-content:center;gap:20px;padding:12px 0;font-size:.82rem;color:var(--dim);flex-wrap:wrap}
+.stats span{white-space:nowrap}
+.stats b{color:var(--text)}
+
+/* Mode toggle */
+.mode-toggle{display:flex;justify-content:center;gap:0;margin:12px auto;width:fit-content;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border)}
+.mode-btn{padding:10px 28px;font-size:.9rem;font-weight:600;cursor:pointer;background:var(--surface);color:var(--dim);border:none;transition:.2s}
+.mode-btn.active{background:var(--accent);color:#fff}
+
+/* Category filter */
+.filter-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0}
+.filter-chip{padding:5px 12px;border-radius:20px;font-size:.75rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--dim);transition:.2s;user-select:none;white-space:nowrap}
+.filter-chip:hover{border-color:var(--accent);color:var(--accent)}
+.filter-chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filter-chip .chip-count{opacity:.6;font-weight:400;margin-left:3px}
+
+/* Phrase area */
+.phrase-area{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px 20px;margin:16px 0;min-height:100px;position:relative}
+.phrase-hint{font-size:.75rem;color:var(--dim);margin-bottom:12px;font-style:italic}
+.phrase-tokens{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:1.15rem;line-height:2.2}
+.token-word{padding:2px 3px}
+.diamond{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px;transition:.15s;flex-shrink:0;font-size:.7rem;color:var(--dim);user-select:none;-webkit-tap-highlight-color:transparent}
+.diamond:hover{background:var(--surface2);color:var(--accent);transform:scale(1.3)}
+.diamond.selected{color:var(--accent);transform:scale(1.2)}
+.diamond.selected::after{content:'◆'}
+.diamond:not(.selected)::after{content:'◇'}
+.diamond.has-article{background:var(--accent2);color:#fff;border-radius:6px;width:auto;padding:2px 8px;font-size:1rem;font-weight:600;transform:none}
+.diamond.has-article::after{content:attr(data-chosen)!important}
+.diamond.has-article:hover{opacity:.85}
+
+/* Feedback states */
+.diamond.correct{background:var(--green)!important;color:#fff!important}
+.diamond.wrong-pos{background:var(--orange)!important;color:#000!important}
+.diamond.missed{background:var(--red)!important;color:#fff!important;width:auto!important;padding:2px 8px!important;font-size:1rem!important;border-radius:6px!important}
+.diamond.missed::after{content:attr(data-correct)!important}
+.diamond.wrong-article{background:var(--orange)!important;color:#000!important}
+
+/* Explanation box */
+.explanation{margin:10px 0;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:.82rem;color:var(--dim);line-height:1.5;display:none}
+.explanation b{color:var(--text)}
+
+/* Buttons */
+.btn-row{display:flex;justify-content:center;gap:12px;margin:16px 0}
+.btn{padding:12px 32px;border-radius:var(--radius);font-size:1rem;font-weight:600;cursor:pointer;border:none;transition:.2s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn:disabled{opacity:.4;cursor:default}
+
+/* Feedback message */
+.feedback{text-align:center;padding:10px;font-size:.95rem;border-radius:8px;margin:10px 0}
+.feedback.good{background:#34d39922;color:var(--green)}
+.feedback.bad{background:#f8717122;color:var(--red)}
+.feedback.partial{background:#fbbf2422;color:var(--orange)}
+
+/* Article picker overlay */
+.picker-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#0008;animation:fadeIn .15s}
+.picker{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;max-width:320px;width:90%;animation:popIn .15s}
+.picker h3{text-align:center;font-size:.85rem;color:var(--dim);margin-bottom:10px}
+.picker-section{margin-bottom:10px}
+.picker-section-title{font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.picker-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.picker-btn{padding:10px 6px;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);transition:.15s;text-align:center}
+.picker-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.picker-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.picker-cancel{display:block;width:100%;padding:10px;margin-top:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--dim);cursor:pointer;font-size:.85rem;text-align:center}
+.picker-cancel:hover{color:var(--red);border-color:var(--red)}
+
+/* Progress bar */
+.progress-bar{height:3px;background:var(--surface2);border-radius:2px;margin:8px 0;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .3s}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* Keyboard hint */
+.kbd-hint{text-align:center;font-size:.7rem;color:var(--dim);margin-top:8px}
+.kbd-hint kbd{background:var(--surface2);padding:2px 6px;border-radius:4px;border:1px solid var(--border);font-family:inherit}
+
+/* ─── INDEX PANEL ─── */
+.index-toggle{text-align:center;margin:12px 0 4px}
+.index-toggle button{background:none;border:1px solid var(--border);color:var(--dim);padding:6px 16px;border-radius:var(--radius);font-size:.8rem;cursor:pointer;transition:.2s}
+.index-toggle button:hover{border-color:var(--accent);color:var(--accent)}
+.index-toggle button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.index-panel{display:none;margin:12px 0;max-height:60vh;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.index-panel.visible{display:block}
+.index-search{width:100%;padding:10px 14px;background:var(--surface2);border:none;border-bottom:1px solid var(--border);color:var(--text);font-size:.9rem;outline:none}
+.index-search::placeholder{color:var(--dim)}
+.index-group{padding:6px 14px 2px;font-size:.7rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;font-weight:700;position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);z-index:1}
+.index-item{padding:8px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:.15s;font-size:.85rem;display:flex;align-items:baseline;gap:8px}
+.index-item:hover{background:var(--surface2)}
+.index-item .idx-sentence{flex:1;color:var(--text)}
+.index-item .idx-hint{font-size:.7rem;color:var(--dim);white-space:nowrap}
+.index-item .idx-bucket{font-size:.65rem;padding:1px 5px;border-radius:8px;white-space:nowrap}
+.idx-bucket.b0{background:#f8717133;color:var(--red)}
+.idx-bucket.b1{background:#fbbf2433;color:var(--orange)}
+.idx-bucket.b2{background:#fbbf2433;color:var(--orange)}
+.idx-bucket.b3{background:#60a5fa33;color:var(--blue)}
+.idx-bucket.b4{background:#34d39933;color:var(--green)}
+.idx-bucket.b5{background:#34d39933;color:var(--green)}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>Artikel-Trainer</h1>
+<div class="sub">Der &middot; Die &middot; Das &mdash; alle F&auml;lle &uuml;ben</div>
+</div>
+<div class="stats">
+<span>S&auml;tze: <b id="st-total">0</b></span>
+<span>Gelernt: <b id="st-learned">0</b></span>
+<span>Gemeistert: <b id="st-mastered">0</b></span>
+<span>Genauigkeit: <b id="st-acc">0%</b></span>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+<div class="mode-toggle">
+<button class="mode-btn active" id="btn-easy" onclick="setMode('easy')">LEICHT</button>
+<button class="mode-btn" id="btn-hard" onclick="setMode('hard')">SCHWER</button>
+</div>
+<div class="filter-bar" id="filter-bar"></div>
+<div class="phrase-area" id="phrase-area">
+<div class="phrase-hint" id="phrase-hint"></div>
+<div class="phrase-tokens" id="phrase-tokens"></div>
+</div>
+<div id="explanation" class="explanation"></div>
+<div id="feedback" class="feedback" style="display:none"></div>
+<div class="btn-row">
+<button class="btn btn-primary" id="btn-check" onclick="checkAnswer()">Pr&uuml;fen</button>
+<button class="btn btn-secondary" id="btn-next" onclick="nextPhrase()" style="display:none">Weiter</button>
+</div>
+<div class="kbd-hint"><kbd>Leertaste</kbd> Pr&uuml;fen &middot; <kbd>Enter</kbd> Weiter</div>
+<div class="index-toggle"><button id="btn-index" onclick="toggleIndex()">Index</button></div>
+<div class="index-panel" id="index-panel">
+<input class="index-search" id="index-search" placeholder="Suchen..." oninput="renderIndex()">
+<div id="index-list"></div>
+</div>
+</div>
+<div class="picker-overlay" id="picker-overlay" style="display:none" onclick="closePicker(event)">
+<div class="picker" onclick="event.stopPropagation()">
+<h3>Artikel w&auml;hlen</h3>
+<div class="picker-section">
+<div class="picker-section-title">Bestimmt</div>
+<div class="picker-grid" id="picker-def"></div>
+</div>
+<div class="picker-section">
+<div class="picker-section-title">Unbestimmt</div>
+<div class="picker-grid" id="picker-indef"></div>
+</div>
+<button class="picker-cancel" onclick="removePicked()">&times; Entfernen</button>
+</div>
+</div>
+
+<script>
+// ─── PHRASE DATA ───
+// P(full, tokens, hint, category, explanation)
+const P = (full, tokens, hint, cat, expl) => ({full, tokens, hint, cat, expl});
+const W = t => ({type:"word",text:t});
+const A = (form,base,gender,cas,defn) => ({type:"article",form,base,gender,case:cas,defn});
+
+// Category labels
+const CATS = {
+  nom: "Nominativ",
+  acc: "Akkusativ",
+  dat: "Dativ",
+  gen: "Genitiv",
+  mix: "Gemischt",
+  wechsel: "Wechselpräp.",
+  idiom: "Redewendungen",
+  zero: "Nullartikel",
+};
+
+const PHRASES = [
+// ═══ NOMINATIV ═══
+P("Der Hund schläft.",[A("Der","der","m","nom","def"),W("Hund"),W("schläft.")],"Nominativ","nom","Subjekt im Nominativ. Hund ist maskulin (der Hund)."),
+P("Die Katze sitzt auf dem Dach.",[A("Die","die","f","nom","def"),W("Katze"),W("sitzt"),W("auf"),A("dem","der","n","dat","def"),W("Dach.")],"Nom + Dat","nom","Katze (f) ist Subjekt → Nom. Auf dem Dach: auf + Dat (Ort, wo?). Dach ist Neutrum."),
+P("Das Kind spielt im Garten.",[A("Das","das","n","nom","def"),W("Kind"),W("spielt"),W("im"),W("Garten.")],"Nominativ","nom","Kind (n) ist Subjekt → Nom. 'im' = in + dem (verschmolzen, zählt nicht als Lücke)."),
+P("Die alte Frau liest ein Buch.",[A("Die","die","f","nom","def"),W("alte"),W("Frau"),W("liest"),A("ein","ein","n","acc","indef"),W("Buch.")],"Nom + Akk","nom","Frau (f) = Subjekt → Nom. Buch (n) = direktes Objekt von 'lesen' → Akk."),
+P("Das ist ein großes Problem.",[W("Das"),W("ist"),A("ein","ein","n","nom","indef"),W("großes"),W("Problem.")],"Nominativ","nom","Nach 'sein' steht der Nominativ (Gleichsetzungsnominativ). Problem ist Neutrum."),
+P("Der Lehrer erklärt die Aufgabe.",[A("Der","der","m","nom","def"),W("Lehrer"),W("erklärt"),A("die","die","f","acc","def"),W("Aufgabe.")],"Nom + Akk","nom","Lehrer (m) = Subjekt → Nom. Aufgabe (f) = Objekt von 'erklären' → Akk."),
+P("Eine junge Frau wartet an der Haltestelle.",[A("Eine","eine","f","nom","indef"),W("junge"),W("Frau"),W("wartet"),W("an"),A("der","die","f","dat","def"),W("Haltestelle.")],"Nom + Dat","nom","Frau (f) = Subjekt → Nom. An + Dat (Ort). Haltestelle ist feminin."),
+P("Der Zug kommt pünktlich.",[A("Der","der","m","nom","def"),W("Zug"),W("kommt"),W("pünktlich.")],"Nominativ","nom","Zug (m) = Subjekt → Nom."),
+P("Die Sonne scheint heute.",[A("Die","die","f","nom","def"),W("Sonne"),W("scheint"),W("heute.")],"Nominativ","nom","Sonne (f) = Subjekt → Nom."),
+P("Das Wetter ist schön.",[A("Das","das","n","nom","def"),W("Wetter"),W("ist"),W("schön.")],"Nominativ","nom","Wetter (n) = Subjekt → Nom. Nach 'sein' bleibt Nom."),
+P("Ein Mann steht vor der Tür.",[A("Ein","ein","m","nom","indef"),W("Mann"),W("steht"),W("vor"),A("der","die","f","dat","def"),W("Tür.")],"Nom + Dat","nom","Mann (m) = Subjekt → Nom. Vor + Dat (Ort, wo?). Tür ist feminin."),
+P("Die Kinder spielen draußen.",[A("Die","die","pl","nom","def"),W("Kinder"),W("spielen"),W("draußen.")],"Nominativ Plural","nom","Kinder (Pl) = Subjekt → Nom. Plural-Artikel ist immer 'die'."),
+P("Ein Vogel singt auf dem Baum.",[A("Ein","ein","m","nom","indef"),W("Vogel"),W("singt"),W("auf"),A("dem","der","m","dat","def"),W("Baum.")],"Nom + Dat","nom","Vogel (m) = Subjekt → Nom. Auf + Dat (Ort). Baum ist maskulin."),
+P("Die Blumen sind wunderschön.",[A("Die","die","pl","nom","def"),W("Blumen"),W("sind"),W("wunderschön.")],"Nominativ Plural","nom","Blumen (Pl) = Subjekt → Nom. Plural → 'die'."),
+P("Das Auto ist neu.",[A("Das","das","n","nom","def"),W("Auto"),W("ist"),W("neu.")],"Nominativ","nom","Auto (n) = Subjekt → Nom."),
+P("Eine Lampe steht auf dem Tisch.",[A("Eine","eine","f","nom","indef"),W("Lampe"),W("steht"),W("auf"),A("dem","der","m","dat","def"),W("Tisch.")],"Nom + Dat","nom","Lampe (f) = Subjekt → Nom. Auf + Dat (Ort). Tisch ist maskulin."),
+P("Das Bild hängt an der Wand.",[A("Das","das","n","nom","def"),W("Bild"),W("hängt"),W("an"),A("der","die","f","dat","def"),W("Wand.")],"Nom + Dat","nom","Bild (n) = Subjekt → Nom. An + Dat (Ort, wo?). Wand ist feminin."),
+P("Ein Mädchen lacht laut.",[A("Ein","ein","n","nom","indef"),W("Mädchen"),W("lacht"),W("laut.")],"Nominativ","nom","Mädchen ist Neutrum (wegen -chen). Subjekt → Nom."),
+P("Die Zeitung liegt auf dem Tisch.",[A("Die","die","f","nom","def"),W("Zeitung"),W("liegt"),W("auf"),A("dem","der","m","dat","def"),W("Tisch.")],"Nom + Dat","nom","Zeitung (f) = Subjekt → Nom. Auf + Dat (Ort). Tisch ist maskulin."),
+P("Der Fluss fließt durch die Stadt.",[A("Der","der","m","nom","def"),W("Fluss"),W("fließt"),W("durch"),A("die","die","f","acc","def"),W("Stadt.")],"Nom + Akk","nom","Fluss (m) = Subjekt → Nom. Durch + Akk (immer). Stadt ist feminin."),
+P("Ein Kind weint.",[A("Ein","ein","n","nom","indef"),W("Kind"),W("weint.")],"Nominativ","nom","Kind (n) = Subjekt → Nom."),
+P("Der Schlüssel liegt auf dem Regal.",[A("Der","der","m","nom","def"),W("Schlüssel"),W("liegt"),W("auf"),A("dem","der","n","dat","def"),W("Regal.")],"Nom + Dat","nom","Schlüssel (m) = Subjekt → Nom. Auf + Dat (Ort). Regal ist Neutrum."),
+P("Eine Katze schläft auf dem Sofa.",[A("Eine","eine","f","nom","indef"),W("Katze"),W("schläft"),W("auf"),A("dem","der","n","dat","def"),W("Sofa.")],"Nom + Dat","nom","Katze (f) = Subjekt → Nom. Auf + Dat (Ort). Sofa ist Neutrum."),
+
+// ═══ AKKUSATIV ═══
+P("Ich kaufe den Mantel.",[W("Ich"),W("kaufe"),A("den","der","m","acc","def"),W("Mantel.")],"Akkusativ","acc","Mantel (m) = direktes Objekt von 'kaufen' → Akk. Maskulin Akk: der → den."),
+P("Er trinkt einen Kaffee.",[W("Er"),W("trinkt"),A("einen","ein","m","acc","indef"),W("Kaffee.")],"Akkusativ","acc","Kaffee (m) = Objekt von 'trinken' → Akk. Maskulin Akk: ein → einen."),
+P("Sie liest das Buch.",[W("Sie"),W("liest"),A("das","das","n","acc","def"),W("Buch.")],"Akkusativ","acc","Buch (n) = Objekt von 'lesen' → Akk. Neutrum Akk = Nom (das)."),
+P("Wir besuchen die Ausstellung.",[W("Wir"),W("besuchen"),A("die","die","f","acc","def"),W("Ausstellung.")],"Akkusativ","acc","Ausstellung (f) = Objekt von 'besuchen' → Akk. Feminin Akk = Nom (die)."),
+P("Er hat einen neuen Job gefunden.",[W("Er"),W("hat"),A("einen","ein","m","acc","indef"),W("neuen"),W("Job"),W("gefunden.")],"Akkusativ","acc","Job (m) = Objekt von 'finden' → Akk. Maskulin Akk: ein → einen."),
+P("Ich sehe den Berg.",[W("Ich"),W("sehe"),A("den","der","m","acc","def"),W("Berg.")],"Akkusativ","acc","Berg (m) = Objekt von 'sehen' → Akk. Maskulin Akk: der → den."),
+P("Sie kauft eine Tasche.",[W("Sie"),W("kauft"),A("eine","eine","f","acc","indef"),W("Tasche.")],"Akkusativ","acc","Tasche (f) = Objekt von 'kaufen' → Akk. Feminin Akk = Nom (eine)."),
+P("Er sucht den Schlüssel.",[W("Er"),W("sucht"),A("den","der","m","acc","def"),W("Schlüssel.")],"Akkusativ","acc","Schlüssel (m) = Objekt von 'suchen' → Akk."),
+P("Sie hat die Prüfung bestanden.",[W("Sie"),W("hat"),A("die","die","f","acc","def"),W("Prüfung"),W("bestanden.")],"Akkusativ","acc","Prüfung (f) = Objekt von 'bestehen' → Akk."),
+P("Er öffnet das Fenster.",[W("Er"),W("öffnet"),A("das","das","n","acc","def"),W("Fenster.")],"Akkusativ","acc","Fenster (n) = Objekt von 'öffnen' → Akk. Neutrum bleibt 'das'."),
+P("Ich nehme den Bus.",[W("Ich"),W("nehme"),A("den","der","m","acc","def"),W("Bus.")],"Akkusativ","acc","Bus (m) = Objekt von 'nehmen' → Akk."),
+P("Sie schreibt einen Brief.",[W("Sie"),W("schreibt"),A("einen","ein","m","acc","indef"),W("Brief.")],"Akkusativ","acc","Brief (m) = Objekt von 'schreiben' → Akk."),
+P("Wir sehen die Berge.",[W("Wir"),W("sehen"),A("die","die","pl","acc","def"),W("Berge.")],"Akkusativ Plural","acc","Berge (Pl) = Objekt von 'sehen' → Akk. Plural Akk = 'die'."),
+P("Ich höre die Musik.",[W("Ich"),W("höre"),A("die","die","f","acc","def"),W("Musik.")],"Akkusativ","acc","Musik (f) = Objekt von 'hören' → Akk."),
+P("Er ruft einen Freund an.",[W("Er"),W("ruft"),A("einen","ein","m","acc","indef"),W("Freund"),W("an.")],"Akkusativ","acc","Freund (m) = Objekt von 'anrufen' → Akk. Trennbares Verb."),
+P("Sie kennt den Weg.",[W("Sie"),W("kennt"),A("den","der","m","acc","def"),W("Weg.")],"Akkusativ","acc","Weg (m) = Objekt von 'kennen' → Akk."),
+P("Er bestellt ein Bier.",[W("Er"),W("bestellt"),A("ein","ein","n","acc","indef"),W("Bier.")],"Akkusativ","acc","Bier (n) = Objekt von 'bestellen' → Akk. Neutrum: ein bleibt ein."),
+P("Sie trägt einen roten Mantel.",[W("Sie"),W("trägt"),A("einen","ein","m","acc","indef"),W("roten"),W("Mantel.")],"Akkusativ","acc","Mantel (m) = Objekt von 'tragen' → Akk. Adjektiv 'rot' mit Akk-Endung."),
+P("Sie liebt den Frühling.",[W("Sie"),W("liebt"),A("den","der","m","acc","def"),W("Frühling.")],"Akkusativ","acc","Frühling (m) = Objekt von 'lieben' → Akk."),
+P("Ich habe eine Idee.",[W("Ich"),W("habe"),A("eine","eine","f","acc","indef"),W("Idee.")],"Akkusativ","acc","Idee (f) = Objekt von 'haben' → Akk."),
+P("Für den Bruder kaufe ich ein Geschenk.",[W("Für"),A("den","der","m","acc","def"),W("Bruder"),W("kaufe"),W("ich"),A("ein","ein","n","acc","indef"),W("Geschenk.")],"Akk: für + Akk","acc","Für + Akk (immer). Bruder (m) → den. Geschenk (n) = Objekt → Akk."),
+P("Ich gehe durch den Park.",[W("Ich"),W("gehe"),W("durch"),A("den","der","m","acc","def"),W("Park.")],"Akk: durch + Akk","acc","Durch + Akk (immer). Park ist maskulin."),
+P("Ohne den Schlüssel komme ich nicht rein.",[W("Ohne"),A("den","der","m","acc","def"),W("Schlüssel"),W("komme"),W("ich"),W("nicht"),W("rein.")],"Akk: ohne + Akk","acc","Ohne + Akk (immer). Schlüssel ist maskulin."),
+P("Er läuft um das Haus.",[W("Er"),W("läuft"),W("um"),A("das","das","n","acc","def"),W("Haus.")],"Akk: um + Akk","acc","Um + Akk (immer). Haus ist Neutrum."),
+P("Sie fährt gegen einen Baum.",[W("Sie"),W("fährt"),W("gegen"),A("einen","ein","m","acc","indef"),W("Baum.")],"Akk: gegen + Akk","acc","Gegen + Akk (immer). Baum ist maskulin."),
+P("Ich esse einen Apfel.",[W("Ich"),W("esse"),A("einen","ein","m","acc","indef"),W("Apfel.")],"Akkusativ","acc","Apfel (m) = Objekt von 'essen' → Akk."),
+
+// ═══ DATIV ═══
+P("Ich helfe dem Mann.",[W("Ich"),W("helfe"),A("dem","der","m","dat","def"),W("Mann.")],"Dativ","dat","'helfen' verlangt Dativ. Mann (m) → dem."),
+P("Sie wohnt in einer kleinen Stadt.",[W("Sie"),W("wohnt"),W("in"),A("einer","eine","f","dat","indef"),W("kleinen"),W("Stadt.")],"Dativ: in + Dat","dat","In + Dat (Ort, wo?). Stadt (f) → einer."),
+P("Er gibt dem Kind ein Geschenk.",[W("Er"),W("gibt"),A("dem","der","n","dat","def"),W("Kind"),A("ein","ein","n","acc","indef"),W("Geschenk.")],"Dat + Akk","dat","'geben' + Dat (wem?) + Akk (was?). Kind (n) → dem. Geschenk (n) → ein."),
+P("Mit dem Bus zur Arbeit fahren.",[W("Mit"),A("dem","der","m","dat","def"),W("Bus"),W("zur"),W("Arbeit"),W("fahren.")],"Dativ: mit + Dat","dat","Mit + Dat (immer). Bus ist maskulin."),
+P("Nach der Schule gehen wir ins Kino.",[W("Nach"),A("der","die","f","dat","def"),W("Schule"),W("gehen"),W("wir"),W("ins"),W("Kino.")],"Dativ: nach + Dat","dat","Nach + Dat (immer). Schule ist feminin."),
+P("Aus einem alten Haus.",[W("Aus"),A("einem","ein","n","dat","indef"),W("alten"),W("Haus.")],"Dativ: aus + Dat","dat","Aus + Dat (immer). Haus ist Neutrum."),
+P("Sie dankt dem Lehrer.",[W("Sie"),W("dankt"),A("dem","der","m","dat","def"),W("Lehrer.")],"Dativ","dat","'danken' verlangt Dativ. Lehrer (m) → dem."),
+P("Er kommt aus der Schweiz.",[W("Er"),W("kommt"),W("aus"),A("der","die","f","dat","def"),W("Schweiz.")],"Dativ: aus + Dat","dat","Aus + Dat (immer). Schweiz ist feminin (die Schweiz)."),
+P("Ich fahre mit dem Zug.",[W("Ich"),W("fahre"),W("mit"),A("dem","der","m","dat","def"),W("Zug.")],"Dativ: mit + Dat","dat","Mit + Dat (immer). Zug ist maskulin."),
+P("Sie hilft der Nachbarin.",[W("Sie"),W("hilft"),A("der","die","f","dat","def"),W("Nachbarin.")],"Dativ","dat","'helfen' verlangt Dativ. Nachbarin (f) → der."),
+P("Er wohnt bei einem Freund.",[W("Er"),W("wohnt"),W("bei"),A("einem","ein","m","dat","indef"),W("Freund.")],"Dativ: bei + Dat","dat","Bei + Dat (immer). Freund ist maskulin."),
+P("Ich gehe zu dem Arzt.",[W("Ich"),W("gehe"),W("zu"),A("dem","der","m","dat","def"),W("Arzt.")],"Dativ: zu + Dat","dat","Zu + Dat (immer). Arzt ist maskulin."),
+P("Sie schreibt dem Bruder einen Brief.",[W("Sie"),W("schreibt"),A("dem","der","m","dat","def"),W("Bruder"),A("einen","ein","m","acc","indef"),W("Brief.")],"Dat + Akk","dat","'schreiben' + Dat (wem?) + Akk (was?). Bruder (m) → dem. Brief (m) → einen."),
+P("Von dem Bahnhof aus gehen wir.",[W("Von"),A("dem","der","m","dat","def"),W("Bahnhof"),W("aus"),W("gehen"),W("wir.")],"Dativ: von + Dat","dat","Von + Dat (immer). Bahnhof ist maskulin."),
+P("Er antwortet der Lehrerin.",[W("Er"),W("antwortet"),A("der","die","f","dat","def"),W("Lehrerin.")],"Dativ","dat","'antworten' verlangt Dativ. Lehrerin (f) → der."),
+P("Sie kommt aus dem Büro.",[W("Sie"),W("kommt"),W("aus"),A("dem","der","n","dat","def"),W("Büro.")],"Dativ: aus + Dat","dat","Aus + Dat. Büro ist Neutrum."),
+P("Ich bringe dem Nachbarn die Post.",[W("Ich"),W("bringe"),A("dem","der","m","dat","def"),W("Nachbarn"),A("die","die","f","acc","def"),W("Post.")],"Dat + Akk","dat","'bringen' + Dat (wem?) + Akk (was?). Nachbar (m, n-Dekl.) → dem Nachbarn. Post (f) → die. Achtung: 'den Nachbarn' (Akk) wäre auch grammatisch möglich (ich bringe den Nachbarn = den Mann selbst), aber die Bedeutung ändert sich!"),
+P("Er erzählt den Kindern eine Geschichte.",[W("Er"),W("erzählt"),A("den","die","pl","dat","def"),W("Kindern"),A("eine","eine","f","acc","indef"),W("Geschichte.")],"Dat Plural + Akk","dat","'erzählen' + Dat (wem?) + Akk (was?). Kinder (Pl) → den Kindern. Geschichte (f) → eine."),
+P("Sie fährt mit der Straßenbahn.",[W("Sie"),W("fährt"),W("mit"),A("der","die","f","dat","def"),W("Straßenbahn.")],"Dativ: mit + Dat","dat","Mit + Dat. Straßenbahn ist feminin."),
+P("Ich spreche mit einem Kollegen.",[W("Ich"),W("spreche"),W("mit"),A("einem","ein","m","dat","indef"),W("Kollegen.")],"Dativ: mit + Dat","dat","Mit + Dat. Kollege (m, n-Deklination) → einem Kollegen."),
+P("Er wohnt seit einem Jahr hier.",[W("Er"),W("wohnt"),W("seit"),A("einem","ein","n","dat","indef"),W("Jahr"),W("hier.")],"Dativ: seit + Dat","dat","Seit + Dat (immer). Jahr ist Neutrum."),
+P("Sie gibt der Frau den Schlüssel.",[W("Sie"),W("gibt"),A("der","die","f","dat","def"),W("Frau"),A("den","der","m","acc","def"),W("Schlüssel.")],"Dat + Akk","dat","'geben' + Dat (wem?) + Akk (was?). Frau (f) → der. Schlüssel (m) → den."),
+P("Er folgt dem Hund.",[W("Er"),W("folgt"),A("dem","der","m","dat","def"),W("Hund.")],"Dativ","dat","'folgen' verlangt Dativ. Hund (m) → dem."),
+P("Sie zeigt dem Touristen den Weg.",[W("Sie"),W("zeigt"),A("dem","der","m","dat","def"),W("Touristen"),A("den","der","m","acc","def"),W("Weg.")],"Dat + Akk","dat","'zeigen' + Dat (wem?) + Akk (was?). Tourist (m, n-Dekl.) → dem. Weg (m) → den."),
+P("Ich begegne einem alten Freund.",[W("Ich"),W("begegne"),A("einem","ein","m","dat","indef"),W("alten"),W("Freund.")],"Dativ","dat","'begegnen' verlangt Dativ. Freund (m) → einem."),
+P("Er gratuliert der Kollegin.",[W("Er"),W("gratuliert"),A("der","die","f","dat","def"),W("Kollegin.")],"Dativ","dat","'gratulieren' verlangt Dativ. Kollegin (f) → der."),
+P("Sie schenkt dem Vater eine Krawatte.",[W("Sie"),W("schenkt"),A("dem","der","m","dat","def"),W("Vater"),A("eine","eine","f","acc","indef"),W("Krawatte.")],"Dat + Akk","dat","'schenken' + Dat + Akk. Vater (m) → dem. Krawatte (f) → eine."),
+P("Ich fahre mit einem Taxi.",[W("Ich"),W("fahre"),W("mit"),A("einem","ein","n","dat","indef"),W("Taxi.")],"Dativ: mit + Dat","dat","Mit + Dat. Taxi ist Neutrum."),
+P("Außer dem Chef weiß es niemand.",[W("Außer"),A("dem","der","m","dat","def"),W("Chef"),W("weiß"),W("es"),W("niemand.")],"Dativ: außer + Dat","dat","Außer + Dat (immer). Chef ist maskulin."),
+P("Er geht zu einer Feier.",[W("Er"),W("geht"),W("zu"),A("einer","eine","f","dat","indef"),W("Feier.")],"Dativ: zu + Dat","dat","Zu + Dat. Feier ist feminin."),
+P("Gegenüber dem Rathaus ist ein Park.",[W("Gegenüber"),A("dem","der","n","dat","def"),W("Rathaus"),W("ist"),A("ein","ein","m","nom","indef"),W("Park.")],"Dat + Nom","dat","Gegenüber + Dat. Rathaus (n) → dem. Park (m) = Subjekt → Nom."),
+P("Ich vertraue dem Arzt.",[W("Ich"),W("vertraue"),A("dem","der","m","dat","def"),W("Arzt.")],"Dativ","dat","'vertrauen' verlangt Dativ. Arzt (m) → dem."),
+P("Er nähert sich der Stadt.",[W("Er"),W("nähert"),W("sich"),A("der","die","f","dat","def"),W("Stadt.")],"Dativ","dat","'sich nähern' verlangt Dativ. Stadt (f) → der."),
+P("Ich leihe dem Freund das Auto.",[W("Ich"),W("leihe"),A("dem","der","m","dat","def"),W("Freund"),A("das","das","n","acc","def"),W("Auto.")],"Dat + Akk","dat","'leihen' + Dat (wem?) + Akk (was?). Freund (m) → dem. Auto (n) → das."),
+
+// ═══ GENITIV ═══
+P("Das Dach des Hauses ist rot.",[A("Das","das","n","nom","def"),W("Dach"),A("des","der","n","gen","def"),W("Hauses"),W("ist"),W("rot.")],"Nom + Gen","gen","Dach (n) = Subjekt → Nom. 'des Hauses' = Genitiv-Attribut (wessen?). Haus (n) → des."),
+P("Während des Sommers reisen wir.",[W("Während"),A("des","der","m","gen","def"),W("Sommers"),W("reisen"),W("wir.")],"Genitiv: während + Gen","gen","Während + Gen. Sommer (m) → des."),
+P("Die Farbe der Blumen.",[A("Die","die","f","nom","def"),W("Farbe"),A("der","die","pl","gen","def"),W("Blumen.")],"Nom + Gen","gen","Farbe (f) → Nom. 'der Blumen' = Gen Pl. Plural Genitiv = 'der'."),
+P("Trotz des Regens gehen wir spazieren.",[W("Trotz"),A("des","der","m","gen","def"),W("Regens"),W("gehen"),W("wir"),W("spazieren.")],"Genitiv: trotz + Gen","gen","Trotz + Gen. Regen (m) → des."),
+P("Wegen eines Problems.",[W("Wegen"),A("eines","ein","n","gen","indef"),W("Problems.")],"Genitiv: wegen + Gen","gen","Wegen + Gen. Problem (n) → eines."),
+P("Die Meinung der Experten.",[A("Die","die","f","nom","def"),W("Meinung"),A("der","die","pl","gen","def"),W("Experten.")],"Nom + Gen","gen","Meinung (f) → Nom. 'der Experten' = Gen Pl."),
+P("Der Anfang des Jahres.",[A("Der","der","m","nom","def"),W("Anfang"),A("des","der","n","gen","def"),W("Jahres.")],"Nom + Gen","gen","Anfang (m) → Nom. Jahr (n) → des Jahres (Gen)."),
+P("Statt eines Kaffees trinkt er Tee.",[W("Statt"),A("eines","ein","m","gen","indef"),W("Kaffees"),W("trinkt"),W("er"),W("Tee.")],"Genitiv: statt + Gen","gen","Statt + Gen. Kaffee (m) → eines."),
+P("Das Ende des Films.",[A("Das","das","n","nom","def"),W("Ende"),A("des","der","m","gen","def"),W("Films.")],"Nom + Gen","gen","Ende (n) → Nom. Film (m) → des Films (Gen)."),
+P("Innerhalb einer Woche.",[W("Innerhalb"),A("einer","eine","f","gen","indef"),W("Woche.")],"Genitiv: innerhalb + Gen","gen","Innerhalb + Gen. Woche (f) → einer."),
+P("Außerhalb der Stadt.",[W("Außerhalb"),A("der","die","f","gen","def"),W("Stadt.")],"Genitiv: außerhalb + Gen","gen","Außerhalb + Gen. Stadt (f) → der."),
+P("Aufgrund des Wetters bleiben wir.",[W("Aufgrund"),A("des","der","n","gen","def"),W("Wetters"),W("bleiben"),W("wir.")],"Genitiv: aufgrund + Gen","gen","Aufgrund + Gen. Wetter (n) → des."),
+P("Die Stimme der Sängerin.",[A("Die","die","f","nom","def"),W("Stimme"),A("der","die","f","gen","def"),W("Sängerin.")],"Nom + Gen","gen","Stimme (f) → Nom. Sängerin (f) → der (Gen f = der)."),
+P("Das Ergebnis der Prüfung.",[A("Das","das","n","nom","def"),W("Ergebnis"),A("der","die","f","gen","def"),W("Prüfung.")],"Nom + Gen","gen","Ergebnis (n) → Nom. Prüfung (f) → der (Gen f)."),
+P("Die Schönheit der Natur.",[A("Die","die","f","nom","def"),W("Schönheit"),A("der","die","f","gen","def"),W("Natur.")],"Nom + Gen","gen","Schönheit (f) → Nom. Natur (f) → der (Gen f)."),
+P("Der Inhalt des Buches.",[A("Der","der","m","nom","def"),W("Inhalt"),A("des","der","n","gen","def"),W("Buches.")],"Nom + Gen","gen","Inhalt (m) → Nom. Buch (n) → des Buches (Gen)."),
+
+// ═══ MIXED CASES ═══
+P("Der Mann gibt dem Kind das Buch.",[A("Der","der","m","nom","def"),W("Mann"),W("gibt"),A("dem","der","n","dat","def"),W("Kind"),A("das","das","n","acc","def"),W("Buch.")],"Nom + Dat + Akk","mix","Drei Kasus: Mann (m) = Subj → Nom. Kind (n) = indir. Obj → Dat. Buch (n) = dir. Obj → Akk."),
+P("Die Frau kauft in dem Laden einen Mantel.",[A("Die","die","f","nom","def"),W("Frau"),W("kauft"),W("in"),A("dem","der","m","dat","def"),W("Laden"),A("einen","ein","m","acc","indef"),W("Mantel.")],"Nom + Dat + Akk","mix","Frau (f) = Subj → Nom. In + Dat (Ort). Mantel (m) = Obj → Akk."),
+P("Ein Student aus der Türkei studiert an einer deutschen Universität.",[A("Ein","ein","m","nom","indef"),W("Student"),W("aus"),A("der","die","f","dat","def"),W("Türkei"),W("studiert"),W("an"),A("einer","eine","f","dat","indef"),W("deutschen"),W("Universität.")],"Nom + Dat + Dat","mix","Student (m) = Subj → Nom. Aus + Dat. An + Dat (Ort). Beide feminin."),
+P("Der Vater zeigt dem Sohn den Weg.",[A("Der","der","m","nom","def"),W("Vater"),W("zeigt"),A("dem","der","m","dat","def"),W("Sohn"),A("den","der","m","acc","def"),W("Weg.")],"Nom + Dat + Akk","mix","Drei Kasus: Vater = Subj → Nom. Sohn = indir. Obj → Dat. Weg = dir. Obj → Akk. Alle maskulin!"),
+P("Die Mutter liest dem Kind eine Geschichte vor.",[A("Die","die","f","nom","def"),W("Mutter"),W("liest"),A("dem","der","n","dat","def"),W("Kind"),A("eine","eine","f","acc","indef"),W("Geschichte"),W("vor.")],"Nom + Dat + Akk","mix","Mutter (f) = Subj → Nom. Kind (n) = Dat. Geschichte (f) = Akk. Trennbar: vorlesen."),
+P("Ein Kellner bringt dem Gast das Essen.",[A("Ein","ein","m","nom","indef"),W("Kellner"),W("bringt"),A("dem","der","m","dat","def"),W("Gast"),A("das","das","n","acc","def"),W("Essen.")],"Nom + Dat + Akk","mix","Kellner (m) = Subj → Nom. Gast (m) = Dat. Essen (n) = Akk."),
+P("Der Lehrer gibt den Schülern die Bücher.",[A("Der","der","m","nom","def"),W("Lehrer"),W("gibt"),A("den","die","pl","dat","def"),W("Schülern"),A("die","die","pl","acc","def"),W("Bücher.")],"Nom + Dat Pl + Akk Pl","mix","Lehrer (m) = Nom. Schülern (Pl) = Dat Pl → den. Bücher (Pl) = Akk Pl → die."),
+P("Der Chef gibt der Sekretärin die Akten.",[A("Der","der","m","nom","def"),W("Chef"),W("gibt"),A("der","die","f","dat","def"),W("Sekretärin"),A("die","die","pl","acc","def"),W("Akten.")],"Nom + Dat + Akk","mix","Chef (m) = Nom. Sekretärin (f) = Dat → der. Akten (Pl) = Akk → die."),
+P("Ein Freund leiht dem Nachbarn das Werkzeug.",[A("Ein","ein","m","nom","indef"),W("Freund"),W("leiht"),A("dem","der","m","dat","def"),W("Nachbarn"),A("das","das","n","acc","def"),W("Werkzeug.")],"Nom + Dat + Akk","mix","Freund (m) = Nom. Nachbar (m, n-Dekl.) = Dat → dem Nachbarn. Werkzeug (n) = Akk."),
+P("Die Verkäuferin zeigt der Kundin einen Ring.",[A("Die","die","f","nom","def"),W("Verkäuferin"),W("zeigt"),A("der","die","f","dat","def"),W("Kundin"),A("einen","ein","m","acc","indef"),W("Ring.")],"Nom + Dat + Akk","mix","Verkäuferin (f) = Nom. Kundin (f) = Dat → der. Ring (m) = Akk → einen."),
+P("Ein Junge wirft den Ball über den Zaun.",[A("Ein","ein","m","nom","indef"),W("Junge"),W("wirft"),A("den","der","m","acc","def"),W("Ball"),W("über"),A("den","der","m","acc","def"),W("Zaun.")],"Nom + Akk + Akk","mix","Junge (m) = Nom. Ball (m) = Akk. Über + Akk (Richtung, wohin?). Zaun (m) → Akk."),
+P("Die Mutter holt das Kind von der Schule.",[A("Die","die","f","nom","def"),W("Mutter"),W("holt"),A("das","das","n","acc","def"),W("Kind"),W("von"),A("der","die","f","dat","def"),W("Schule.")],"Nom + Akk + Dat","mix","Mutter (f) = Nom. Kind (n) = Akk. Von + Dat. Schule (f) → der."),
+P("Der Großvater erzählt den Enkeln eine Geschichte.",[A("Der","der","m","nom","def"),W("Großvater"),W("erzählt"),A("den","die","pl","dat","def"),W("Enkeln"),A("eine","eine","f","acc","indef"),W("Geschichte.")],"Nom + Dat Pl + Akk","mix","Großvater (m) = Nom. Enkeln (Pl) = Dat → den. Geschichte (f) = Akk."),
+P("Ein Tourist fragt den Polizisten nach dem Weg.",[A("Ein","ein","m","nom","indef"),W("Tourist"),W("fragt"),A("den","der","m","acc","def"),W("Polizisten"),W("nach"),A("dem","der","m","dat","def"),W("Weg.")],"Nom + Akk + Dat","mix","Tourist (m) = Nom. Polizist (m, n-Dekl.) = Akk → den. Nach + Dat. Weg (m) → dem."),
+
+// ═══ WECHSELPRÄPOSITIONEN ═══
+P("Er stellt das Glas auf den Tisch.",[W("Er"),W("stellt"),A("das","das","n","acc","def"),W("Glas"),W("auf"),A("den","der","m","acc","def"),W("Tisch.")],"Akk (Wechselpräp., wohin?)","wechsel","'stellen' = Bewegung → wohin? → Akk. Tisch (m) → den."),
+P("Das Glas steht auf dem Tisch.",[A("Das","das","n","nom","def"),W("Glas"),W("steht"),W("auf"),A("dem","der","m","dat","def"),W("Tisch.")],"Dat (Wechselpräp., wo?)","wechsel","'stehen' = Position → wo? → Dat. Tisch (m) → dem."),
+P("Sie hängt das Bild an die Wand.",[W("Sie"),W("hängt"),A("das","das","n","acc","def"),W("Bild"),W("an"),A("die","die","f","acc","def"),W("Wand.")],"Akk (Wechselpräp., wohin?)","wechsel","'hängen' (transitiv) = Bewegung → Akk. Wand (f) → die."),
+P("Das Bild hängt an der Wand.",[A("Das","das","n","nom","def"),W("Bild"),W("hängt"),W("an"),A("der","die","f","dat","def"),W("Wand.")],"Dat (Wechselpräp., wo?)","wechsel","'hängen' (intransitiv) = Position → Dat. Wand (f) → der."),
+P("Er legt das Buch auf den Tisch.",[W("Er"),W("legt"),A("das","das","n","acc","def"),W("Buch"),W("auf"),A("den","der","m","acc","def"),W("Tisch.")],"Akk (wohin?)","wechsel","'legen' = Bewegung → Akk. Tisch (m) → den."),
+P("Das Buch liegt auf dem Tisch.",[A("Das","das","n","nom","def"),W("Buch"),W("liegt"),W("auf"),A("dem","der","m","dat","def"),W("Tisch.")],"Dat (wo?)","wechsel","'liegen' = Position → Dat. Tisch (m) → dem."),
+P("Sie setzt das Kind auf den Stuhl.",[W("Sie"),W("setzt"),A("das","das","n","acc","def"),W("Kind"),W("auf"),A("den","der","m","acc","def"),W("Stuhl.")],"Akk (wohin?)","wechsel","'setzen' = Bewegung → Akk. Stuhl (m) → den."),
+P("Das Kind sitzt auf dem Stuhl.",[A("Das","das","n","nom","def"),W("Kind"),W("sitzt"),W("auf"),A("dem","der","m","dat","def"),W("Stuhl.")],"Dat (wo?)","wechsel","'sitzen' = Position → Dat. Stuhl (m) → dem."),
+P("Die Katze springt auf den Schrank.",[A("Die","die","f","nom","def"),W("Katze"),W("springt"),W("auf"),A("den","der","m","acc","def"),W("Schrank.")],"Akk (wohin?)","wechsel","'springen' + auf = Richtung → Akk. Schrank (m) → den."),
+P("Die Katze sitzt auf dem Schrank.",[A("Die","die","f","nom","def"),W("Katze"),W("sitzt"),W("auf"),A("dem","der","m","dat","def"),W("Schrank.")],"Dat (wo?)","wechsel","'sitzen' = Position → Dat. Schrank (m) → dem."),
+P("Er hängt den Mantel an den Haken.",[W("Er"),W("hängt"),A("den","der","m","acc","def"),W("Mantel"),W("an"),A("den","der","m","acc","def"),W("Haken.")],"Akk (wohin?)","wechsel","'hängen' (transitiv) → Akk. Haken (m) → den."),
+P("Der Mantel hängt an dem Haken.",[A("Der","der","m","nom","def"),W("Mantel"),W("hängt"),W("an"),A("dem","der","m","dat","def"),W("Haken.")],"Dat (wo?)","wechsel","'hängen' (intransitiv) = Position → Dat. Haken (m) → dem."),
+P("Er steckt den Brief in den Briefkasten.",[W("Er"),W("steckt"),A("den","der","m","acc","def"),W("Brief"),W("in"),A("den","der","m","acc","def"),W("Briefkasten.")],"Akk (wohin?)","wechsel","'stecken' = Bewegung → Akk. Briefkasten (m) → den."),
+P("Der Brief liegt in dem Briefkasten.",[A("Der","der","m","nom","def"),W("Brief"),W("liegt"),W("in"),A("dem","der","m","dat","def"),W("Briefkasten.")],"Dat (wo?)","wechsel","'liegen' = Position → Dat. Briefkasten (m) → dem."),
+P("Sie legt die Schlüssel neben das Telefon.",[W("Sie"),W("legt"),A("die","die","pl","acc","def"),W("Schlüssel"),W("neben"),A("das","das","n","acc","def"),W("Telefon.")],"Akk (wohin?)","wechsel","'legen' = Bewegung → Akk. Telefon (n) → das."),
+P("Die Schlüssel liegen neben dem Telefon.",[A("Die","die","pl","nom","def"),W("Schlüssel"),W("liegen"),W("neben"),A("dem","der","n","dat","def"),W("Telefon.")],"Dat (wo?)","wechsel","'liegen' = Position → Dat. Telefon (n) → dem."),
+P("Er schiebt den Stuhl unter den Tisch.",[W("Er"),W("schiebt"),A("den","der","m","acc","def"),W("Stuhl"),W("unter"),A("den","der","m","acc","def"),W("Tisch.")],"Akk (wohin?)","wechsel","'schieben' = Bewegung → Akk. Tisch (m) → den."),
+P("Der Stuhl steht unter dem Tisch.",[A("Der","der","m","nom","def"),W("Stuhl"),W("steht"),W("unter"),A("dem","der","m","dat","def"),W("Tisch.")],"Dat (wo?)","wechsel","'stehen' = Position → Dat. Tisch (m) → dem."),
+P("Sie stellt die Tasche zwischen die Stühle.",[W("Sie"),W("stellt"),A("die","die","f","acc","def"),W("Tasche"),W("zwischen"),A("die","die","pl","acc","def"),W("Stühle.")],"Akk (wohin?)","wechsel","'stellen' = Bewegung → Akk. Stühle (Pl) → die."),
+P("Die Tasche steht zwischen den Stühlen.",[A("Die","die","f","nom","def"),W("Tasche"),W("steht"),W("zwischen"),A("den","die","pl","dat","def"),W("Stühlen.")],"Dat (wo?)","wechsel","'stehen' = Position → Dat. Stühlen (Pl Dat) → den."),
+
+// ═══ FIXED EXPRESSIONS & IDIOMS ═══
+P("Er spielt die erste Geige.",[W("Er"),W("spielt"),A("die","die","f","acc","def"),W("erste"),W("Geige.")],"Idiom","idiom","Feste Wendung: 'die erste Geige spielen' = die Hauptrolle spielen. Immer bestimmter Artikel."),
+P("Sie hat das Sagen.",[W("Sie"),W("hat"),A("das","das","n","acc","def"),W("Sagen.")],"Idiom","idiom","Feste Wendung: 'das Sagen haben' = das letzte Wort haben. Substantivierter Infinitiv (n)."),
+P("Er macht den Anfang.",[W("Er"),W("macht"),A("den","der","m","acc","def"),W("Anfang.")],"Idiom","idiom","Feste Wendung: 'den Anfang machen' = als Erster beginnen."),
+P("Er hält die Stellung.",[W("Er"),W("hält"),A("die","die","f","acc","def"),W("Stellung.")],"Idiom","idiom","Feste Wendung: 'die Stellung halten' = standhalten, alles unter Kontrolle halten."),
+P("Sie zieht die Fäden.",[W("Sie"),W("zieht"),A("die","die","pl","acc","def"),W("Fäden.")],"Idiom","idiom","Feste Wendung: 'die Fäden ziehen' = im Hintergrund die Kontrolle haben."),
+P("Er greift nach den Sternen.",[W("Er"),W("greift"),W("nach"),A("den","die","pl","dat","def"),W("Sternen.")],"Idiom","idiom","Feste Wendung: 'nach den Sternen greifen' = Großes anstreben. Nach + Dat."),
+P("Das Kind fällt aus der Rolle.",[A("Das","das","n","nom","def"),W("Kind"),W("fällt"),W("aus"),A("der","die","f","dat","def"),W("Rolle.")],"Idiom","idiom","Feste Wendung: 'aus der Rolle fallen' = sich unangemessen benehmen. Aus + Dat."),
+P("Sie geht mit der Mode.",[W("Sie"),W("geht"),W("mit"),A("der","die","f","dat","def"),W("Mode.")],"Idiom","idiom","Feste Wendung: 'mit der Mode gehen' = aktuellen Trends folgen. Mit + Dat."),
+P("Er bringt die Sache auf den Punkt.",[W("Er"),W("bringt"),A("die","die","f","acc","def"),W("Sache"),W("auf"),A("den","der","m","acc","def"),W("Punkt.")],"Idiom","idiom","Feste Wendung: 'auf den Punkt bringen' = präzise formulieren. Auf + Akk (Richtung)."),
+P("Sie hat das Herz auf dem rechten Fleck.",[W("Sie"),W("hat"),A("das","das","n","acc","def"),W("Herz"),W("auf"),A("dem","der","m","dat","def"),W("rechten"),W("Fleck.")],"Idiom","idiom","Feste Wendung: guter Charakter. Herz (n) → Akk. Auf + Dat (Ort)."),
+P("Er dreht den Spieß um.",[W("Er"),W("dreht"),A("den","der","m","acc","def"),W("Spieß"),W("um.")],"Idiom","idiom","Feste Wendung: 'den Spieß umdrehen' = die Situation umkehren."),
+P("Sie wirft das Handtuch.",[W("Sie"),W("wirft"),A("das","das","n","acc","def"),W("Handtuch.")],"Idiom","idiom","Feste Wendung: 'das Handtuch werfen' = aufgeben. Aus dem Boxen."),
+P("Er legt den Finger in die Wunde.",[W("Er"),W("legt"),A("den","der","m","acc","def"),W("Finger"),W("in"),A("die","die","f","acc","def"),W("Wunde.")],"Idiom","idiom","Feste Wendung: ein Problem ansprechen. Finger (m) → Akk. In + Akk (Richtung)."),
+P("Sie beißt in den sauren Apfel.",[W("Sie"),W("beißt"),W("in"),A("den","der","m","acc","def"),W("sauren"),W("Apfel.")],"Idiom","idiom","Feste Wendung: 'in den sauren Apfel beißen' = etwas Unangenehmes akzeptieren."),
+P("Er tanzt aus der Reihe.",[W("Er"),W("tanzt"),W("aus"),A("der","die","f","dat","def"),W("Reihe.")],"Idiom","idiom","Feste Wendung: 'aus der Reihe tanzen' = sich anders verhalten. Aus + Dat."),
+P("Er liest zwischen den Zeilen.",[W("Er"),W("liest"),W("zwischen"),A("den","die","pl","dat","def"),W("Zeilen.")],"Idiom","idiom","Feste Wendung: 'zwischen den Zeilen lesen' = verborgene Bedeutung erkennen. Zwischen + Dat (Ort)."),
+P("Sie nimmt das Ruder in die Hand.",[W("Sie"),W("nimmt"),A("das","das","n","acc","def"),W("Ruder"),W("in"),A("die","die","f","acc","def"),W("Hand.")],"Idiom","idiom","Feste Wendung: die Führung übernehmen. Ruder (n) → Akk. In + Akk."),
+P("Er schlägt dem Fass den Boden aus.",[W("Er"),W("schlägt"),A("dem","der","n","dat","def"),W("Fass"),A("den","der","m","acc","def"),W("Boden"),W("aus.")],"Idiom","idiom","Feste Wendung: 'dem Fass den Boden ausschlagen' = das Schlimmste übertreffen. Fass (n) → Dat. Boden (m) → Akk."),
+P("Er macht einen guten Eindruck.",[W("Er"),W("macht"),A("einen","ein","m","acc","indef"),W("guten"),W("Eindruck.")],"Idiom","idiom","Feste Wendung: 'einen Eindruck machen'. Immer unbestimmt (einen). Eindruck (m) → Akk."),
+P("Sie wirft einen Blick auf das Foto.",[W("Sie"),W("wirft"),A("einen","ein","m","acc","indef"),W("Blick"),W("auf"),A("das","das","n","acc","def"),W("Foto.")],"Idiom","idiom","Feste Wendung: 'einen Blick werfen' = kurz schauen. Immer unbestimmt. Auf + Akk (Richtung)."),
+P("Er hat einen Kloß im Hals.",[W("Er"),W("hat"),A("einen","ein","m","acc","indef"),W("Kloß"),W("im"),W("Hals.")],"Idiom","idiom","Feste Wendung: 'einen Kloß im Hals haben' = emotional berührt sein. Kloß (m) → Akk."),
+P("Er zieht einen Schlussstrich.",[W("Er"),W("zieht"),A("einen","ein","m","acc","indef"),W("Schlussstrich.")],"Idiom","idiom","Feste Wendung: 'einen Schlussstrich ziehen' = etwas beenden. Schlussstrich (m) → Akk."),
+P("Das ist ein Tropfen auf den heißen Stein.",[W("Das"),W("ist"),A("ein","ein","m","nom","indef"),W("Tropfen"),W("auf"),A("den","der","m","acc","def"),W("heißen"),W("Stein.")],"Idiom","idiom","Feste Wendung: viel zu wenig. Tropfen (m) = Nom (nach 'sein'). Auf + Akk."),
+P("Er hat ein Brett vor dem Kopf.",[W("Er"),W("hat"),A("ein","ein","n","acc","indef"),W("Brett"),W("vor"),A("dem","der","m","dat","def"),W("Kopf.")],"Idiom","idiom","Feste Wendung: 'ein Brett vor dem Kopf haben' = begriffsstutzig sein. Brett (n) → Akk. Vor + Dat (Ort)."),
+P("Er macht aus einer Mücke einen Elefanten.",[W("Er"),W("macht"),W("aus"),A("einer","eine","f","dat","indef"),W("Mücke"),A("einen","ein","m","acc","indef"),W("Elefanten.")],"Idiom","idiom","Feste Wendung: übertreiben. Aus + Dat. Mücke (f) → einer. Elefant (m, n-Dekl.) → einen."),
+P("Er nimmt es auf die leichte Schulter.",[W("Er"),W("nimmt"),W("es"),W("auf"),A("die","die","f","acc","def"),W("leichte"),W("Schulter.")],"Idiom","idiom","Feste Wendung: etwas nicht ernst nehmen. Auf + Akk (Richtung). Schulter (f) → die."),
+P("Sie stellt ihn auf die Probe.",[W("Sie"),W("stellt"),W("ihn"),W("auf"),A("die","die","f","acc","def"),W("Probe.")],"Idiom","idiom","Feste Wendung: 'auf die Probe stellen' = jemanden testen. Auf + Akk."),
+P("Er geht in die Luft.",[W("Er"),W("geht"),W("in"),A("die","die","f","acc","def"),W("Luft.")],"Idiom","idiom","Feste Wendung: 'in die Luft gehen' = wütend werden. In + Akk (Richtung)."),
+P("Er tritt auf der Stelle.",[W("Er"),W("tritt"),W("auf"),A("der","die","f","dat","def"),W("Stelle.")],"Idiom","idiom","Feste Wendung: 'auf der Stelle treten' = nicht vorankommen. Auf + Dat (Ort)."),
+P("Sie geht auf die Barrikaden.",[W("Sie"),W("geht"),W("auf"),A("die","die","pl","acc","def"),W("Barrikaden.")],"Idiom","idiom","Feste Wendung: 'auf die Barrikaden gehen' = sich heftig wehren. Auf + Akk (Richtung)."),
+P("Sie geht unter die Haut.",[W("Sie"),W("geht"),W("unter"),A("die","die","f","acc","def"),W("Haut.")],"Idiom","idiom","Feste Wendung: 'unter die Haut gehen' = emotional berühren. Unter + Akk (Richtung)."),
+P("Sie lebt auf dem Land.",[W("Sie"),W("lebt"),W("auf"),A("dem","der","n","dat","def"),W("Land.")],"Idiom","idiom","Feste Wendung: 'auf dem Land leben' = ländlich wohnen. Auf + Dat (Ort). Land (n) → dem."),
+P("Er steht mit dem Rücken zur Wand.",[W("Er"),W("steht"),W("mit"),A("dem","der","m","dat","def"),W("Rücken"),W("zur"),W("Wand.")],"Idiom","idiom","Feste Wendung: in einer ausweglosen Lage sein. Mit + Dat. Rücken (m) → dem."),
+P("Er schwimmt gegen den Strom.",[W("Er"),W("schwimmt"),W("gegen"),A("den","der","m","acc","def"),W("Strom.")],"Idiom","idiom","Feste Wendung: 'gegen den Strom schwimmen' = anders handeln als die Mehrheit. Gegen + Akk."),
+P("Eines Tages wird er verstehen.",[A("Eines","ein","m","gen","indef"),W("Tages"),W("wird"),W("er"),W("verstehen.")],"Idiom","idiom","Feste Wendung: 'eines Tages' = irgendwann. Adverbialer Genitiv. Tag (m) → eines Tages."),
+P("Sie ist der Meinung, dass er recht hat.",[W("Sie"),W("ist"),A("der","die","f","gen","def"),W("Meinung,"),W("dass"),W("er"),W("recht"),W("hat.")],"Idiom","idiom","Feste Wendung: 'der Meinung sein' = glauben. Genitiv. Meinung (f) → der."),
+P("Er bedarf der Hilfe.",[W("Er"),W("bedarf"),A("der","die","f","gen","def"),W("Hilfe.")],"Idiom","idiom","Gehoben: 'bedürfen' + Gen. Hilfe (f) → der (Gen f)."),
+P("Sie ist sich des Risikos bewusst.",[W("Sie"),W("ist"),W("sich"),A("des","der","n","gen","def"),W("Risikos"),W("bewusst.")],"Idiom","idiom","Feste Wendung: 'sich einer Sache bewusst sein' + Gen. Risiko (n) → des."),
+P("Wir gedenken der Opfer.",[W("Wir"),W("gedenken"),A("der","die","pl","gen","def"),W("Opfer.")],"Idiom","idiom","Gehoben: 'gedenken' + Gen. Opfer (Pl) → der."),
+
+// ═══ NULLARTIKEL ═══
+P("Er spricht Deutsch.",[W("Er"),W("spricht"),W("Deutsch.")],"Kein Artikel","zero","Sprachen stehen ohne Artikel, wenn sie als Objekt von 'sprechen/lernen/können' verwendet werden."),
+P("Sie hat Hunger.",[W("Sie"),W("hat"),W("Hunger.")],"Kein Artikel","zero","Abstrakte Zustände in festen Wendungen: 'Hunger/Durst/Angst haben' — kein Artikel."),
+P("Er spielt Klavier.",[W("Er"),W("spielt"),W("Klavier.")],"Kein Artikel","zero","Instrumente ohne Artikel bei 'spielen' im Sinne von 'können'. Vgl. 'Er spielt das Klavier' (ein bestimmtes Instrument)."),
+P("Sie fährt Rad.",[W("Sie"),W("fährt"),W("Rad.")],"Kein Artikel","zero","Feste Wendung: 'Rad fahren'. Kein Artikel. Vgl. 'das Rad reparieren' (ein konkretes Rad)."),
+P("Er hat Angst.",[W("Er"),W("hat"),W("Angst.")],"Kein Artikel","zero","Feste Wendung: 'Angst haben'. Kein Artikel. Vgl. 'die Angst vor Spinnen' (konkrete Angst)."),
+P("Sie kommt nach Hause.",[W("Sie"),W("kommt"),W("nach"),W("Hause.")],"Kein Artikel","zero","Feste Wendung: 'nach Hause gehen/kommen'. Kein Artikel. Historischer Dativ."),
+P("Er trinkt Wasser.",[W("Er"),W("trinkt"),W("Wasser.")],"Kein Artikel","zero","Stoffnamen ohne Artikel bei unbestimmter Menge: 'Wasser/Milch/Brot trinken/essen'. Vgl. 'das Wasser ist kalt' (bestimmtes Wasser)."),
+P("Sie studiert Medizin.",[W("Sie"),W("studiert"),W("Medizin.")],"Kein Artikel","zero","Studienfächer stehen ohne Artikel: 'Medizin/Jura/Physik studieren'."),
+P("Er ist Arzt.",[W("Er"),W("ist"),W("Arzt.")],"Kein Artikel","zero","Berufe nach 'sein' ohne Artikel: 'Er ist Arzt/Lehrer/Ingenieur'. Vgl. 'Er ist ein guter Arzt' (mit Adjektiv → Artikel!)."),
+P("Sie wird Lehrerin.",[W("Sie"),W("wird"),W("Lehrerin.")],"Kein Artikel","zero","Berufe nach 'werden' ohne Artikel. Vgl. 'Sie wird eine gute Lehrerin' (mit Adjektiv)."),
+P("Er fährt Auto.",[W("Er"),W("fährt"),W("Auto.")],"Kein Artikel","zero","Feste Wendung: 'Auto fahren'. Kein Artikel. Vgl. 'Er fährt das Auto in die Garage' (konkretes Auto)."),
+P("Sie spricht fließend Englisch.",[W("Sie"),W("spricht"),W("fließend"),W("Englisch.")],"Kein Artikel","zero","Sprachen ohne Artikel: 'Englisch/Französisch/Russisch sprechen'."),
+P("Er hat Fieber.",[W("Er"),W("hat"),W("Fieber.")],"Kein Artikel","zero","Krankheiten/Symptome oft ohne Artikel: 'Fieber/Kopfschmerzen/Husten haben'."),
+P("Sie hat Geburtstag.",[W("Sie"),W("hat"),W("Geburtstag.")],"Kein Artikel","zero","Feste Wendung: 'Geburtstag haben'. Kein Artikel."),
+P("Er spielt Fußball.",[W("Er"),W("spielt"),W("Fußball.")],"Kein Artikel","zero","Sportarten ohne Artikel: 'Fußball/Tennis/Basketball spielen'."),
+];
+
+// ─── STATE ───
+let mode = 'easy';
+let currentIdx = -1;
+let checked = false;
+let pickerDiamondIdx = -1;
+let diamondStates = []; // {selected:bool, chosenArticle:string|null}
+let articlePositions = []; // indices in token array that are articles
+let diamondCount = 0;
+let activeFilters = new Set(); // empty = all categories
+
+const STORAGE_KEY = 'artikel-trainer-v2';
+let phraseData = {}; // id -> {correct,wrong,lastSeen,bucket}
+let totalCorrect = 0, totalWrong = 0;
+
+function loadData() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (d) { phraseData = d.phrases || {}; totalCorrect = d.totalCorrect||0; totalWrong = d.totalWrong||0;
+      if (d.filters) activeFilters = new Set(d.filters);
+    }
+  } catch(e) {}
+}
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({phrases:phraseData, totalCorrect, totalWrong, filters:[...activeFilters]}));
+}
+function getPD(id) {
+  if (!phraseData[id]) phraseData[id] = {correct:0, wrong:0, lastSeen:0, bucket:0};
+  return phraseData[id];
+}
+
+// ─── FILTER ───
+function getFilteredIndices() {
+  if (activeFilters.size === 0) return PHRASES.map((_,i) => i);
+  return PHRASES.map((p,i) => ({p,i})).filter(x => activeFilters.has(x.p.cat)).map(x => x.i);
+}
+
+function buildFilterBar() {
+  const bar = document.getElementById('filter-bar');
+  bar.innerHTML = '';
+  const counts = {};
+  PHRASES.forEach(p => { counts[p.cat] = (counts[p.cat]||0) + 1; });
+  Object.keys(CATS).forEach(k => {
+    if (!counts[k]) return;
+    const chip = document.createElement('span');
+    chip.className = 'filter-chip' + (activeFilters.has(k) ? ' active' : '');
+    chip.innerHTML = CATS[k] + '<span class="chip-count">' + counts[k] + '</span>';
+    chip.onclick = () => { toggleFilter(k); };
+    bar.appendChild(chip);
+  });
+}
+
+function toggleFilter(cat) {
+  if (activeFilters.has(cat)) activeFilters.delete(cat);
+  else activeFilters.add(cat);
+  buildFilterBar();
+  updateStats();
+  saveData();
+  if (!checked) nextPhrase();
+}
+
+// ─── SPACED REPETITION ───
+function pickPhrase() {
+  const pool = getFilteredIndices();
+  if (pool.length === 0) return 0;
+  const now = Date.now();
+  const bucketWeights = [8,5,3,2,1,0.3];
+  const candidates = pool.map(i => {
+    const pd = getPD(i);
+    const age = (now - (pd.lastSeen||0)) / 60000;
+    const w = bucketWeights[Math.min(pd.bucket,5)] * (1 + Math.min(age/30, 3));
+    return {i, w};
+  });
+  const total = candidates.reduce((s,c) => s + c.w, 0);
+  let r = Math.random() * total;
+  for (const c of candidates) { r -= c.w; if (r <= 0) return c.i; }
+  return candidates[candidates.length-1].i;
+}
+
+// ─── RENDER ───
+function stripTrailingPunct(s) {
+  return s.replace(/[.!?]+$/, '');
+}
+
+function renderPhrase() {
+  const phrase = PHRASES[currentIdx];
+  const container = document.getElementById('phrase-tokens');
+  container.innerHTML = '';
+  document.getElementById('phrase-hint').textContent = phrase.hint || '';
+  document.getElementById('explanation').style.display = 'none';
+  document.getElementById('explanation').innerHTML = '';
+
+  // Build word-only list and track article positions
+  const words = [];
+  articlePositions = [];
+  let wi = 0;
+  for (let i = 0; i < phrase.tokens.length; i++) {
+    const t = phrase.tokens[i];
+    if (t.type === 'article') {
+      articlePositions.push({diamondPos: wi, token: t});
+    } else {
+      words.push(t.text);
+      wi++;
+    }
+  }
+
+  diamondCount = words.length + 1;
+  diamondStates = Array.from({length: diamondCount}, () => ({selected:false, chosenArticle:null}));
+
+  // Render: diamond, word, diamond, word, ..., diamond
+  for (let i = 0; i <= words.length; i++) {
+    const d = document.createElement('span');
+    d.className = 'diamond';
+    d.dataset.idx = i;
+    d.addEventListener('click', () => onDiamondClick(i));
+    container.appendChild(d);
+    if (i < words.length) {
+      const w = document.createElement('span');
+      w.className = 'token-word';
+      let txt = words[i];
+      if (i === words.length - 1) txt = stripTrailingPunct(txt);
+      w.textContent = txt;
+      container.appendChild(w);
+    }
+  }
+}
+
+function updateDiamonds() {
+  const diamonds = document.querySelectorAll('.diamond');
+  diamonds.forEach(d => {
+    const i = parseInt(d.dataset.idx);
+    const st = diamondStates[i];
+    d.className = 'diamond';
+    if (st.chosenArticle) {
+      d.classList.add('has-article');
+      d.dataset.chosen = st.chosenArticle;
+    } else if (st.selected) {
+      d.classList.add('selected');
+    }
+  });
+}
+
+function onDiamondClick(idx) {
+  if (checked) return;
+  if (mode === 'easy') {
+    diamondStates[idx].selected = !diamondStates[idx].selected;
+    updateDiamonds();
+  } else {
+    pickerDiamondIdx = idx;
+    openPicker();
+  }
+}
+
+// ─── PICKER ───
+const DEF_ARTICLES = ['der','die','das','den','dem','des'];
+const INDEF_ARTICLES = ['ein','eine','einen','einem','einer','eines'];
+
+// Lookup: both def & indef forms for each gender+case (null = no indefinite, e.g. plural)
+const ARTICLE_FORMS = {
+  m_nom:{def:'der',indef:'ein'},   f_nom:{def:'die',indef:'eine'},
+  n_nom:{def:'das',indef:'ein'},   pl_nom:{def:'die',indef:null},
+  m_acc:{def:'den',indef:'einen'}, f_acc:{def:'die',indef:'eine'},
+  n_acc:{def:'das',indef:'ein'},   pl_acc:{def:'die',indef:null},
+  m_dat:{def:'dem',indef:'einem'}, f_dat:{def:'der',indef:'einer'},
+  n_dat:{def:'dem',indef:'einem'}, pl_dat:{def:'den',indef:null},
+  m_gen:{def:'des',indef:'eines'}, f_gen:{def:'der',indef:'einer'},
+  n_gen:{def:'des',indef:'eines'}, pl_gen:{def:'der',indef:null},
+};
+function isValidArticle(chosen, token) {
+  const f = ARTICLE_FORMS[token.gender + '_' + token.case];
+  if (!f) return false;
+  const c = chosen.toLowerCase();
+  return c === f.def || (f.indef !== null && c === f.indef);
+}
+
+function openPicker() {
+  const overlay = document.getElementById('picker-overlay');
+  const defGrid = document.getElementById('picker-def');
+  const indefGrid = document.getElementById('picker-indef');
+  defGrid.innerHTML = '';
+  indefGrid.innerHTML = '';
+  const current = diamondStates[pickerDiamondIdx]?.chosenArticle;
+
+  DEF_ARTICLES.forEach((a,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'picker-btn' + (current === a ? ' active' : '');
+    btn.textContent = a;
+    btn.onclick = () => pickArticle(a);
+    defGrid.appendChild(btn);
+  });
+  INDEF_ARTICLES.forEach((a,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'picker-btn' + (current === a ? ' active' : '');
+    btn.textContent = a;
+    btn.onclick = () => pickArticle(a);
+    indefGrid.appendChild(btn);
+  });
+  overlay.style.display = 'flex';
+}
+
+function pickArticle(art) {
+  diamondStates[pickerDiamondIdx].selected = true;
+  diamondStates[pickerDiamondIdx].chosenArticle = art;
+  document.getElementById('picker-overlay').style.display = 'none';
+  updateDiamonds();
+}
+
+function removePicked() {
+  if (pickerDiamondIdx >= 0) {
+    diamondStates[pickerDiamondIdx].selected = false;
+    diamondStates[pickerDiamondIdx].chosenArticle = null;
+  }
+  document.getElementById('picker-overlay').style.display = 'none';
+  updateDiamonds();
+}
+
+function closePicker(e) {
+  if (e.target === document.getElementById('picker-overlay')) {
+    document.getElementById('picker-overlay').style.display = 'none';
+  }
+}
+
+// ─── CHECK ───
+function checkAnswer() {
+  if (checked) return;
+  checked = true;
+  const phrase = PHRASES[currentIdx];
+  const correctSet = new Set(articlePositions.map(a => a.diamondPos));
+  let score = 0, maxScore = articlePositions.length;
+  const diamonds = document.querySelectorAll('.diamond');
+
+  // For zero-article phrases, maxScore is 0 — score by not selecting anything
+  if (maxScore === 0) {
+    let wrongClicks = 0;
+    diamonds.forEach(d => {
+      const i = parseInt(d.dataset.idx);
+      const st = diamondStates[i];
+      if (st.selected || st.chosenArticle) {
+        d.classList.add('wrong-pos');
+        wrongClicks++;
+      }
+    });
+    maxScore = 1;
+    score = wrongClicks === 0 ? 1 : 0;
+  } else {
+    diamonds.forEach(d => {
+      const i = parseInt(d.dataset.idx);
+      const st = diamondStates[i];
+      const isCorrectPos = correctSet.has(i);
+      const artInfo = articlePositions.find(a => a.diamondPos === i);
+
+      if (mode === 'easy') {
+        if (st.selected && isCorrectPos) {
+          d.classList.add('correct');
+          score++;
+        } else if (st.selected && !isCorrectPos) {
+          d.classList.add('wrong-pos');
+          score--;
+        }
+        if (!st.selected && isCorrectPos) {
+          d.classList.add('missed');
+          d.dataset.correct = artInfo.token.form;
+          score--;
+        }
+      } else {
+        // Hard mode
+        if (st.chosenArticle && isCorrectPos) {
+          if (isValidArticle(st.chosenArticle, artInfo.token)) {
+            d.classList.add('correct');
+            d.dataset.chosen = st.chosenArticle;
+            score++;
+          } else {
+            d.classList.add('wrong-article');
+            d.dataset.chosen = st.chosenArticle + ' \u2192 ' + artInfo.token.form;
+            score += 0.5;
+          }
+        } else if ((st.selected || st.chosenArticle) && !isCorrectPos) {
+          d.classList.add('wrong-pos');
+          score--;
+        }
+        if (!st.chosenArticle && !st.selected && isCorrectPos) {
+          d.classList.add('missed');
+          d.dataset.correct = artInfo.token.form;
+          score--;
+        }
+        if (d.classList.contains('correct') || d.classList.contains('wrong-article')) {
+          d.classList.add('has-article');
+        }
+      }
+    });
+  }
+
+  const pct = maxScore > 0 ? Math.max(0, score / maxScore) : 0;
+  const fb = document.getElementById('feedback');
+  fb.style.display = 'block';
+  const isGood = pct >= 0.99;
+
+  if (isGood) {
+    fb.className = 'feedback good';
+    fb.textContent = '\u2713 Richtig! \u2014 ' + phrase.full;
+  } else if (pct >= 0.5) {
+    fb.className = 'feedback partial';
+    fb.textContent = '~ Fast! \u2014 ' + phrase.full;
+  } else {
+    fb.className = 'feedback bad';
+    fb.textContent = '\u2717 ' + phrase.full;
+  }
+
+  // Show explanation
+  if (phrase.expl) {
+    const expl = document.getElementById('explanation');
+    expl.innerHTML = phrase.expl;
+    expl.style.display = 'block';
+  }
+
+  // Update spaced repetition
+  const pd = getPD(currentIdx);
+  pd.lastSeen = Date.now();
+  if (isGood) { pd.correct++; pd.bucket = Math.min(pd.bucket + 1, 5); totalCorrect++; }
+  else { pd.wrong++; pd.bucket = Math.max(pd.bucket - 1, 0); totalWrong++; }
+  saveData();
+  updateStats();
+
+  document.getElementById('btn-check').style.display = 'none';
+  document.getElementById('btn-next').style.display = '';
+}
+
+function nextPhrase() {
+  checked = false;
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('explanation').style.display = 'none';
+  document.getElementById('btn-check').style.display = '';
+  document.getElementById('btn-next').style.display = 'none';
+  currentIdx = pickPhrase();
+  renderPhrase();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-easy').classList.toggle('active', m === 'easy');
+  document.getElementById('btn-hard').classList.toggle('active', m === 'hard');
+  if (!checked) renderPhrase();
+}
+
+function updateStats() {
+  const pool = getFilteredIndices();
+  const total = pool.length;
+  let learned = 0, mastered = 0;
+  for (const i of pool) {
+    const pd = getPD(i);
+    if (pd.bucket >= 1) learned++;
+    if (pd.bucket >= 4) mastered++;
+  }
+  document.getElementById('st-total').textContent = total;
+  document.getElementById('st-learned').textContent = learned;
+  document.getElementById('st-mastered').textContent = mastered;
+  const att = totalCorrect + totalWrong;
+  document.getElementById('st-acc').textContent = att > 0 ? Math.round(100 * totalCorrect / att) + '%' : '0%';
+  document.getElementById('progress').style.width = total > 0 ? (100 * mastered / total) + '%' : '0%';
+}
+
+// ─── INDEX ───
+function toggleIndex() {
+  const panel = document.getElementById('index-panel');
+  const btn = document.getElementById('btn-index');
+  panel.classList.toggle('visible');
+  btn.classList.toggle('active');
+  if (panel.classList.contains('visible')) renderIndex();
+}
+
+function renderIndex() {
+  const list = document.getElementById('index-list');
+  const q = document.getElementById('index-search').value.toLowerCase().trim();
+  list.innerHTML = '';
+
+  // Group by category
+  const groups = {};
+  PHRASES.forEach((p,i) => {
+    if (q && !p.full.toLowerCase().includes(q) && !p.hint.toLowerCase().includes(q) && !(p.expl||'').toLowerCase().includes(q)) return;
+    if (!groups[p.cat]) groups[p.cat] = [];
+    groups[p.cat].push({p,i});
+  });
+
+  Object.keys(CATS).forEach(cat => {
+    if (!groups[cat]) return;
+    const hdr = document.createElement('div');
+    hdr.className = 'index-group';
+    hdr.textContent = CATS[cat] + ' (' + groups[cat].length + ')';
+    list.appendChild(hdr);
+
+    groups[cat].forEach(({p,i}) => {
+      const row = document.createElement('div');
+      row.className = 'index-item';
+
+      const pd = getPD(i);
+      const bucketLabel = ['\u25CB neu','\u25D4 1','\u25D1 2','\u25D5 3','\u25CF 4','\u2605 5'][pd.bucket];
+
+      row.innerHTML =
+        '<span class="idx-sentence">' + escHtml(p.full) + '</span>' +
+        '<span class="idx-hint">' + escHtml(p.hint) + '</span>' +
+        '<span class="idx-bucket b' + pd.bucket + '">' + bucketLabel + '</span>';
+
+      row.onclick = () => {
+        checked = false;
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('explanation').style.display = 'none';
+        document.getElementById('btn-check').style.display = '';
+        document.getElementById('btn-next').style.display = 'none';
+        currentIdx = i;
+        renderPhrase();
+        document.getElementById('index-panel').classList.remove('visible');
+        document.getElementById('btn-index').classList.remove('active');
+        document.getElementById('phrase-area').scrollIntoView({behavior:'smooth'});
+      };
+      list.appendChild(row);
+    });
+  });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── KEYBOARD ───
+document.addEventListener('keydown', e => {
+  if (document.getElementById('picker-overlay').style.display === 'flex') {
+    const allBtns = document.querySelectorAll('.picker-btn');
+    const n = parseInt(e.key);
+    if (n >= 1 && n <= allBtns.length) {
+      allBtns[n-1].click();
+      e.preventDefault();
+    }
+    if (e.key === 'Escape') {
+      document.getElementById('picker-overlay').style.display = 'none';
+      e.preventDefault();
+    }
+    return;
+  }
+  if (e.key === ' ' && !checked) { e.preventDefault(); checkAnswer(); }
+  if (e.key === 'Enter' && checked) { e.preventDefault(); nextPhrase(); }
+});
+
+// ─── INIT ───
+loadData();
+buildFilterBar();
+updateStats();
+nextPhrase();
+</script>
+</body>
+</html>

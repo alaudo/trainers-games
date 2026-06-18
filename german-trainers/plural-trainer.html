@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deutscher Plural-Trainer</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#1a1a2e;--card:#16213e;--accent:#0f3460;--gold:#e2b714;--green:#00c853;--red:#ff5252;--text:#e0e0e0;--dim:#888}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:100%;max-width:700px;padding:16px 20px 8px}
+h1{font-size:1.4em;color:var(--gold);text-align:center;margin-bottom:8px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:.85em;color:var(--dim)}
+.stats span{white-space:nowrap}
+.stats b{color:var(--text)}
+.progress-bar{width:100%;height:6px;background:#0a0a1a;border-radius:3px;margin-top:8px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .3s}
+.filters{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px 20px;max-width:700px}
+.filters button{background:var(--card);border:1px solid #333;color:var(--dim);padding:6px 12px;border-radius:16px;font-size:.8em;cursor:pointer;transition:all .2s}
+.filters button.active{background:var(--accent);color:var(--gold);border-color:var(--gold)}
+.card-area{flex:1;display:flex;align-items:center;justify-content:center;width:100%;max-width:700px;padding:20px}
+.card{background:var(--card);border-radius:16px;padding:40px 30px;width:100%;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.prompt{font-size:1.8em;margin-bottom:30px;line-height:1.4}
+.prompt .article{color:var(--dim)}
+.prompt .arrow{color:var(--gold);margin:0 8px}
+.options{display:flex;flex-direction:column;gap:12px;max-width:400px;margin:0 auto}
+.opt{padding:16px 24px;font-size:1.2em;border:2px solid #333;border-radius:12px;background:var(--accent);color:var(--text);cursor:pointer;transition:all .15s;min-height:52px;user-select:none;-webkit-user-select:none}
+.opt:hover{border-color:var(--gold);transform:scale(1.02)}
+.opt.correct{background:#1b5e20;border-color:var(--green);color:#fff;animation:pulse .4s}
+.opt.correct.selected{box-shadow:0 0 20px rgba(76,175,80,.6);border-width:3px;transform:scale(1.04)}
+.opt.wrong{background:#b71c1c;border-color:var(--red);color:#fff}
+.opt.wrong.selected{box-shadow:0 0 20px rgba(244,67,54,.6);border-width:3px}
+.opt.reveal{border-color:var(--green);opacity:.7}
+.opt.disabled{pointer-events:none}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.feedback{margin-top:20px;font-size:1em;min-height:60px}
+.feedback .result{font-size:1.3em;font-weight:bold;margin-bottom:6px}
+.feedback .hint{color:var(--gold);font-style:italic;margin-top:6px}
+.feedback .your-answer{color:var(--dim);font-size:.9em}
+.key-hint{color:var(--dim);font-size:.75em;margin-top:16px}
+footer{padding:10px;text-align:center;font-size:.75em;color:#444}
+@media(min-width:500px){.options{flex-direction:row}.opt{flex:1}}
+</style>
+</head>
+<body>
+<header>
+<h1>🇩🇪 Plural-Trainer</h1>
+<div class="stats">
+<span>Wörter: <b id="st-total">0</b></span>
+<span>Gelernt: <b id="st-learned">0</b></span>
+<span>Gemeistert: <b id="st-mastered">0</b></span>
+<span>Genauigkeit: <b id="st-acc">0%</b></span>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="pbar"></div></div>
+</header>
+<div class="filters" id="filters"></div>
+<div class="card-area">
+<div class="card">
+<div class="prompt" id="prompt"></div>
+<div class="options" id="options"></div>
+<div class="feedback" id="feedback"></div>
+<div class="key-hint">Tastatur: 1 · 2 · 3</div>
+</div>
+</div>
+<footer>800+ Substantive · Spaced Repetition · Offline-fähig</footer>
+
+<script>
+// [singular, article, correctPlural, wrong1, wrong2, category, hint]
+const WORDS=[
+// === ZERO-CHANGE (~110) ===
+["Deckel","der","Deckel","Deckeln","Deckels","zero","Maskulinum auf -el"],
+["Lehrer","der","Lehrer","Lehrern","Lehrers","zero","Maskulinum auf -er"],
+["Mädchen","das","Mädchen","Mädchens","Mädchene","zero","-chen: immer unverändert"],
+["Fenster","das","Fenster","Fensters","Fenstern","zero","Neutrum auf -er"],
+["Fehler","der","Fehler","Fehlern","Fehlers","zero","Maskulinum auf -er"],
+["Zimmer","das","Zimmer","Zimmers","Zimmern","zero","Neutrum auf -er"],
+["Kuchen","der","Kuchen","Küchen","Kuchens","zero","Kein Umlaut!"],
+["Koffer","der","Koffer","Köffer","Koffers","zero","Kein Umlaut bei -er"],
+["Kissen","das","Kissen","Kissens","Kissene","zero","Neutrum auf -en"],
+["Wagen","der","Wagen","Wägen","Wagens","zero","Standard: kein Umlaut"],
+["Tunnel","der","Tunnel","Tunnels","Tunnele","zero","Fremdwort, bleibt gleich"],
+["Onkel","der","Onkel","Onkels","Onkeln","zero","Maskulinum auf -el"],
+["Enkel","der","Enkel","Enkels","Enkeln","zero","Maskulinum auf -el"],
+["Segel","das","Segel","Segeln","Segels","zero","Neutrum auf -el"],
+["Mittel","das","Mittel","Mitteln","Mittels","zero","Neutrum auf -el"],
+["Zettel","der","Zettel","Zetteln","Zettels","zero","Maskulinum auf -el"],
+["Löffel","der","Löffel","Löffeln","Löffels","zero","Maskulinum auf -el"],
+["Schlüssel","der","Schlüssel","Schlüsseln","Schlüssels","zero","Maskulinum auf -el"],
+["Stempel","der","Stempel","Stempeln","Stempels","zero","Maskulinum auf -el"],
+["Gürtel","der","Gürtel","Gürteln","Gürtels","zero","Maskulinum auf -el"],
+["Rätsel","das","Rätsel","Rätseln","Rätsels","zero","Neutrum auf -el"],
+["Polster","das","Polster","Polstern","Polsters","zero","Neutrum auf -er"],
+["Computer","der","Computer","Computers","Computern","zero","Fremdwort auf -er"],
+["Poster","das","Poster","Posters","Postern","zero","Fremdwort auf -er"],
+["Drucker","der","Drucker","Druckern","Druckers","zero","Maskulinum auf -er"],
+["Lager","das","Lager","Lagern","Lagers","zero","Neutrum auf -er"],
+["Flügel","der","Flügel","Flügeln","Flügels","zero","Maskulinum auf -el"],
+["Bügel","der","Bügel","Bügeln","Bügels","zero","Maskulinum auf -el"],
+["Hebel","der","Hebel","Hebeln","Hebels","zero","Maskulinum auf -el"],
+["Teller","der","Teller","Tellern","Tellers","zero","Maskulinum auf -er"],
+["Donner","der","Donner","Donnern","Donners","zero","Maskulinum auf -er"],
+["Messer","das","Messer","Messern","Messers","zero","Neutrum auf -er"],
+["Muster","das","Muster","Mustern","Musters","zero","Neutrum auf -er"],
+["Gewitter","das","Gewitter","Gewittern","Gewitters","zero","Neutrum auf -er"],
+["Kleiderbügel","der","Kleiderbügel","Kleiderbügeln","Kleiderbügels","zero","Kompositum auf -el"],
+["Meister","der","Meister","Meistern","Meisters","zero","Maskulinum auf -er"],
+["Fahrer","der","Fahrer","Fahrern","Fahrers","zero","Maskulinum auf -er"],
+["Arbeiter","der","Arbeiter","Arbeitern","Arbeiters","zero","Maskulinum auf -er"],
+["Spieler","der","Spieler","Spielern","Spielers","zero","Maskulinum auf -er"],
+["Schüler","der","Schüler","Schülern","Schülers","zero","Maskulinum auf -er"],
+["Trainer","der","Trainer","Trainern","Trainers","zero","Maskulinum auf -er"],
+["Becher","der","Becher","Bechern","Bechers","zero","Maskulinum auf -er"],
+["Dichter","der","Dichter","Dichtern","Dichters","zero","Maskulinum auf -er"],
+["Sänger","der","Sänger","Sängern","Sängers","zero","Maskulinum auf -er"],
+["Finger","der","Finger","Fingern","Fingers","zero","Maskulinum auf -er"],
+["Zeichen","das","Zeichen","Zeichens","Zeichenen","zero","Neutrum auf -en"],
+["Eichen","das","Eichen","Eichens","Eichene","zero","-chen bleibt gleich"],
+["Häschen","das","Häschen","Häschens","Häschene","zero","-chen bleibt gleich"],
+["Brötchen","das","Brötchen","Brötchens","Brötchene","zero","-chen bleibt gleich"],
+["Kätzchen","das","Kätzchen","Kätzchens","Kätzchene","zero","-chen bleibt gleich"],
+["Mäppchen","das","Mäppchen","Mäppchens","Mäppchene","zero","-chen bleibt gleich"],
+["Plätzchen","das","Plätzchen","Plätzchens","Plätzchene","zero","-chen bleibt gleich"],
+["Stückchen","das","Stückchen","Stückchens","Stückchene","zero","-chen bleibt gleich"],
+["Männchen","das","Männchen","Männchens","Männchene","zero","-chen bleibt gleich"],
+["Teilchen","das","Teilchen","Teilchens","Teilchene","zero","-chen bleibt gleich"],
+["Etikett","das","Etiketten","Etiketts","Etikette","zero","Sonderform"],
+["Verbrechen","das","Verbrechen","Verbrechens","Verbrechene","zero","Neutrum auf -en"],
+["Unternehmen","das","Unternehmen","Unternehmens","Unternehmene","zero","Neutrum auf -en"],
+["Abkommen","das","Abkommen","Abkommens","Abkommene","zero","Neutrum auf -en"],
+["Einkommen","das","Einkommen","Einkommens","Einkommene","zero","Neutrum auf -en"],
+["Ergebnis","das","Ergebnisse","Ergebnisen","Ergebnisses","zero","Neutrum auf -nis → -nisse"],
+["Gebirge","das","Gebirge","Gebirgen","Gebirges","zero","Neutrum auf -e: bleibt gleich"],
+["Gebäude","das","Gebäude","Gebäuden","Gebäudes","zero","Neutrum auf -e: bleibt gleich"],
+["Gemälde","das","Gemälde","Gemälden","Gemäldes","zero","Neutrum auf -e: bleibt gleich"],
+["Getreide","das","Getreide","Getreiden","Getreides","zero","Neutrum auf -e: bleibt gleich"],
+["Gewerbe","das","Gewerbe","Gewerben","Gewerbes","zero","Neutrum auf -e: bleibt gleich"],
+["Gelände","das","Gelände","Geländen","Geländes","zero","Neutrum auf -e: bleibt gleich"],
+["Gewölbe","das","Gewölbe","Gewölben","Gewölbes","zero","Neutrum auf -e: bleibt gleich"],
+["Hindernis","das","Hindernisse","Hindernisen","Hindernisses","zero","Neutrum auf -nis → -nisse"],
+["Gedächtnis","das","Gedächtnisse","Gedächtnisen","Gedächtnisses","zero","-nis → -nisse"],
+["Geheimnis","das","Geheimnisse","Geheimnisen","Geheimnisses","zero","-nis → -nisse"],
+["Gleichnis","das","Gleichnisse","Gleichnisen","Gleichnisses","zero","-nis → -nisse"],
+["Bildschirm","der","Bildschirme","Bildschirmen","Bildschirms","zero","Maskulinum auf -m → -me"],
+["Handtuch","das","Handtücher","Handtucher","Handtüchen","umlaut","Kompositum mit Tuch: u→ü"],
+["Kinderbuch","das","Kinderbücher","Kinderbucher","Kinderbüchen","umlaut","Kompositum mit Buch: u→ü"],
+["Lehrbuch","das","Lehrbücher","Lehrbucher","Lehrbüchen","umlaut","Kompositum mit Buch: u→ü"],
+["Taschentuch","das","Taschentücher","Taschentucher","Taschentüchen","umlaut","Kompositum mit Tuch: u→ü"],
+// === UMLAUT a→ä (~60) ===
+["Gast","der","Gäste","Gaste","Gästen","umlaut","a → ä + -e"],
+["Arzt","der","Ärzte","Arzte","Ärzten","umlaut","a → ä + -e"],
+["Ball","der","Bälle","Balle","Bällen","umlaut","a → ä + -e"],
+["Fall","der","Fälle","Falle","Fällen","umlaut","a → ä + -e"],
+["Hals","der","Hälse","Halse","Hälsen","umlaut","a → ä + -e"],
+["Kamm","der","Kämme","Kamme","Kämmen","umlaut","a → ä + -e"],
+["Platz","der","Plätze","Platze","Plätzen","umlaut","a → ä + -e"],
+["Satz","der","Sätze","Satze","Sätzen","umlaut","a → ä + -e"],
+["Schatz","der","Schätze","Schatze","Schätzen","umlaut","a → ä + -e"],
+["Wald","der","Wälder","Walder","Wäldern","umlaut","a → ä + -er"],
+["Mangel","der","Mängel","Mangeln","Mängeln","umlaut","a → ä (kein Suffix)"],
+["Nachtrag","der","Nachträge","Nachtrage","Nachträgen","umlaut","a → ä + -e"],
+["Vertrag","der","Verträge","Vertrage","Verträgen","umlaut","a → ä + -e"],
+["Antrag","der","Anträge","Antrage","Anträgen","umlaut","a → ä + -e"],
+["Vorschlag","der","Vorschläge","Vorschlage","Vorschlägen","umlaut","a → ä + -e"],
+["Hand","die","Hände","Hande","Händen","umlaut","a → ä + -e"],
+["Kraft","die","Kräfte","Krafte","Kräften","umlaut","a → ä + -e"],
+["Macht","die","Mächte","Machte","Mächten","umlaut","a → ä + -e"],
+["Nacht","die","Nächte","Nachte","Nächten","umlaut","a → ä + -e"],
+["Stadt","die","Städte","Stadte","Städten","umlaut","a → ä + -e"],
+["Wand","die","Wände","Wande","Wänden","umlaut","a → ä + -e"],
+["Angst","die","Ängste","Angste","Ängsten","umlaut","a → ä + -e"],
+["Naht","die","Nähte","Nahte","Nähten","umlaut","a → ä + -e"],
+["Bank","die","Bänke","Banke","Bänken","umlaut","a → ä + -e (Sitzbank)"],
+["Faust","die","Fäuste","Fauste","Fäusten","umlaut","au → äu + -e"],
+["Amt","das","Ämter","Amter","Ämtern","umlaut","a → ä + -er"],
+["Bad","das","Bäder","Bader","Bädern","umlaut","a → ä + -er"],
+["Band","das","Bänder","Bander","Bändern","umlaut","a → ä + -er (Ribbon)"],
+["Blatt","das","Blätter","Blatter","Blättern","umlaut","a → ä + -er"],
+["Dach","das","Dächer","Dacher","Dächern","umlaut","a → ä + -er"],
+["Fach","das","Fächer","Facher","Fächern","umlaut","a → ä + -er"],
+["Glas","das","Gläser","Glaser","Gläsern","umlaut","a → ä + -er"],
+["Grab","das","Gräber","Graber","Gräbern","umlaut","a → ä + -er"],
+["Gras","das","Gräser","Graser","Gräsern","umlaut","a → ä + -er"],
+["Haus","das","Häuser","Hauser","Häusern","umlaut","au → äu + -er"],
+["Rad","das","Räder","Rader","Rädern","umlaut","a → ä + -er"],
+["Land","das","Länder","Lander","Ländern","umlaut","a → ä + -er"],
+["Stamm","der","Stämme","Stamme","Stämmen","umlaut","a → ä + -e"],
+["Hang","der","Hänge","Hange","Hängen","umlaut","a → ä + -e"],
+["Ast","der","Äste","Aste","Ästen","umlaut","a → ä + -e"],
+["Bach","der","Bäche","Bache","Bächen","umlaut","a → ä + -e"],
+["Damm","der","Dämme","Damme","Dämmen","umlaut","a → ä + -e"],
+["Garten","der","Gärten","Garten","Gartens","umlaut","a → ä (kein Suffix)"],
+["Vater","der","Väter","Vater","Vaters","umlaut","a → ä (kein Suffix)"],
+["Mutter","die","Mütter","Mutter","Mutters","umlaut","u → ü (kein Suffix)"],
+["Bruder","der","Brüder","Bruder","Bruders","umlaut","u → ü (kein Suffix)"],
+["Tochter","die","Töchter","Tochter","Tochters","umlaut","o → ö (kein Suffix)"],
+["Nagel","der","Nägel","Nagel","Nageln","umlaut","a → ä (kein Suffix)"],
+["Vogel","der","Vögel","Vogel","Vogeln","umlaut","o → ö (kein Suffix)"],
+["Mantel","der","Mäntel","Mantel","Manteln","umlaut","a → ä (kein Suffix)"],
+["Apfel","der","Äpfel","Apfel","Äpfeln","umlaut","a → ä (kein Suffix)"],
+["Schwager","der","Schwäger","Schwager","Schwagers","umlaut","a → ä (kein Suffix)"],
+["Hafen","der","Häfen","Hafen","Hafens","umlaut","a → ä (kein Suffix)"],
+["Graben","der","Gräben","Graben","Grabens","umlaut","a → ä (kein Suffix)"],
+["Laden","der","Läden","Laden","Ladens","umlaut","a → ä (kein Suffix)"],
+["Faden","der","Fäden","Faden","Fadens","umlaut","a → ä (kein Suffix)"],
+["Schaden","der","Schäden","Schaden","Schadens","umlaut","a → ä (kein Suffix)"],
+["Ofen","der","Öfen","Ofen","Ofens","umlaut","o → ö (kein Suffix)"],
+["Schnabel","der","Schnäbel","Schnabel","Schnabeln","umlaut","a → ä (kein Suffix)"],
+["Sattel","der","Sättel","Sattel","Satteln","umlaut","a → ä (kein Suffix)"],
+["Hammer","der","Hämmer","Hammer","Hammers","umlaut","a → ä (kein Suffix)"],
+// === UMLAUT o→ö (~30) ===
+["Bock","der","Böcke","Bocke","Böcken","umlaut","o → ö + -e"],
+["Block","der","Blöcke","Blocke","Blöcken","umlaut","o → ö + -e"],
+["Boden","der","Böden","Boden","Bodens","umlaut","o → ö (kein Suffix)"],
+["Koch","der","Köche","Koche","Köchen","umlaut","o → ö + -e"],
+["Klotz","der","Klötze","Klotze","Klötzen","umlaut","o → ö + -e"],
+["Knopf","der","Knöpfe","Knopfe","Knöpfen","umlaut","o → ö + -e"],
+["Kopf","der","Köpfe","Kopfe","Köpfen","umlaut","o → ö + -e"],
+["Korb","der","Körbe","Korbe","Körben","umlaut","o → ö + -e"],
+["Rock","der","Röcke","Rocke","Röcken","umlaut","o → ö + -e"],
+["Sohn","der","Söhne","Sohne","Söhnen","umlaut","o → ö + -e"],
+["Stock","der","Stöcke","Stocke","Stöcken","umlaut","o → ö + -e"],
+["Topf","der","Töpfe","Topfe","Töpfen","umlaut","o → ö + -e"],
+["Ton","der","Töne","Tone","Tönen","umlaut","o → ö + -e"],
+["Zopf","der","Zöpfe","Zopfe","Zöpfen","umlaut","o → ö + -e"],
+["Hof","der","Höfe","Hofe","Höfen","umlaut","o → ö + -e"],
+["Wort","das","Wörter","Worter","Wörtern","umlaut","o → ö + -er (Einzelwörter)"],
+["Loch","das","Löcher","Locher","Löchern","umlaut","o → ö + -er"],
+["Korn","das","Körner","Korner","Körnern","umlaut","o → ö + -er"],
+["Dorf","das","Dörfer","Dorfer","Dörfern","umlaut","o → ö + -er"],
+["Schloss","das","Schlösser","Schlosser","Schlössern","umlaut","o → ö + -er"],
+["Volk","das","Völker","Volker","Völkern","umlaut","o → ö + -er"],
+["Frosch","der","Frösche","Frosche","Fröschen","umlaut","o → ö + -e"],
+["Knochen","der","Knochen","Knöchen","Knochens","zero","Kein Umlaut bei -en!"],
+["Stoß","der","Stöße","Stoße","Stößen","umlaut","o → ö + -e"],
+["Floß","das","Flöße","Floße","Flößen","umlaut","o → ö + -e"],
+["Kloß","der","Klöße","Kloße","Klößen","umlaut","o → ö + -e"],
+// === UMLAUT u→ü (~30) ===
+["Bund","der","Bünde","Bunde","Bünden","umlaut","u → ü + -e"],
+["Fluss","der","Flüsse","Flusse","Flüssen","umlaut","u → ü + -e"],
+["Fuß","der","Füße","Fuße","Füßen","umlaut","u → ü + -e"],
+["Grund","der","Gründe","Grunde","Gründen","umlaut","u → ü + -e"],
+["Kuss","der","Küsse","Kusse","Küssen","umlaut","u → ü + -e"],
+["Mund","der","Münder","Munder","Mündern","umlaut","u → ü + -er"],
+["Sprung","der","Sprünge","Sprunge","Sprüngen","umlaut","u → ü + -e"],
+["Stuhl","der","Stühle","Stuhle","Stühlen","umlaut","u → ü + -e"],
+["Sturm","der","Stürme","Sturme","Stürmen","umlaut","u → ü + -e"],
+["Turm","der","Türme","Turme","Türmen","umlaut","u → ü + -e"],
+["Wunsch","der","Wünsche","Wunsche","Wünschen","umlaut","u → ü + -e"],
+["Wurm","der","Würmer","Wurmer","Würmern","umlaut","u → ü + -er"],
+["Zug","der","Züge","Zuge","Zügen","umlaut","u → ü + -e"],
+["Kuh","die","Kühe","Kuhe","Kühen","umlaut","u → ü + -e"],
+["Kunst","die","Künste","Kunste","Künsten","umlaut","u → ü + -e"],
+["Luft","die","Lüfte","Lufte","Lüften","umlaut","u → ü + -e"],
+["Frucht","die","Früchte","Fruchte","Früchten","umlaut","u → ü + -e"],
+["Wurst","die","Würste","Wurste","Würsten","umlaut","u → ü + -e"],
+["Buch","das","Bücher","Bucher","Büchern","umlaut","u → ü + -er"],
+["Huhn","das","Hühner","Huhner","Hühnern","umlaut","u → ü + -er"],
+["Tuch","das","Tücher","Tucher","Tüchern","umlaut","u → ü + -er"],
+["Hut","der","Hüte","Hute","Hüten","umlaut","u → ü + -e"],
+["Flug","der","Flüge","Fluge","Flügen","umlaut","u → ü + -e"],
+["Pflug","der","Pflüge","Pfluge","Pflügen","umlaut","u → ü + -e"],
+["Geruch","der","Gerüche","Geruche","Gerüchen","umlaut","u → ü + -e"],
+["Bruch","der","Brüche","Bruche","Brüchen","umlaut","u → ü + -e"],
+["Fluch","der","Flüche","Fluche","Flüchen","umlaut","u → ü + -e"],
+["Genuss","der","Genüsse","Genusse","Genüssen","umlaut","u → ü + -e"],
+["Entschluss","der","Entschlüsse","Entschlusse","Entschlüssen","umlaut","u → ü + -e"],
+["Schluss","der","Schlüsse","Schlusse","Schlüssen","umlaut","u → ü + -e"],
+["Schuss","der","Schüsse","Schusse","Schüssen","umlaut","u → ü + -e"],
+["Gruß","der","Grüße","Gruße","Grüßen","umlaut","u → ü + -e"],
+["Fuchs","der","Füchse","Fuchse","Füchsen","umlaut","u → ü + -e"],
+["Strumpf","der","Strümpfe","Strumpfe","Strümpfen","umlaut","u → ü + -e"],
+["Sumpf","der","Sümpfe","Sumpfe","Sümpfen","umlaut","u → ü + -e"],
+["Stumpf","der","Stümpfe","Stumpfe","Stümpfen","umlaut","u → ü + -e"],
+["Umpf","der","Ümpfe","Umpfe","Ümpfen","umlaut","u → ü + -e"],
+["Trunk","der","Trünke","Trunke","Trünken","umlaut","u → ü + -e"],
+// === NO-UMLAUT (~55) ===
+["Hund","der","Hunde","Hünde","Hunden","no-umlaut","Kein Umlaut trotz -u-!"],
+["Tag","der","Tage","Täge","Tagen","no-umlaut","Kein Umlaut trotz -a-!"],
+["Arm","der","Arme","Ärme","Armen","no-umlaut","Kein Umlaut trotz -a-!"],
+["Punkt","der","Punkte","Pünkte","Punkten","no-umlaut","Kein Umlaut trotz -u-!"],
+["Stoff","der","Stoffe","Stöffe","Stoffen","no-umlaut","Kein Umlaut trotz -o-!"],
+["Schuh","der","Schuhe","Schühe","Schuhen","no-umlaut","Kein Umlaut trotz -u-!"],
+["Monat","der","Monate","Mönate","Monaten","no-umlaut","Kein Umlaut!"],
+["Verlag","der","Verlage","Verläge","Verlagen","no-umlaut","Kein Umlaut!"],
+["Abend","der","Abende","Äbende","Abenden","no-umlaut","Kein Umlaut!"],
+["Ruf","der","Rufe","Rüfe","Rufen","no-umlaut","Kein Umlaut!"],
+["Ort","der","Orte","Örte","Orten","no-umlaut","Kein Umlaut!"],
+["Stahl","der","Stahle","Stähle","Stahlen","no-umlaut","Kein Umlaut! (selten Pl.)"],
+["Schlag","der","Schläge","Schlage","Schlägen","umlaut","a → ä + -e (hat Umlaut!)"],
+["Pfad","der","Pfade","Pfäde","Pfaden","no-umlaut","Kein Umlaut!"],
+["Grad","der","Grade","Gräde","Graden","no-umlaut","Kein Umlaut!"],
+["Draht","der","Drähte","Drahte","Drähten","umlaut","a → ä (hat Umlaut!)"],
+["Staat","der","Staaten","Stääten","Staats","no-umlaut","Kein Umlaut, +en"],
+["Bart","der","Bärte","Barte","Bärten","umlaut","a → ä + -e (hat Umlaut!)"],
+["Markt","der","Märkte","Markte","Märkten","umlaut","a → ä + -e"],
+["Saft","der","Säfte","Safte","Säften","umlaut","a → ä + -e"],
+["Schrank","der","Schränke","Schranke","Schränken","umlaut","a → ä + -e"],
+["Traum","der","Träume","Traume","Träumen","umlaut","au → äu + -e"],
+["Baum","der","Bäume","Baume","Bäumen","umlaut","au → äu + -e"],
+["Raum","der","Räume","Raume","Räumen","umlaut","au → äu + -e"],
+["Zaun","der","Zäune","Zaune","Zäunen","umlaut","au → äu + -e"],
+["Strauch","der","Sträucher","Straucher","Sträuchern","umlaut","au → äu + -er"],
+["Lauf","der","Läufe","Laufe","Läufen","umlaut","au → äu + -e"],
+["Maus","die","Mäuse","Mause","Mäusen","umlaut","au → äu + -e"],
+["Laus","die","Läuse","Lause","Läusen","umlaut","au → äu + -e"],
+["Haut","die","Häute","Haute","Häuten","umlaut","au → äu + -e"],
+["Boot","das","Boote","Böte","Booten","no-umlaut","Kein Umlaut!"],
+["Wort","das","Worte","Wörte","Worten","no-umlaut","Worte = zusammenhängende Rede"],
+["Druck","der","Drucke","Drücke","Drucken","no-umlaut","Drucke (Prints), nicht Drücke"],
+["Durst","der","Durste","Dürste","Dursten","no-umlaut","Kaum Pl., aber kein Umlaut"],
+["Besuch","der","Besuche","Besüche","Besuchen","no-umlaut","Kein Umlaut!"],
+["Versuch","der","Versuche","Versüche","Versuchen","no-umlaut","Kein Umlaut!"],
+["Beruf","der","Berufe","Berüfe","Berufen","no-umlaut","Kein Umlaut!"],
+["Betrug","der","Betrüge","Betruge","Betrügen","umlaut","u → ü + -e (hat Umlaut!)"],
+["Erfolg","der","Erfolge","Erfölge","Erfolgen","no-umlaut","Kein Umlaut!"],
+["Verlust","der","Verluste","Verlüste","Verlusten","no-umlaut","Kein Umlaut!"],
+["Ausdruck","der","Ausdrücke","Ausdrucke","Ausdrücken","umlaut","u → ü + -e (hat Umlaut!)"],
+["Eindruck","der","Eindrücke","Eindrucke","Eindrücken","umlaut","u → ü + -e"],
+["Geruch","der","Gerüche","Geruche","Gerüchen","umlaut","u → ü + -e"],
+["Gebrauch","der","Gebräuche","Gebrauche","Gebräuchen","umlaut","au → äu + -e"],
+// === LATIN/GREEK (~100) ===
+["Thema","das","Themen","Themas","Themata","latin","Griechisch: -a → -en"],
+["Museum","das","Museen","Museums","Museume","latin","-um → -een"],
+["Visum","das","Visa","Visums","Visen","latin","-um → -a"],
+["Praktikum","das","Praktika","Praktikums","Praktiken","latin","-um → -a"],
+["Studium","das","Studien","Studiums","Studien","latin","-um → -ien"],
+["Zentrum","das","Zentren","Zentrums","Zentrume","latin","-um → -en"],
+["Datum","das","Daten","Datums","Datume","latin","-um → -en"],
+["Album","das","Alben","Albums","Albume","latin","-um → -en"],
+["Antibiotikum","das","Antibiotika","Antibiotikums","Antibiotiken","latin","-um → -a"],
+["Aquarium","das","Aquarien","Aquariums","Aquariume","latin","-um → -ien"],
+["Auditorium","das","Auditorien","Auditoriums","Auditoriume","latin","-um → -ien"],
+["Curriculum","das","Curricula","Curriculums","Curriculen","latin","-um → -a"],
+["Gymnasium","das","Gymnasien","Gymnasiums","Gymnasiume","latin","-um → -ien"],
+["Individuum","das","Individuen","Individuums","Individuume","latin","-uum → -uen"],
+["Jubiläum","das","Jubiläen","Jubiläums","Jubiläume","latin","-um → -en"],
+["Kriterium","das","Kriterien","Kriteriums","Kriteriume","latin","-um → -ien"],
+["Laboratorium","das","Laboratorien","Laboratoriums","Laboratoriume","latin","-um → -ien"],
+["Maximum","das","Maxima","Maximums","Maximen","latin","-um → -a"],
+["Minimum","das","Minima","Minimums","Minimen","latin","-um → -a"],
+["Ministerium","das","Ministerien","Ministeriums","Ministeriume","latin","-um → -ien"],
+["Podium","das","Podien","Podiums","Podiume","latin","-um → -ien"],
+["Stipendium","das","Stipendien","Stipendiums","Stipendiume","latin","-um → -ien"],
+["Stadium","das","Stadien","Stadiums","Stadiume","latin","-um → -ien"],
+["Symposium","das","Symposien","Symposiums","Symposiume","latin","-um → -ien"],
+["Universum","das","Universen","Universums","Universume","latin","-um → -en"],
+["Atlas","der","Atlanten","Atlasse","Atlasen","latin","Griechisch: unregelmäßig"],
+["Globus","der","Globen","Globusse","Globi","latin","-us → -en"],
+["Kaktus","der","Kakteen","Kaktusse","Kakti","latin","-us → -een"],
+["Modus","der","Modi","Modusse","Moden","latin","-us → -i"],
+["Radius","der","Radien","Radiusse","Radi","latin","-us → -ien"],
+["Rhythmus","der","Rhythmen","Rhythmusse","Rhythmi","latin","-mus → -men"],
+["Zyklus","der","Zyklen","Zyklusse","Zykli","latin","-us → -en"],
+["Status","der","Status","Statusse","Stati","latin","Bleibt unverändert!"],
+["Bonus","der","Boni","Bonusse","Bonen","latin","-us → -i"],
+["Terminus","der","Termini","Terminusse","Terminen","latin","-us → -i"],
+["Fokus","der","Fokusse","Foki","Foken","latin","-us → -usse (eingedeutscht)"],
+["Index","der","Indizes","Indexe","Indexen","latin","-ex → -izes"],
+["Kodex","der","Kodizes","Kodexe","Kodexen","latin","-ex → -izes"],
+["Firma","die","Firmen","Firmas","Firmae","latin","-a → -en"],
+["Villa","die","Villen","Villas","Villae","latin","-a → -en"],
+["Pizza","die","Pizzen","Pizzas","Pizze","latin","-a → -en (eingedeutscht)"],
+["Praxis","die","Praxen","Praxise","Praxisen","latin","-is → -en"],
+["Komma","das","Kommata","Kommas","Kommen","latin","-a → -ata (griechisch)"],
+["Lexikon","das","Lexika","Lexikons","Lexikonen","latin","-on → -a"],
+["Paradoxon","das","Paradoxa","Paradoxons","Paradoxonen","latin","-on → -a"],
+["Mythos","der","Mythen","Mythose","Mythi","latin","-os → -en"],
+["Kosmos","der","Kosmen","Kosmose","Kosmi","latin","-os → -en"],
+["Topos","der","Topoi","Topose","Topen","latin","-os → -oi"],
+["Organismus","der","Organismen","Organismusse","Organismi","latin","-mus → -men"],
+["Mechanismus","der","Mechanismen","Mechanismusse","Mechanismi","latin","-mus → -men"],
+["Journalismus","der","Journalismen","Journalismusse","Journalismi","latin","-mus → -men"],
+["Dogma","das","Dogmen","Dogmas","Dogmata","latin","-a → -en"],
+["Trauma","das","Traumata","Traumas","Traumen","latin","-a → -ata"],
+["Drama","das","Dramen","Dramas","Dramata","latin","-a → -en"],
+["Klima","das","Klimata","Klimas","Klimen","latin","-a → -ata"],
+["Schema","das","Schemata","Schemas","Schemen","latin","-a → -ata"],
+["Stigma","das","Stigmata","Stigmas","Stigmen","latin","-a → -ata"],
+["Dilemma","das","Dilemmata","Dilemmas","Dilemmen","latin","-a → -ata"],
+["Pharma","die","Pharmata","Pharmas","Pharmen","latin","-a → -ata"],
+["Axiom","das","Axiome","Axioms","Axiomen","latin","-om → -ome"],
+["Phantom","das","Phantome","Phantoms","Phantomen","latin","-om → -ome"],
+["Symptom","das","Symptome","Symptoms","Symptomen","latin","-om → -ome"],
+["Embargo","das","Embargos","Embargen","Embargoen","loan","-o → -os"],
+["Espresso","der","Espressos","Espressen","Espressoi","loan","-o → -os"],
+["Motto","das","Mottos","Motten","Mottoi","loan","-o → -os"],
+["Fresko","das","Fresken","Freskos","Freski","latin","-o → -en"],
+["Cello","das","Celli","Cellos","Cellen","latin","-o → -i (ital.)"],
+["Tempo","das","Tempi","Tempos","Tempen","latin","-o → -i (Musik)"],
+["Solo","das","Soli","Solos","Solen","latin","-o → -i"],
+["Risiko","das","Risiken","Risikos","Risiki","latin","-o → -iken"],
+["Konto","das","Konten","Kontos","Konti","latin","-o → -en"],
+// === LOANWORDS / -S PLURALS (~70) ===
+["Auto","das","Autos","Auten","Autoe","loan","-s Plural (Fremdwort)"],
+["Foto","das","Fotos","Foten","Fotoe","loan","-s Plural"],
+["Kino","das","Kinos","Kinen","Kinoe","loan","-s Plural"],
+["Radio","das","Radios","Radien","Radioe","loan","-s Plural"],
+["Park","der","Parks","Parke","Parken","loan","-s Plural"],
+["Chef","der","Chefs","Chefe","Chefen","loan","-s Plural (franz.)"],
+["Team","das","Teams","Teame","Teamen","loan","-s Plural (engl.)"],
+["Job","der","Jobs","Jobe","Joben","loan","-s Plural (engl.)"],
+["Hobby","das","Hobbys","Hobbies","Hobbye","loan","-ys (nicht -ies im Deutschen!)"],
+["Streik","der","Streiks","Streike","Streiken","loan","-s Plural"],
+["Steak","das","Steaks","Steake","Steaken","loan","-s Plural (engl.)"],
+["Oma","die","Omas","Omen","Omae","loan","-s Plural"],
+["Opa","der","Opas","Open","Opae","loan","-s Plural"],
+["Baby","das","Babys","Babies","Babyen","loan","-ys (nicht -ies!)"],
+["Party","die","Partys","Parties","Partyen","loan","-ys (nicht -ies!)"],
+["Pulli","der","Pullis","Pullien","Pullise","loan","-s Plural"],
+["Handy","das","Handys","Handies","Handyen","loan","-ys (nicht -ies!)"],
+["Laptop","der","Laptops","Laptope","Laptopen","loan","-s Plural (engl.)"],
+["Büro","das","Büros","Büren","Büroe","loan","-s Plural (franz.)"],
+["Café","das","Cafés","Cafeen","Caféen","loan","-s Plural (franz.)"],
+["Restaurant","das","Restaurants","Restaurante","Restauranten","loan","-s Plural (franz.)"],
+["Hotel","das","Hotels","Hotele","Hotelen","loan","-s Plural"],
+["Taxi","das","Taxis","Taxien","Taxie","loan","-s Plural"],
+["Sofa","das","Sofas","Sofen","Sofae","loan","-s Plural"],
+["Niveau","das","Niveaus","Niveaue","Niveauen","loan","-s Plural (franz.)"],
+["Plateau","das","Plateaus","Plateaue","Plateauen","loan","-s Plural (franz.)"],
+["Detail","das","Details","Detaile","Detailen","loan","-s Plural (franz.)"],
+["Porträt","das","Porträts","Porträte","Porträten","loan","-s Plural"],
+["Garage","die","Garagen","Garages","Garagen","loan","-e → -en (franz.)"],
+["Etage","die","Etagen","Etages","Etagene","loan","-e → -en (franz.)"],
+["Balkon","der","Balkone","Balkons","Balkonen","loan","-e oder -s"],
+["Friseur","der","Friseure","Friseurs","Friseuren","loan","-e (franz.)"],
+["Ingenieur","der","Ingenieure","Ingenieurs","Ingenieuren","loan","-e (franz.)"],
+["Dessert","das","Desserts","Desserte","Desserten","loan","-s Plural (franz.)"],
+["Bonbon","das","Bonbons","Bonbone","Bonbonen","loan","-s Plural (franz.)"],
+["Croissant","das","Croissants","Croissante","Croissanten","loan","-s Plural (franz.)"],
+["Trottoir","das","Trottoirs","Trottoire","Trottoiren","loan","-s Plural (franz.)"],
+["Filet","das","Filets","Filete","Fileten","loan","-s Plural (franz.)"],
+["Arrangement","das","Arrangements","Arrangemente","Arrangementen","loan","-s Plural (franz.)"],
+["Apartment","das","Apartments","Apartmente","Apartmenten","loan","-s Plural (engl.)"],
+["Clown","der","Clowns","Clowne","Clownen","loan","-s Plural (engl.)"],
+["Container","der","Container","Containers","Containern","zero","Fremdwort auf -er: unverändert"],
+["Manager","der","Manager","Managers","Managern","zero","Fremdwort auf -er: unverändert"],
+["Joker","der","Joker","Jokers","Jokern","zero","Fremdwort auf -er: unverändert"],
+["Bestseller","der","Bestseller","Bestsellers","Bestsellern","zero","Fremdwort auf -er: unverändert"],
+["Thriller","der","Thriller","Thrillers","Thrillern","zero","Fremdwort auf -er: unverändert"],
+["Pullover","der","Pullover","Pullovers","Pullovern","zero","Fremdwort auf -er: unverändert"],
+["Ometer","das","Meter","Meters","Metern","zero","Fremdwort auf -er: unverändert"],
+["Semester","das","Semester","Semesters","Semestern","zero","Fremdwort auf -er: unverändert"],
+["Kilometer","der","Kilometer","Kilometers","Kilomtern","zero","Fremdwort auf -er: unverändert"],
+// === IRREGULAR (~120) ===
+["Bau","der","Bauten","Baue","Baus","irregular","Sonderform: -ten"],
+["Strauß","der","Sträuße","Strauße","Straußen","irregular","au → äu + -e"],
+["Herz","das","Herzen","Herze","Herzs","irregular","Sonderform: -en"],
+["See","der","Seen","Sees","Seee","irregular","Sonderform: -n"],
+["Schmerz","der","Schmerzen","Schmerze","Schmerzs","irregular","-en (schwache Deklination)"],
+["Staat","der","Staaten","Stäte","Staats","irregular","-en Plural"],
+["Nerv","der","Nerven","Nerve","Nervs","irregular","-en Plural"],
+["Muskel","der","Muskeln","Muskel","Muskels","irregular","-n (nicht unverändert!)"],
+["Pantoffel","der","Pantoffeln","Pantoffel","Pantoffels","irregular","-n"],
+["Stachel","der","Stacheln","Stachel","Stachels","irregular","-n"],
+["Auge","das","Augen","Auges","Äugen","irregular","-n Plural"],
+["Bett","das","Betten","Bette","Betts","irregular","-en Plural"],
+["Ende","das","Enden","Endes","Ände","irregular","-n Plural"],
+["Hemd","das","Hemden","Hemde","Hemds","irregular","-en Plural"],
+["Interesse","das","Interessen","Interesses","Interessene","irregular","-n Plural"],
+["Insekt","das","Insekten","Insekte","Insekts","irregular","-en Plural"],
+["Juwel","das","Juwelen","Juwele","Juwels","irregular","-en Plural"],
+["Typ","der","Typen","Type","Typs","irregular","-en Plural"],
+["Gedanke","der","Gedanken","Gedankes","Gedänke","irregular","-n Plural"],
+["Name","der","Namen","Namens","Näme","irregular","-n Plural"],
+["Buchstabe","der","Buchstaben","Buchstabes","Buchstäbe","irregular","-n Plural"],
+["Friede","der","Frieden","Friedes","Friede","irregular","-n Plural"],
+["Wille","der","Willen","Willes","Wille","irregular","-n Plural"],
+["Funke","der","Funken","Funkes","Fünke","irregular","-n Plural"],
+["Glaube","der","Glauben","Glaubes","Gläube","irregular","-n Plural"],
+["Haufe","der","Haufen","Haufes","Häufe","irregular","-n Plural"],
+["Friede","der","Frieden","Friedes","Friede","irregular","-n Plural"],
+["Drache","der","Drachen","Draches","Dräche","irregular","-n (schwach)"],
+["Löwe","der","Löwen","Löwes","Löwe","irregular","-n (schwach)"],
+["Affe","der","Affen","Affes","Äffe","irregular","-n (schwach)"],
+["Hase","der","Hasen","Hases","Häse","irregular","-n (schwach)"],
+["Junge","der","Jungen","Junges","Jünge","irregular","-n (schwach)"],
+["Kunde","der","Kunden","Kundes","Künde","irregular","-n (schwach)"],
+["Neffe","der","Neffen","Neffes","Neffe","irregular","-n (schwach)"],
+["Riese","der","Riesen","Rieses","Riese","irregular","-n (schwach)"],
+["Zeuge","der","Zeugen","Zeuges","Zeuge","irregular","-n (schwach)"],
+["Kollege","der","Kollegen","Kolleges","Kollege","irregular","-n (schwach)"],
+["Bote","der","Boten","Botes","Böte","irregular","-n (schwach)"],
+["Erbe","der","Erben","Erbes","Erbe","irregular","-n (schwach)"],
+["Experte","der","Experten","Expertes","Experte","irregular","-n (schwach)"],
+["Laie","der","Laien","Laies","Laie","irregular","-n (schwach)"],
+["Sklave","der","Sklaven","Sklaves","Sklave","irregular","-n (schwach)"],
+["Hirte","der","Hirten","Hirtes","Hirte","irregular","-n (schwach)"],
+["Bär","der","Bären","Bäre","Bärs","irregular","-en (schwach)"],
+["Held","der","Helden","Helde","Helds","irregular","-en (schwach)"],
+["Mensch","der","Menschen","Mensche","Menschs","irregular","-en (schwach)"],
+["Prinz","der","Prinzen","Prinze","Prinzs","irregular","-en (schwach)"],
+["Fürst","der","Fürsten","Fürste","Fürsts","irregular","-en (schwach)"],
+["Graf","der","Grafen","Grafe","Grafs","irregular","-en (schwach)"],
+["Herr","der","Herren","Herre","Herrs","irregular","-en (schwach)"],
+["Bauer","der","Bauern","Bauere","Bauers","irregular","-n (schwach)"],
+["Nachbar","der","Nachbarn","Nachbare","Nachbars","irregular","-n (schwach)"],
+["Architekt","der","Architekten","Architekts","Architekte","irregular","-en (schwach, Fremdwort)"],
+["Demokrat","der","Demokraten","Demokrats","Demokrate","irregular","-en (schwach)"],
+["Diplomat","der","Diplomaten","Diplomats","Diplomate","irregular","-en (schwach)"],
+["Journalist","der","Journalisten","Journalists","Journaliste","irregular","-en (schwach)"],
+["Komponist","der","Komponisten","Komponists","Komponiste","irregular","-en (schwach)"],
+["Polizist","der","Polizisten","Polizists","Poliziste","irregular","-en (schwach)"],
+["Sozialist","der","Sozialisten","Sozialists","Sozialiste","irregular","-en (schwach)"],
+["Terrorist","der","Terroristen","Terrorists","Terroriste","irregular","-en (schwach)"],
+["Tourist","der","Touristen","Tourists","Touriste","irregular","-en (schwach)"],
+["Student","der","Studenten","Students","Studente","irregular","-en (schwach)"],
+["Patient","der","Patienten","Patients","Patiente","irregular","-en (schwach)"],
+["Präsident","der","Präsidenten","Präsidents","Präsidente","irregular","-en (schwach)"],
+["Produzent","der","Produzenten","Produzents","Produzente","irregular","-en (schwach)"],
+["Dirigent","der","Dirigenten","Dirigents","Dirigente","irregular","-en (schwach)"],
+["Elefant","der","Elefanten","Elefants","Elefante","irregular","-en (schwach)"],
+["Diamant","der","Diamanten","Diamants","Diamante","irregular","-en (schwach)"],
+["Konsonant","der","Konsonanten","Konsonants","Konsonante","irregular","-en (schwach)"],
+["Emigrant","der","Emigranten","Emigrants","Emigrante","irregular","-en (schwach)"],
+["Philosoph","der","Philosophen","Philosophs","Philosophe","irregular","-en (schwach)"],
+["Fotograf","der","Fotografen","Fotografs","Fotografe","irregular","-en (schwach)"],
+["Paragraph","der","Paragraphen","Paragraphs","Paragraphe","irregular","-en (schwach)"],
+["Automat","der","Automaten","Automats","Automate","irregular","-en (schwach)"],
+["Soldat","der","Soldaten","Soldats","Soldate","irregular","-en (schwach)"],
+["Kamerad","der","Kameraden","Kamerads","Kamerade","irregular","-en (schwach)"],
+["Pirat","der","Piraten","Pirats","Pirate","irregular","-en (schwach)"],
+["Planet","der","Planeten","Planets","Planete","irregular","-en (schwach)"],
+["Komet","der","Kometen","Komets","Komete","irregular","-en (schwach)"],
+["Magnet","der","Magneten","Magnets","Magnete","irregular","-en (schwach)"],
+// === MEANING CHANGE (~25) ===
+["Bank","die","Banken","Bänke","Banks","irregular","Banken (Geldinstitute)"],
+["Wort","das","Wörter","Worte","Worts","irregular","Wörter (Einzelwörter)"],
+["Band","der","Bände","Bänder","Bands","irregular","Bände (Buchbände)"],
+["Mutter","die","Muttern","Mütter","Mutters","irregular","Muttern (Schraubenmuttern)"],
+["Druck","der","Drücke","Drucke","Drucks","irregular","Drücke (Kräfte)"],
+["Gesicht","das","Gesichter","Gesichte","Gesichts","irregular","Gesichter (Gesichter)"],
+["Strauß","der","Sträuße","Strauße","Straußs","irregular","Sträuße (Blumensträuße)"],
+["Steuer","das","Steuer","Steuern","Steuers","zero","Steuer (Lenkräder)"],
+["Steuer","die","Steuern","Steuer","Steuers","irregular","Steuern (Abgaben)"],
+["Schild","das","Schilder","Schilde","Schilds","irregular","Schilder (Zeichen)"],
+["Schild","der","Schilde","Schilder","Schilds","irregular","Schilde (Schutzschilde)"],
+["Tor","das","Tore","Töre","Tors","no-umlaut","Tore (Türen/Fußballtore)"],
+["Tor","der","Toren","Tors","Töre","irregular","Toren (dumme Menschen)"],
+["Erbe","das","Erbschaften","Erben","Erbes","irregular","Erbschaften/das Erbe (Vermächtnis)"],
+["Leiter","der","Leiter","Leitern","Leiters","zero","Leiter (Chefs)"],
+["Leiter","die","Leitern","Leiter","Leiters","irregular","Leitern (Treppen)"],
+// === FEMININE -e → -en (~60) ===
+["Blume","die","Blumen","Blumee","Blümen","irregular","-e → -en"],
+["Straße","die","Straßen","Straßes","Sträße","irregular","-e → -en"],
+["Schule","die","Schulen","Schules","Schülen","irregular","-e → -en"],
+["Kirche","die","Kirchen","Kirches","Kürche","irregular","-e → -en"],
+["Brücke","die","Brücken","Brückes","Brückene","irregular","-e → -en"],
+["Decke","die","Decken","Deckes","Dücke","irregular","-e → -en"],
+["Ecke","die","Ecken","Eckes","Ücke","irregular","-e → -en"],
+["Farbe","die","Farben","Farbes","Färbe","irregular","-e → -en"],
+["Lampe","die","Lampen","Lampes","Lämpe","irregular","-e → -en"],
+["Lippe","die","Lippen","Lippes","Lüppe","irregular","-e → -en"],
+["Puppe","die","Puppen","Puppes","Püppe","irregular","-e → -en"],
+["Tasche","die","Taschen","Tasches","Täsche","irregular","-e → -en"],
+["Flasche","die","Flaschen","Flasches","Fläsche","irregular","-e → -en"],
+["Masche","die","Maschen","Masches","Mäsche","irregular","-e → -en"],
+["Katze","die","Katzen","Katzes","Kätze","irregular","-e → -en"],
+["Kerze","die","Kerzen","Kerzes","Kürze","irregular","-e → -en"],
+["Mütze","die","Mützen","Mützes","Mützene","irregular","-e → -en"],
+["Pfütze","die","Pfützen","Pfützes","Pfützene","irregular","-e → -en"],
+["Grenze","die","Grenzen","Grenzes","Grenzene","irregular","-e → -en"],
+["Münze","die","Münzen","Münzes","Münzene","irregular","-e → -en"],
+["Wiese","die","Wiesen","Wieses","Wüse","irregular","-e → -en"],
+["Reise","die","Reisen","Reises","Rüse","irregular","-e → -en"],
+["Weise","die","Weisen","Weises","Wüse","irregular","-e → -en"],
+["Bühne","die","Bühnen","Bühnes","Bühnene","irregular","-e → -en"],
+["Krone","die","Kronen","Krones","Krönene","irregular","-e → -en"],
+["Dose","die","Dosen","Doses","Döse","irregular","-e → -en"],
+["Hose","die","Hosen","Hoses","Höse","irregular","-e → -en"],
+["Rose","die","Rosen","Roses","Röse","irregular","-e → -en"],
+["Nase","die","Nasen","Nases","Näse","irregular","-e → -en"],
+["Vase","die","Vasen","Vases","Väse","irregular","-e → -en"],
+["Klasse","die","Klassen","Klasses","Klässe","irregular","-e → -en"],
+["Masse","die","Massen","Masses","Mässe","irregular","-e → -en"],
+["Kasse","die","Kassen","Kasses","Kässe","irregular","-e → -en"],
+["Tasse","die","Tassen","Tasses","Tässe","irregular","-e → -en"],
+// === FEMININE -ung, -heit, -keit, -schaft, -ion (~60) ===
+["Zeitung","die","Zeitungen","Zeitungs","Zeitungene","irregular","-ung → -ungen"],
+["Wohnung","die","Wohnungen","Wohnungs","Wohnungene","irregular","-ung → -ungen"],
+["Ordnung","die","Ordnungen","Ordnungs","Ordnungene","irregular","-ung → -ungen"],
+["Lösung","die","Lösungen","Lösungs","Lösungene","irregular","-ung → -ungen"],
+["Meinung","die","Meinungen","Meinungs","Meinungene","irregular","-ung → -ungen"],
+["Leitung","die","Leitungen","Leitungs","Leitungene","irregular","-ung → -ungen"],
+["Richtung","die","Richtungen","Richtungs","Richtungene","irregular","-ung → -ungen"],
+["Sendung","die","Sendungen","Sendungs","Sendungene","irregular","-ung → -ungen"],
+["Stellung","die","Stellungen","Stellungs","Stellungene","irregular","-ung → -ungen"],
+["Verbindung","die","Verbindungen","Verbindungs","Verbindungene","irregular","-ung → -ungen"],
+["Vorstellung","die","Vorstellungen","Vorstellungs","Vorstellungene","irregular","-ung → -ungen"],
+["Bewegung","die","Bewegungen","Bewegungs","Bewegungene","irregular","-ung → -ungen"],
+["Bedeutung","die","Bedeutungen","Bedeutungs","Bedeutungene","irregular","-ung → -ungen"],
+["Freiheit","die","Freiheiten","Freiheits","Freiheite","irregular","-heit → -heiten"],
+["Krankheit","die","Krankheiten","Krankheits","Krankheite","irregular","-heit → -heiten"],
+["Schönheit","die","Schönheiten","Schönheits","Schönheite","irregular","-heit → -heiten"],
+["Wahrheit","die","Wahrheiten","Wahrheits","Wahrheite","irregular","-heit → -heiten"],
+["Gesundheit","die","Gesundheiten","Gesundheits","Gesundheite","irregular","-heit → -heiten"],
+["Sicherheit","die","Sicherheiten","Sicherheits","Sicherheite","irregular","-heit → -heiten"],
+["Möglichkeit","die","Möglichkeiten","Möglichkeits","Möglichkeite","irregular","-keit → -keiten"],
+["Schwierigkeit","die","Schwierigkeiten","Schwierigkeits","Schwierigkeite","irregular","-keit → -keiten"],
+["Fähigkeit","die","Fähigkeiten","Fähigkeits","Fähigkeite","irregular","-keit → -keiten"],
+["Geschwindigkeit","die","Geschwindigkeiten","Geschwindigkeits","Geschwindigkeite","irregular","-keit → -keiten"],
+["Tätigkeit","die","Tätigkeiten","Tätigkeits","Tätigkeite","irregular","-keit → -keiten"],
+["Eigenschaft","die","Eigenschaften","Eigenschafts","Eigenschafte","irregular","-schaft → -schaften"],
+["Gesellschaft","die","Gesellschaften","Gesellschafts","Gesellschafte","irregular","-schaft → -schaften"],
+["Wissenschaft","die","Wissenschaften","Wissenschafts","Wissenschafte","irregular","-schaft → -schaften"],
+["Wirtschaft","die","Wirtschaften","Wirtschafts","Wirtschafte","irregular","-schaft → -schaften"],
+["Landschaft","die","Landschaften","Landschafts","Landschafte","irregular","-schaft → -schaften"],
+["Mannschaft","die","Mannschaften","Mannschafts","Mannschafte","irregular","-schaft → -schaften"],
+["Botschaft","die","Botschaften","Botschafts","Botschafte","irregular","-schaft → -schaften"],
+["Nation","die","Nationen","Nations","Natione","irregular","-ion → -ionen"],
+["Station","die","Stationen","Stations","Statione","irregular","-ion → -ionen"],
+["Situation","die","Situationen","Situations","Situatione","irregular","-ion → -ionen"],
+["Information","die","Informationen","Informations","Informatione","irregular","-ion → -ionen"],
+["Tradition","die","Traditionen","Traditions","Traditione","irregular","-ion → -ionen"],
+["Funktion","die","Funktionen","Funktions","Funktione","irregular","-ion → -ionen"],
+["Lektion","die","Lektionen","Lektions","Lektione","irregular","-ion → -ionen"],
+["Religion","die","Religionen","Religions","Religione","irregular","-ion → -ionen"],
+["Revolution","die","Revolutionen","Revolutions","Revolutione","irregular","-ion → -ionen"],
+["Diskussion","die","Diskussionen","Diskussions","Diskussione","irregular","-ion → -ionen"],
+// === REGULAR -e PLURALS (~50) ===
+["Tisch","der","Tische","Tischen","Tischs","irregular","-e Plural"],
+["Hund","der","Hunde","Hünde","Hunden","no-umlaut","Kein Umlaut!"],
+["Brief","der","Briefe","Briefen","Briefs","irregular","-e Plural"],
+["Freund","der","Freunde","Freünde","Freunds","no-umlaut","-e, kein Umlaut"],
+["Feind","der","Feinde","Feünde","Feinds","no-umlaut","-e, kein Umlaut"],
+["Stein","der","Steine","Steinen","Steins","irregular","-e Plural"],
+["Wein","der","Weine","Weinen","Weins","irregular","-e Plural"],
+["Bein","das","Beine","Beinen","Beins","irregular","-e Plural"],
+["Schwein","das","Schweine","Schweinen","Schweins","irregular","-e Plural"],
+["Schein","der","Scheine","Scheinen","Scheins","irregular","-e Plural"],
+["Verein","der","Vereine","Vereinen","Vereins","irregular","-e Plural"],
+["Pferd","das","Pferde","Pferden","Pferds","irregular","-e Plural"],
+["Werk","das","Werke","Werken","Werks","irregular","-e Plural"],
+["Fest","das","Feste","Festen","Fests","irregular","-e Plural"],
+["Zelt","das","Zelte","Zelten","Zelts","irregular","-e Plural"],
+["Feld","das","Felder","Felden","Felds","irregular","-er Plural"],
+["Bild","das","Bilder","Bilden","Bilds","irregular","-er Plural"],
+["Kind","das","Kinder","Kinden","Kinds","irregular","-er Plural"],
+["Kleid","das","Kleider","Kleiden","Kleids","irregular","-er Plural"],
+["Lied","das","Lieder","Lieden","Lieds","irregular","-er Plural"],
+["Rind","das","Rinder","Rinden","Rinds","irregular","-er Plural"],
+["Schild","das","Schilder","Schilden","Schilds","irregular","-er Plural"],
+["Ei","das","Eier","Eien","Eis","irregular","-er Plural"],
+["Geld","das","Gelder","Gelden","Gelds","irregular","-er Plural"],
+["Gemüt","das","Gemüter","Gemüten","Gemüts","irregular","-er Plural"],
+["Geschlecht","das","Geschlechter","Geschlechten","Geschlechts","irregular","-er Plural"],
+["Gewicht","das","Gewichte","Gewichten","Gewichts","irregular","-e Plural"],
+["Gift","das","Gifte","Giften","Gifts","irregular","-e Plural"],
+["Glied","das","Glieder","Glieden","Glieds","irregular","-er Plural"],
+["Netz","das","Netze","Netzen","Netzs","irregular","-e Plural"],
+["Regal","das","Regale","Regalen","Regals","irregular","-e Plural"],
+["Tier","das","Tiere","Tieren","Tiers","irregular","-e Plural"],
+["Ziel","das","Ziele","Zielen","Ziels","irregular","-e Plural"],
+["Spiel","das","Spiele","Spielen","Spiels","irregular","-e Plural"],
+["Jahr","das","Jahre","Jahren","Jahrs","irregular","-e Plural"],
+["Haar","das","Haare","Haaren","Haars","irregular","-e Plural"],
+["Paar","das","Paare","Paaren","Paars","irregular","-e Plural"],
+["Meer","das","Meere","Meeren","Meers","irregular","-e Plural"],
+["Heer","das","Heere","Heeren","Heers","irregular","-e Plural"],
+["Kreuz","das","Kreuze","Kreuzen","Kreuzs","irregular","-e Plural"],
+["Salz","das","Salze","Salzen","Salzs","irregular","-e Plural"],
+["Herz","das","Herzen","Herze","Herzs","irregular","-en Plural"],
+["Ohr","das","Ohren","Ohre","Ohrs","irregular","-en Plural"],
+["Brot","das","Brote","Broten","Brots","irregular","-e Plural"],
+["Schaf","das","Schafe","Schafen","Schafs","irregular","-e Plural"],
+["Maß","das","Maße","Mäße","Maßen","no-umlaut","-e, kein Umlaut"],
+["Floß","das","Flöße","Floße","Flößen","umlaut","o → ö + -e"],
+["Schloss","das","Schlösser","Schlosser","Schlössern","umlaut","o → ö + -er"],
+// === FEMININE -in → -innen ===
+["Lehrerin","die","Lehrerinnen","Lehrerins","Lehrerine","irregular","-in → -innen"],
+["Ärztin","die","Ärztinnen","Ärztins","Ärztine","irregular","-in → -innen"],
+["Freundin","die","Freundinnen","Freundins","Freundine","irregular","-in → -innen"],
+["Schülerin","die","Schülerinnen","Schülerins","Schülerine","irregular","-in → -innen"],
+["Kollegin","die","Kolleginnen","Kollegins","Kollegine","irregular","-in → -innen"],
+["Studentin","die","Studentinnen","Studentins","Studentine","irregular","-in → -innen"],
+["Königin","die","Königinnen","Königins","Königine","irregular","-in → -innen"],
+["Nachbarin","die","Nachbarinnen","Nachbarins","Nachbarine","irregular","-in → -innen"],
+["Chefin","die","Chefinnen","Chefins","Chefine","irregular","-in → -innen"],
+["Sängerin","die","Sängerinnen","Sängerins","Sängerine","irregular","-in → -innen"],
+// === TRICKY MISC ===
+["Elter","das","Eltern","Elters","Eltere","irregular","Fast nur Plural: Eltern"],
+["Ferien","die","Ferien","Ferien","Ferien","irregular","Nur Plural!"],
+["Leute","die","Leute","Leuten","Leutes","irregular","Nur Plural!"],
+["Kosten","die","Kosten","Kostens","Kostene","irregular","Nur Plural!"],
+["Geschwister","die","Geschwister","Geschwisters","Geschwistern","irregular","Nur Plural!"],
+["Möbel","die","Möbel","Möbeln","Möbels","irregular","Meist nur Plural"],
+["Brille","die","Brillen","Brillen","Brilles","irregular","Singular trotz -e!"],
+["Schere","die","Scheren","Scheres","Scherene","irregular","-e → -en"],
+["Treppe","die","Treppen","Treppes","Treppene","irregular","-e → -en"],
+["Sonne","die","Sonnen","Sonnes","Sonnene","irregular","-e → -en"],
+["Wolke","die","Wolken","Wolkes","Wolkene","irregular","-e → -en"],
+["Erde","die","Erden","Erdes","Erdene","irregular","-e → -en"],
+["Seite","die","Seiten","Seites","Seitene","irregular","-e → -en"],
+["Stelle","die","Stellen","Stelles","Stellene","irregular","-e → -en"],
+["Quelle","die","Quellen","Quelles","Quellene","irregular","-e → -en"],
+["Grille","die","Grillen","Grilles","Grillene","irregular","-e → -en"],
+["Schnalle","die","Schnallen","Schnalles","Schnallene","irregular","-e → -en"],
+["Pille","die","Pillen","Pilles","Pillene","irregular","-e → -en"],
+["Welle","die","Wellen","Welles","Wellene","irregular","-e → -en"],
+["Zelle","die","Zellen","Zelles","Zellene","irregular","-e → -en"],
+["Tabelle","die","Tabellen","Tabelles","Tabellene","irregular","-e → -en"],
+["Falle","die","Fallen","Falles","Fallene","irregular","-e → -en"],
+["Halle","die","Hallen","Halles","Hallene","irregular","-e → -en"],
+["Wolle","die","Wollen","Wolles","Wollene","irregular","-e → -en (selten)"],
+["Rolle","die","Rollen","Rolles","Rollene","irregular","-e → -en"],
+["Kontrolle","die","Kontrollen","Kontrolles","Kontrollene","irregular","-e → -en"],
+["Kartoffel","die","Kartoffeln","Kartoffel","Kartoffels","irregular","-n"],
+["Semmel","die","Semmeln","Semmel","Semmels","irregular","-n"],
+["Schüssel","die","Schüsseln","Schüssel","Schüssels","irregular","-n"],
+["Insel","die","Inseln","Insel","Insels","irregular","-n"],
+["Regel","die","Regeln","Regel","Regels","irregular","-n"],
+["Nadel","die","Nadeln","Nadel","Nadels","irregular","-n"],
+["Gabel","die","Gabeln","Gabel","Gabels","irregular","-n"],
+["Feder","die","Federn","Feder","Feders","irregular","-n"],
+["Ader","die","Adern","Ader","Aders","irregular","-n"],
+["Nummer","die","Nummern","Nummer","Nummers","irregular","-n"],
+["Schwester","die","Schwestern","Schwester","Schwesters","irregular","-n"],
+["Oper","die","Opern","Oper","Opers","irregular","-n"],
+["Faser","die","Fasern","Faser","Fasers","irregular","-n"],
+["Mauer","die","Mauern","Mauer","Mauers","irregular","-n"],
+["Dauer","die","Dauern","Dauer","Dauers","irregular","-n"],
+["Steuer","die","Steuern","Steuer","Steuers","irregular","-n (Abgaben)"],
+["Schulter","die","Schultern","Schulter","Schulters","irregular","-n"],
+["Kammer","die","Kammern","Kammer","Kammers","irregular","-n"],
+["Klammer","die","Klammern","Klammer","Klammers","irregular","-n"],
+["Butter","die","Butter","Buttern","Butters","zero","Kein Plural üblich"],
+["Milch","die","Milch","Milchen","Milchs","zero","Kein Plural üblich"],
+// === NEUTER -nis → -nisse ===
+["Erlebnis","das","Erlebnisse","Erlebnisen","Erlebnisses","irregular","-nis → -nisse"],
+["Ereignis","das","Ereignisse","Ereignisen","Ereignisses","irregular","-nis → -nisse"],
+["Gefängnis","das","Gefängnisse","Gefängnisen","Gefängnisses","irregular","-nis → -nisse"],
+["Verhältnis","das","Verhältnisse","Verhältnisen","Verhältnisses","irregular","-nis → -nisse"],
+["Verständnis","das","Verständnisse","Verständnisen","Verständnisses","irregular","-nis → -nisse"],
+["Zeugnis","das","Zeugnisse","Zeugnisen","Zeugnisses","irregular","-nis → -nisse"],
+["Ärgernis","das","Ärgernisse","Ärgernisen","Ärgernisses","irregular","-nis → -nisse"],
+["Bedürfnis","das","Bedürfnisse","Bedürfnisen","Bedürfnisses","irregular","-nis → -nisse"],
+["Bekenntnis","das","Bekenntnisse","Bekenntinsen","Bekenntnisses","irregular","-nis → -nisse"],
+["Erlaubnis","die","Erlaubnisse","Erlaubnisen","Erlaubnisses","irregular","-nis → -nisse"],
+["Kenntnis","die","Kenntnisse","Kenntnisen","Kenntnisses","irregular","-nis → -nisse"],
+// === MORE COMMON NOUNS ===
+["Frau","die","Frauen","Fraus","Fraue","irregular","-en Plural"],
+["Mann","der","Männer","Manner","Mannen","umlaut","a → ä + -er"],
+["Weg","der","Wege","Wegen","Wegs","irregular","-e Plural"],
+["Zeit","die","Zeiten","Zeits","Zeite","irregular","-en Plural"],
+["Natur","die","Naturen","Naturs","Nature","irregular","-en Plural"],
+["Kultur","die","Kulturen","Kulturs","Kulture","irregular","-en Plural"],
+["Figur","die","Figuren","Figurs","Figure","irregular","-en Plural"],
+["Struktur","die","Strukturen","Strukturs","Strukture","irregular","-en Plural"],
+["Agentur","die","Agenturen","Agenturs","Agenture","irregular","-en Plural"],
+["Frisur","die","Frisuren","Frisurs","Frisure","irregular","-en Plural"],
+["Tastatur","die","Tastaturen","Tastaturs","Tastature","irregular","-en Plural"],
+["Temperatur","die","Temperaturen","Temperaturs","Temperature","irregular","-en Plural"],
+["Tür","die","Türen","Türs","Türe","irregular","-en Plural"],
+["Uhr","die","Uhren","Uhrs","Uhre","irregular","-en Plural"],
+["Zahl","die","Zahlen","Zahls","Zahle","irregular","-en Plural"],
+["Wahl","die","Wahlen","Wahls","Wahle","irregular","-en Plural"],
+["Qual","die","Qualen","Quals","Quale","irregular","-en Plural"],
+["Antwort","die","Antworten","Antworts","Antworte","irregular","-en Plural"],
+["Fahrt","die","Fahrten","Fahrts","Fahrte","irregular","-en Plural"],
+["Schrift","die","Schriften","Schrifts","Schrifte","irregular","-en Plural"],
+["Pflicht","die","Pflichten","Pflichts","Pflichte","irregular","-en Plural"],
+["Frucht","die","Früchte","Fruchte","Früchten","umlaut","u → ü + -e"],
+["Sucht","die","Süchte","Suchte","Süchten","umlaut","u → ü + -e"],
+["Zucht","die","Züchte","Zuchte","Züchten","umlaut","u → ü + -e"],
+["Bucht","die","Buchten","Buchts","Buchte","irregular","-en Plural"],
+["Flucht","die","Fluchten","Fluchts","Fluchte","irregular","-en Plural"],
+["Sicht","die","Sichten","Sichts","Sichte","irregular","-en Plural"],
+["Schicht","die","Schichten","Schichts","Schichte","irregular","-en Plural"],
+["Nachricht","die","Nachrichten","Nachrichts","Nachrichte","irregular","-en Plural"],
+["Geschichte","die","Geschichten","Geschichtes","Geschichtene","irregular","-e → -en"],
+["Fläche","die","Flächen","Fläches","Flächene","irregular","-e → -en"],
+["Sprache","die","Sprachen","Spraches","Sprachene","irregular","-e → -en"],
+["Woche","die","Wochen","Woches","Wochene","irregular","-e → -en"],
+["Küche","die","Küchen","Küches","Küchene","irregular","-e → -en"],
+["Sache","die","Sachen","Saches","Sachene","irregular","-e → -en"],
+["Ursache","die","Ursachen","Ursaches","Ursachene","irregular","-e → -en"],
+["Oberfläche","die","Oberflächen","Oberfläches","Oberflächene","irregular","-e → -en"],
+["Maschine","die","Maschinen","Maschines","Maschinene","irregular","-e → -en"],
+["Medizin","die","Medizinen","Medizins","Medizine","irregular","-en Plural"],
+["Person","die","Personen","Persons","Persone","irregular","-en Plural"],
+["Billion","die","Billionen","Billions","Billione","irregular","-en Plural"],
+["Million","die","Millionen","Millions","Millione","irregular","-en Plural"],
+["Portion","die","Portionen","Portions","Portione","irregular","-ion → -ionen"],
+["Pension","die","Pensionen","Pensions","Pensione","irregular","-ion → -ionen"],
+["Dimension","die","Dimensionen","Dimensions","Dimensione","irregular","-ion → -ionen"],
+["Explosion","die","Explosionen","Explosions","Explosione","irregular","-ion → -ionen"],
+["Illusion","die","Illusionen","Illusions","Illusione","irregular","-ion → -ionen"],
+["Kommission","die","Kommissionen","Kommissions","Kommissione","irregular","-ion → -ionen"],
+["Version","die","Versionen","Versions","Versione","irregular","-ion → -ionen"],
+["Vision","die","Visionen","Visions","Visione","irregular","-ion → -ionen"],
+// === MORE TRICKY NEUTERS ===
+["Ding","das","Dinge","Dingen","Dings","irregular","-e Plural"],
+["Recht","das","Rechte","Rechten","Rechts","irregular","-e Plural"],
+["Fest","das","Feste","Festen","Fests","irregular","-e Plural"],
+["Gesetz","das","Gesetze","Gesetzen","Gesetzs","irregular","-e Plural"],
+["Rezept","das","Rezepte","Rezepten","Rezepts","irregular","-e Plural"],
+["Konzept","das","Konzepte","Konzepten","Konzepts","irregular","-e Plural"],
+["Projekt","das","Projekte","Projekten","Projekts","irregular","-e Plural"],
+["Objekt","das","Objekte","Objekten","Objekts","irregular","-e Plural"],
+["Subjekt","das","Subjekte","Subjekten","Subjekts","irregular","-e Plural"],
+["Produkt","das","Produkte","Produkten","Produkts","irregular","-e Plural"],
+["Dokument","das","Dokumente","Dokumenten","Dokuments","irregular","-e Plural"],
+["Argument","das","Argumente","Argumenten","Arguments","irregular","-e Plural"],
+["Element","das","Elemente","Elementen","Elements","irregular","-e Plural"],
+["Instrument","das","Instrumente","Instrumenten","Instruments","irregular","-e Plural"],
+["Experiment","das","Experimente","Experimenten","Experiments","irregular","-e Plural"],
+["Medikament","das","Medikamente","Medikamenten","Medikaments","irregular","-e Plural"],
+["Parlament","das","Parlamente","Parlamenten","Parlaments","irregular","-e Plural"],
+["Talent","das","Talente","Talenten","Talents","irregular","-e Plural"],
+["Prozent","das","Prozente","Prozenten","Prozents","irregular","-e Plural"],
+["Problem","das","Probleme","Problemen","Problems","irregular","-e Plural"],
+["System","das","Systeme","Systemen","Systems","irregular","-e Plural"],
+["Modell","das","Modelle","Modellen","Modells","irregular","-e Plural"],
+["Kapitel","das","Kapitel","Kapiteln","Kapitels","zero","Neutrum auf -el: unverändert"],
+["Beispiel","das","Beispiele","Beispielen","Beispiels","irregular","-e Plural"],
+["Material","das","Materialien","Materials","Materiale","latin","-al → -alien"],
+["Mineral","das","Mineralien","Minerals","Minerale","latin","-al → -alien"],
+["Prinzip","das","Prinzipien","Prinzips","Prinzipe","latin","-ip → -ipien"],
+["Ventil","das","Ventile","Ventilen","Ventils","irregular","-e Plural"],
+["Fossil","das","Fossilien","Fossils","Fossile","latin","-il → -ilien"],
+["Reptil","das","Reptilien","Reptils","Reptile","latin","-il → -ilien"],
+["Textil","das","Textilien","Textils","Textile","latin","-il → -ilien"],
+["Utensil","das","Utensilien","Utensils","Utensile","latin","-il → -ilien"],
+["Verb","das","Verben","Verbs","Verbe","irregular","-en Plural"],
+["Adjektiv","das","Adjektive","Adjektivs","Adjektiven","irregular","-e Plural"],
+["Substantiv","das","Substantive","Substantivs","Substantiven","irregular","-e Plural"],
+["Motiv","das","Motive","Motivs","Motiven","irregular","-e Plural"],
+["Archiv","das","Archive","Archivs","Archiven","irregular","-e Plural"],
+["Relativ","das","Relative","Relativs","Relativen","irregular","-e Plural"],
+// === ADDITIONAL TO REACH 800+ ===
+["Schwanz","der","Schwänze","Schwanze","Schwänzen","umlaut","a → ä + -e"],
+["Kranz","der","Kränze","Kranze","Kränzen","umlaut","a → ä + -e"],
+["Tanz","der","Tänze","Tanze","Tänzen","umlaut","a → ä + -e"],
+["Klang","der","Klänge","Klange","Klängen","umlaut","a → ä + -e"],
+["Rang","der","Ränge","Range","Rängen","umlaut","a → ä + -e"],
+["Zwang","der","Zwänge","Zwange","Zwängen","umlaut","a → ä + -e"],
+["Drang","der","Dränge","Drange","Drängen","umlaut","a → ä + -e"],
+["Gang","der","Gänge","Gange","Gängen","umlaut","a → ä + -e"],
+["Fang","der","Fänge","Fange","Fängen","umlaut","a → ä + -e"],
+["Sang","der","Gesänge","Gesange","Gesängen","umlaut","a → ä + -e"],
+["Burg","die","Burgen","Burgs","Burge","irregular","-en Plural"],
+["Tugend","die","Tugenden","Tugends","Tugende","irregular","-en Plural"],
+["Jugend","die","Jugenden","Jugends","Jugende","irregular","-en (selten)"],
+["Gegend","die","Gegenden","Gegends","Gegende","irregular","-en Plural"],
+["Werkstatt","die","Werkstätten","Werkstatten","Werkstatts","umlaut","a → ä + -en"],
+["Statt","die","Stätten","Statten","Statts","umlaut","a → ä + -en"],
+["Werkzeug","das","Werkzeuge","Werkzeugen","Werkzeugs","irregular","-e Plural"],
+["Flugzeug","das","Flugzeuge","Flugzeugen","Flugzeugs","irregular","-e Plural"],
+["Fahrzeug","das","Fahrzeuge","Fahrzeugen","Fahrzeugs","irregular","-e Plural"],
+["Zeug","das","Zeuge","Zeugen","Zeugs","irregular","-e Plural"],
+["Käfig","der","Käfige","Käfigen","Käfigs","irregular","-e Plural"],
+["König","der","Könige","Königen","Königs","irregular","-e Plural"],
+["Honig","der","Honige","Honigen","Honigs","irregular","-e Plural"],
+["Essig","der","Essige","Essigen","Essigs","irregular","-e Plural"],
+["Teppich","der","Teppiche","Teppichen","Teppichs","irregular","-e Plural"],
+["Pfirsich","der","Pfirsiche","Pfirsichen","Pfirsichs","irregular","-e Plural"],
+["Rettich","der","Rettiche","Rettichen","Rettichs","irregular","-e Plural"],
+["Knochen","der","Knochen","Knöchen","Knochens","zero","Maskulinum auf -en: unverändert"],
+["Balken","der","Balken","Bälken","Balkens","zero","Maskulinum auf -en: unverändert"],
+["Rücken","der","Rücken","Rückens","Rückene","zero","Maskulinum auf -en: unverändert"],
+["Brocken","der","Brocken","Bröcken","Brockens","zero","Maskulinum auf -en: unverändert"],
+["Tropfen","der","Tropfen","Tröpfen","Tropfens","zero","Maskulinum auf -en: unverändert"],
+["Streifen","der","Streifen","Streifens","Streifene","zero","Maskulinum auf -en: unverändert"],
+["Schinken","der","Schinken","Schinkens","Schinkene","zero","Maskulinum auf -en: unverändert"],
+["Schatten","der","Schatten","Schättens","Schattene","zero","Maskulinum auf -en: unverändert"],
+["Braten","der","Braten","Bratens","Brätene","zero","Maskulinum auf -en: unverändert"],
+["Kasten","der","Kästen","Kasten","Kastens","umlaut","a → ä (kein Suffix)"],
+["Rasen","der","Rasen","Räsen","Rasens","zero","Maskulinum auf -en: unverändert"],
+["Hasen","der","Hasen","Häsen","Hasens","zero","Maskulinum auf -en: unverändert"],
+["Posten","der","Posten","Pösten","Postens","zero","Maskulinum auf -en: unverändert"],
+["Album","das","Alben","Albums","Albume","latin","-um → -en"],
+["Spektrum","das","Spektren","Spektrums","Spektrume","latin","-um → -en"],
+["Neutrum","das","Neutra","Neutrums","Neutren","latin","-um → -a"],
+["Tempus","das","Tempora","Tempusse","Tempen","latin","Lat. Sonderform"],
+["Genus","das","Genera","Genusse","Genen","latin","Lat. Sonderform"],
+["Kasus","der","Kasus","Kasusse","Kasi","latin","Bleibt unverändert!"],
+["Numerus","der","Numeri","Numerusse","Numeren","latin","-us → -i"],
+["Lapsus","der","Lapsus","Lapsusse","Lapsi","latin","Bleibt unverändert!"],
+["Passus","der","Passus","Passusse","Passi","latin","Bleibt unverändert!"],
+["Konsensus","der","Konsensus","Konsensusse","Konsensi","latin","Bleibt unverändert!"],
+["Prospekt","der","Prospekte","Prospekten","Prospekts","irregular","-e Plural"],
+["Dialekt","der","Dialekte","Dialekten","Dialekts","irregular","-e Plural"],
+["Aspekt","der","Aspekte","Aspekten","Aspekts","irregular","-e Plural"],
+["Defekt","der","Defekte","Defekten","Defekts","irregular","-e Plural"],
+["Effekt","der","Effekte","Effekten","Effekts","irregular","-e Plural"],
+["Konflikt","der","Konflikte","Konflikten","Konflikts","irregular","-e Plural"],
+["Bezirk","der","Bezirke","Bezirken","Bezirks","irregular","-e Plural"],
+["Stift","der","Stifte","Stiften","Stifts","irregular","-e Plural"],
+["Schritt","der","Schritte","Schritten","Schritts","irregular","-e Plural"],
+["Auftritt","der","Auftritte","Auftritten","Auftritts","irregular","-e Plural"],
+["Schnitt","der","Schnitte","Schnitten","Schnitts","irregular","-e Plural"],
+["Gewinn","der","Gewinne","Gewinnen","Gewinns","irregular","-e Plural"],
+["Beginn","der","Beginne","Beginnen","Beginns","irregular","-e Plural (selten)"],
+["Sinn","der","Sinne","Sinnen","Sinns","irregular","-e Plural"],
+["Strom","der","Ströme","Strome","Strömen","umlaut","o → ö + -e"],
+["Thron","der","Throne","Thröne","Thronen","no-umlaut","Kein Umlaut!"],
+["Lohn","der","Löhne","Lohne","Löhnen","umlaut","o → ö + -e"],
+["Mohn","der","Mohne","Möhne","Mohnen","no-umlaut","Kein Umlaut!"],
+["Wohn","der","Wohnungen","Wohne","Wohns","irregular","Nur als Kompositum"],
+["Notfall","der","Notfälle","Notfalle","Notfällen","umlaut","a → ä + -e (Kompositum)"],
+["Zufall","der","Zufälle","Zufalle","Zufällen","umlaut","a → ä + -e (Kompositum)"],
+["Unfall","der","Unfälle","Unfalle","Unfällen","umlaut","a → ä + -e (Kompositum)"],
+["Anfall","der","Anfälle","Anfalle","Anfällen","umlaut","a → ä + -e (Kompositum)"],
+["Einfall","der","Einfälle","Einfalle","Einfällen","umlaut","a → ä + -e (Kompositum)"],
+["Überfall","der","Überfälle","Überfalle","Überfällen","umlaut","a → ä + -e (Kompositum)"],
+["Vorfall","der","Vorfälle","Vorfalle","Vorfällen","umlaut","a → ä + -e (Kompositum)"],
+["Abfall","der","Abfälle","Abfalle","Abfällen","umlaut","a → ä + -e (Kompositum)"],
+["Ausfall","der","Ausfälle","Ausfalle","Ausfällen","umlaut","a → ä + -e (Kompositum)"],
+];
+
+const CATEGORIES={
+  "all":"Alle",
+  "zero":"Nullplural",
+  "umlaut":"Umlaut",
+  "no-umlaut":"Kein Umlaut",
+  "latin":"Latein/Griech.",
+  "loan":"Lehnwörter",
+  "irregular":"Irregular"
+};
+
+const LS_KEY="plural-trainer-v1";
+let state,currentWord,currentOptions,answered,selectedFilter="all";
+let correct=0,total=0;
+
+function load(){
+  try{const s=localStorage.getItem(LS_KEY);if(s)return JSON.parse(s)}catch(e){}
+  return{buckets:{},correct:0,total:0};
+}
+function save(){localStorage.setItem(LS_KEY,JSON.stringify(state))}
+
+function init(){
+  state=load();
+  correct=state.correct||0;
+  total=state.total||0;
+  buildFilters();
+  nextWord();
+}
+
+function buildFilters(){
+  const f=document.getElementById("filters");
+  f.innerHTML="";
+  for(const[k,v]of Object.entries(CATEGORIES)){
+    const b=document.createElement("button");
+    b.textContent=v;
+    b.className=k===selectedFilter?"active":"";
+    b.onclick=()=>{selectedFilter=k;document.querySelectorAll(".filters button").forEach(x=>x.classList.remove("active"));b.classList.add("active");nextWord()};
+    f.appendChild(b);
+  }
+}
+
+function getPool(){
+  return selectedFilter==="all"?WORDS:WORDS.filter(w=>w[5]===selectedFilter);
+}
+
+function getBucket(key){return state.buckets[key]||0}
+function setBucket(key,v){state.buckets[key]=Math.max(0,Math.min(5,v));save()}
+
+function pickWord(){
+  const pool=getPool();
+  if(!pool.length)return null;
+  const r=Math.random();
+  let targetBuckets;
+  if(r<.5)targetBuckets=[0,1];
+  else if(r<.75)targetBuckets=[2,3];
+  else if(r<.9)targetBuckets=[4];
+  else targetBuckets=[5];
+
+  let candidates=pool.filter(w=>targetBuckets.includes(getBucket(w[0]+"|"+w[1])));
+  if(!candidates.length)candidates=pool.filter(w=>getBucket(w[0]+"|"+w[1])<5);
+  if(!candidates.length)candidates=pool;
+  return candidates[Math.floor(Math.random()*candidates.length)];
+}
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function nextWord(){
+  answered=false;
+  document.querySelector(".card").onclick=null;
+  currentWord=pickWord();
+  if(!currentWord){document.getElementById("prompt").textContent="Keine Wörter in dieser Kategorie.";document.getElementById("options").innerHTML="";document.getElementById("feedback").innerHTML="";return}
+  const[sing,art,cor,w1,w2,cat,hint]=currentWord;
+  document.getElementById("prompt").innerHTML=`<span class="article">${art}</span> ${sing} <span class="arrow">→</span> <span class="article">die</span> ...`;
+  currentOptions=shuffle([cor,w1,w2]);
+  const optDiv=document.getElementById("options");
+  optDiv.innerHTML="";
+  currentOptions.forEach((o,i)=>{
+    const b=document.createElement("button");
+    b.className="opt";
+    b.textContent=o;
+    b.onclick=(e)=>{e.stopPropagation();answer(i)};
+    optDiv.appendChild(b);
+  });
+  document.getElementById("feedback").innerHTML="";
+  updateStats();
+}
+
+function answer(idx){
+  if(answered)return;
+  answered=true;
+  const[sing,art,cor,w1,w2,cat,hint]=currentWord;
+  const chosen=currentOptions[idx];
+  const isCorrect=chosen===cor;
+  const key=sing+"|"+art;
+  total++;state.total=total;
+  if(isCorrect){correct++;state.correct=correct;setBucket(key,getBucket(key)+1)}
+  else{setBucket(key,getBucket(key)-2)}
+
+  const btns=document.querySelectorAll(".opt");
+  btns.forEach((b,i)=>{
+    b.classList.add("disabled");
+    if(currentOptions[i]===cor)b.classList.add("correct");
+    if(i===idx)b.classList.add("selected");
+    if(i===idx&&!isCorrect)b.classList.add("wrong");
+  });
+
+  const fb=document.getElementById("feedback");
+  if(isCorrect){
+    fb.innerHTML=`<div class="result" style="color:var(--green)">✓ Richtig!</div><div>${art} ${sing} → die <b>${cor}</b></div><div class="hint">${hint}</div>`;
+  }else{
+    fb.innerHTML=`<div class="result" style="color:var(--red)">✗ Falsch!</div><div class="your-answer">Deine Antwort: <b>${chosen}</b></div><div>Richtige Antwort: ${art} ${sing} → die <b>${cor}</b></div><div class="hint">${hint}</div>`;
+  }
+  updateStats();
+  const delay=isCorrect?2500:3500;
+  const timer=setTimeout(nextWord,delay);
+  setTimeout(()=>{document.querySelector(".card").onclick=()=>{clearTimeout(timer);nextWord()}},500);
+}
+
+function updateStats(){
+  const pool=getPool();
+  let learned=0,mastered=0;
+  pool.forEach(w=>{const b=getBucket(w[0]+"|"+w[1]);if(b>=2)learned++;if(b>=5)mastered++});
+  document.getElementById("st-total").textContent=pool.length;
+  document.getElementById("st-learned").textContent=learned;
+  document.getElementById("st-mastered").textContent=mastered;
+  document.getElementById("st-acc").textContent=total?Math.round(correct/total*100)+"%":"0%";
+  document.getElementById("pbar").style.width=pool.length?(mastered/pool.length*100)+"%":"0%";
+}
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="1")answer(0);
+  else if(e.key==="2")answer(1);
+  else if(e.key==="3")answer(2);
+});
+
+init();
+</script>
+</body>
+</html>

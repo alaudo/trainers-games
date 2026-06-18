@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TeKaMoLo Trainer</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#1a1a2e;--card:#16213e;--accent:#0f3460;
+--green:#2ecc71;--red:#e74c3c;--orange:#f39c12;
+--text:#e8e8e8;--muted:#8899aa;--pill-bg:#253557;
+--te:#e67e22;--ka:#9b59b6;--mo:#3498db;--lo:#1abc9c;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{text-align:center;padding:24px 16px 8px}
+header h1{font-size:1.8rem;letter-spacing:2px}
+header p{color:var(--muted);font-size:.85rem;margin-top:4px}
+.score-bar{display:flex;gap:20px;justify-content:center;padding:8px;font-size:.95rem;color:var(--muted)}
+.score-bar span{display:flex;align-items:center;gap:4px}
+main{width:100%;max-width:600px;padding:12px 16px;flex:1}
+.instruction{text-align:center;color:var(--muted);font-size:.9rem;margin-bottom:16px}
+.sentence-card{background:var(--card);border-radius:16px;padding:20px;min-height:80px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:20px}
+.word{
+background:var(--pill-bg);border:2px solid transparent;border-radius:12px;
+padding:8px 14px;font-size:1.05rem;cursor:pointer;user-select:none;
+transition:all .15s;min-height:44px;display:inline-flex;align-items:center;
+}
+.word:hover{border-color:var(--accent)}
+.word.selected{background:var(--accent);border-color:#4a90d9}
+.word.correct-hit{background:var(--green);border-color:var(--green);color:#fff}
+.word.missed{background:var(--red);border-color:var(--red);color:#fff}
+.word.wrong-pick{background:var(--orange);border-color:var(--orange);color:#fff}
+.word.neutral-checked{opacity:.7}
+.btn-row{text-align:center;margin:16px 0}
+button.action{
+background:var(--accent);color:#fff;border:none;border-radius:12px;
+padding:14px 40px;font-size:1.1rem;cursor:pointer;min-height:48px;
+transition:background .2s;
+}
+button.action:hover{background:#1a4a7a}
+button.action:disabled{opacity:.4;cursor:default}
+.feedback{background:var(--card);border-radius:12px;padding:16px;margin:16px 0;display:none}
+.feedback.show{display:block}
+.feedback .verdict{font-size:1.1rem;font-weight:600;margin-bottom:8px}
+.feedback .verdict.ok{color:var(--green)}
+.feedback .verdict.fail{color:var(--red)}
+.feedback .correct-sentence{color:var(--text);margin-bottom:10px;font-style:italic}
+.breakdown{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.breakdown .tag{font-size:.8rem;padding:4px 10px;border-radius:8px;font-weight:600}
+.breakdown .tag-Te{background:var(--te);color:#fff}
+.breakdown .tag-Ka{background:var(--ka);color:#fff}
+.breakdown .tag-Mo{background:var(--mo);color:#fff}
+.breakdown .tag-Lo{background:var(--lo);color:#fff}
+.stats{display:flex;gap:24px;justify-content:center;padding:16px;font-size:1rem}
+.stats span{display:flex;align-items:center;gap:4px}
+footer{text-align:center;padding:16px;color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<header>
+<h1>TeKaMoLo Trainer</h1>
+<p>Temporal &rarr; Kausal &rarr; Modal &rarr; Lokal</p>
+</header>
+<div class="score-bar">
+<span id="scoreDisplay">0 / 0</span>
+<span>Streak: <span id="streakDisplay">0</span></span>
+<span>Best: <span id="bestDisplay">0</span></span>
+</div>
+<main>
+<div class="instruction">Tippe alle W&ouml;rter an, die an der falschen Stelle stehen &mdash; oder klicke &bdquo;Alles richtig&ldquo;, wenn der Satz korrekt ist.</div>
+<div class="sentence-card" id="sentenceCard"></div>
+<div class="btn-row">
+<button class="action" id="checkBtn" onclick="checkAnswer()" disabled>Pr&uuml;fen</button>
+<button class="action" id="allCorrectBtn" onclick="checkAllCorrect()" style="background:#2ecc71">Alles richtig</button>
+<button class="action" id="nextBtn" onclick="nextSentence()" style="display:none">Weiter</button>
+</div>
+<div class="feedback" id="feedback">
+<div class="verdict" id="verdict"></div>
+<div class="correct-sentence" id="correctSentence"></div>
+<div class="breakdown" id="breakdown"></div>
+</div>
+</main>
+<footer>Ein &Uuml;bungstool f&uuml;r <em>Briefe unter uns</em></footer>
+
+<script>
+const SENTENCES = [
+// === Te-Ka-Mo-Lo (full, 20) ===
+{correct:"Ich fahre morgen wegen des Streiks mit der S-Bahn zur Arbeit.",parts:[{text:"morgen",role:"Te"},{text:"wegen des Streiks",role:"Ka"},{text:"mit der S-Bahn",role:"Mo"},{text:"zur Arbeit",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie fliegt nächste Woche wegen einer Konferenz mit Lufthansa nach Berlin.",parts:[{text:"nächste Woche",role:"Te"},{text:"wegen einer Konferenz",role:"Ka"},{text:"mit Lufthansa",role:"Mo"},{text:"nach Berlin",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat gestern wegen der Hitze sehr langsam im Park trainiert.",parts:[{text:"gestern",role:"Te"},{text:"wegen der Hitze",role:"Ka"},{text:"sehr langsam",role:"Mo"},{text:"im Park",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir gehen heute Abend wegen des Jubiläums gemeinsam ins Restaurant.",parts:[{text:"heute Abend",role:"Te"},{text:"wegen des Jubiläums",role:"Ka"},{text:"gemeinsam",role:"Mo"},{text:"ins Restaurant",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Die Kinder spielen jeden Nachmittag wegen der Ferien ausgelassen im Garten.",parts:[{text:"jeden Nachmittag",role:"Te"},{text:"wegen der Ferien",role:"Ka"},{text:"ausgelassen",role:"Mo"},{text:"im Garten",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Er arbeitet seit Montag wegen der Deadline sehr intensiv im Büro.",parts:[{text:"seit Montag",role:"Te"},{text:"wegen der Deadline",role:"Ka"},{text:"sehr intensiv",role:"Mo"},{text:"im Büro",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Sie hat letzten Sommer wegen eines Stipendiums fleißig in London studiert.",parts:[{text:"letzten Sommer",role:"Te"},{text:"wegen eines Stipendiums",role:"Ka"},{text:"fleißig",role:"Mo"},{text:"in London",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Ich lerne abends wegen der Prüfung sehr konzentriert in der Bibliothek.",parts:[{text:"abends",role:"Te"},{text:"wegen der Prüfung",role:"Ka"},{text:"sehr konzentriert",role:"Mo"},{text:"in der Bibliothek",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er ist gestern wegen des Unwetters schnell nach Hause gefahren.",parts:[{text:"gestern",role:"Te"},{text:"wegen des Unwetters",role:"Ka"},{text:"schnell",role:"Mo"},{text:"nach Hause",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Wir haben letzte Woche wegen des Umzugs hektisch in der neuen Wohnung gearbeitet.",parts:[{text:"letzte Woche",role:"Te"},{text:"wegen des Umzugs",role:"Ka"},{text:"hektisch",role:"Mo"},{text:"in der neuen Wohnung",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie fährt morgen früh wegen eines Termins mit dem Zug nach München.",parts:[{text:"morgen früh",role:"Te"},{text:"wegen eines Termins",role:"Ka"},{text:"mit dem Zug",role:"Mo"},{text:"nach München",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich habe heute wegen der Erkältung müde im Bett gelegen.",parts:[{text:"heute",role:"Te"},{text:"wegen der Erkältung",role:"Ka"},{text:"müde",role:"Mo"},{text:"im Bett",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Der Hund läuft jeden Morgen wegen seines Bewegungsdrangs wild im Wald herum.",parts:[{text:"jeden Morgen",role:"Te"},{text:"wegen seines Bewegungsdrangs",role:"Ka"},{text:"wild",role:"Mo"},{text:"im Wald",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Sie hat vorgestern wegen der Verspätung genervt am Bahnhof gewartet.",parts:[{text:"vorgestern",role:"Te"},{text:"wegen der Verspätung",role:"Ka"},{text:"genervt",role:"Mo"},{text:"am Bahnhof",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Er joggt samstags wegen des Trainingsplans diszipliniert im Stadtpark.",parts:[{text:"samstags",role:"Te"},{text:"wegen des Trainingsplans",role:"Ka"},{text:"diszipliniert",role:"Mo"},{text:"im Stadtpark",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"Wir kochen heute Abend wegen des Geburtstags zusammen in der Küche.",parts:[{text:"heute Abend",role:"Te"},{text:"wegen des Geburtstags",role:"Ka"},{text:"zusammen",role:"Mo"},{text:"in der Küche",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Die Studentin lernt jeden Tag wegen der Klausur angestrengt in der Mensa.",parts:[{text:"jeden Tag",role:"Te"},{text:"wegen der Klausur",role:"Ka"},{text:"angestrengt",role:"Mo"},{text:"in der Mensa",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Ich bin letzten Freitag wegen eines Notfalls eilig ins Krankenhaus gefahren.",parts:[{text:"letzten Freitag",role:"Te"},{text:"wegen eines Notfalls",role:"Ka"},{text:"eilig",role:"Mo"},{text:"ins Krankenhaus",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat heute Morgen wegen des Lärms schlecht in seinem Zimmer geschlafen.",parts:[{text:"heute Morgen",role:"Te"},{text:"wegen des Lärms",role:"Ka"},{text:"schlecht",role:"Mo"},{text:"in seinem Zimmer",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Sie tanzt am Wochenende wegen der Freude leidenschaftlich im Tanzstudio.",parts:[{text:"am Wochenende",role:"Te"},{text:"wegen der Freude",role:"Ka"},{text:"leidenschaftlich",role:"Mo"},{text:"im Tanzstudio",role:"Lo"}],swap:["Te","Ka"]},
+
+// === Te-Mo-Lo (no Kausal, 20) ===
+{correct:"Ich fahre morgen mit dem Bus zur Uni.",parts:[{text:"morgen",role:"Te"},{text:"mit dem Bus",role:"Mo"},{text:"zur Uni",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er trainiert jeden Morgen sehr diszipliniert im Fitnessstudio.",parts:[{text:"jeden Morgen",role:"Te"},{text:"sehr diszipliniert",role:"Mo"},{text:"im Fitnessstudio",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie liest abends gern gemütlich auf dem Balkon.",parts:[{text:"abends",role:"Te"},{text:"gern gemütlich",role:"Mo"},{text:"auf dem Balkon",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir spazieren sonntags entspannt durch den Park.",parts:[{text:"sonntags",role:"Te"},{text:"entspannt",role:"Mo"},{text:"durch den Park",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Die Kinder spielen nachmittags laut im Hof.",parts:[{text:"nachmittags",role:"Te"},{text:"laut",role:"Mo"},{text:"im Hof",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat gestern lange im Supermarkt eingekauft.",parts:[{text:"gestern",role:"Te"},{text:"lange",role:"Mo"},{text:"im Supermarkt",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Ich koche heute Abend mit viel Liebe in der Küche.",parts:[{text:"heute Abend",role:"Te"},{text:"mit viel Liebe",role:"Mo"},{text:"in der Küche",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie arbeitet montags konzentriert im Homeoffice.",parts:[{text:"montags",role:"Te"},{text:"konzentriert",role:"Mo"},{text:"im Homeoffice",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Wir haben gestern Abend gemütlich im Wohnzimmer ferngesehen.",parts:[{text:"gestern Abend",role:"Te"},{text:"gemütlich",role:"Mo"},{text:"im Wohnzimmer",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er läuft jeden Tag schnell zur Haltestelle.",parts:[{text:"jeden Tag",role:"Te"},{text:"schnell",role:"Mo"},{text:"zur Haltestelle",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Die Katze schläft tagsüber friedlich auf dem Sofa.",parts:[{text:"tagsüber",role:"Te"},{text:"friedlich",role:"Mo"},{text:"auf dem Sofa",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Ich dusche morgens gründlich im Bad.",parts:[{text:"morgens",role:"Te"},{text:"gründlich",role:"Mo"},{text:"im Bad",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie hat vorhin leise in der Ecke geweint.",parts:[{text:"vorhin",role:"Te"},{text:"leise",role:"Mo"},{text:"in der Ecke",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Er übt abends fleißig am Klavier.",parts:[{text:"abends",role:"Te"},{text:"fleißig",role:"Mo"},{text:"am Klavier",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir frühstücken samstags ausgiebig auf der Terrasse.",parts:[{text:"samstags",role:"Te"},{text:"ausgiebig",role:"Mo"},{text:"auf der Terrasse",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Die Nachbarn feiern heute laut im Garten.",parts:[{text:"heute",role:"Te"},{text:"laut",role:"Mo"},{text:"im Garten",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Ich habe letzte Woche vorsichtig im Keller aufgeräumt.",parts:[{text:"letzte Woche",role:"Te"},{text:"vorsichtig",role:"Mo"},{text:"im Keller",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er wartet gerade geduldig an der Kasse.",parts:[{text:"gerade",role:"Te"},{text:"geduldig",role:"Mo"},{text:"an der Kasse",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Sie singt manchmal leise unter der Dusche.",parts:[{text:"manchmal",role:"Te"},{text:"leise",role:"Mo"},{text:"unter der Dusche",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir tanzen heute Nacht wild in der Disco.",parts:[{text:"heute Nacht",role:"Te"},{text:"wild",role:"Mo"},{text:"in der Disco",role:"Lo"}],swap:["Te","Lo"]},
+
+// === Te-Lo (just two, 15) ===
+{correct:"Ich gehe morgen ins Kino.",parts:[{text:"morgen",role:"Te"},{text:"ins Kino",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er war gestern im Büro.",parts:[{text:"gestern",role:"Te"},{text:"im Büro",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie fährt nächste Woche nach Hamburg.",parts:[{text:"nächste Woche",role:"Te"},{text:"nach Hamburg",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir bleiben heute zu Hause.",parts:[{text:"heute",role:"Te"},{text:"zu Hause",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Die Kinder gehen nachmittags in den Park.",parts:[{text:"nachmittags",role:"Te"},{text:"in den Park",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er kommt übermorgen nach Wien.",parts:[{text:"übermorgen",role:"Te"},{text:"nach Wien",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich bin letzten Sommer nach Italien geflogen.",parts:[{text:"letzten Sommer",role:"Te"},{text:"nach Italien",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie zieht bald in eine neue Wohnung.",parts:[{text:"bald",role:"Te"},{text:"in eine neue Wohnung",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir waren vorgestern am Strand.",parts:[{text:"vorgestern",role:"Te"},{text:"am Strand",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er geht abends in die Kneipe.",parts:[{text:"abends",role:"Te"},{text:"in die Kneipe",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Die Chefin reist morgen nach Zürich.",parts:[{text:"morgen",role:"Te"},{text:"nach Zürich",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich fahre am Freitag nach Dresden.",parts:[{text:"am Freitag",role:"Te"},{text:"nach Dresden",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie ist gestern Abend ins Theater gegangen.",parts:[{text:"gestern Abend",role:"Te"},{text:"ins Theater",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir ziehen im September nach Leipzig.",parts:[{text:"im September",role:"Te"},{text:"nach Leipzig",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat vorhin im Flur gestanden.",parts:[{text:"vorhin",role:"Te"},{text:"im Flur",role:"Lo"}],swap:["Te","Lo"]},
+
+// === Ka-Mo-Lo (no Temporal, 15) ===
+{correct:"Sie arbeitet wegen der Beförderung sehr hart im Unternehmen.",parts:[{text:"wegen der Beförderung",role:"Ka"},{text:"sehr hart",role:"Mo"},{text:"im Unternehmen",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Er lernt aus Ehrgeiz besonders fleißig an der Universität.",parts:[{text:"aus Ehrgeiz",role:"Ka"},{text:"besonders fleißig",role:"Mo"},{text:"an der Universität",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Ich bleibe wegen der Grippe ruhig im Bett.",parts:[{text:"wegen der Grippe",role:"Ka"},{text:"ruhig",role:"Mo"},{text:"im Bett",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Die Schüler sitzen wegen der Strafe still im Klassenzimmer.",parts:[{text:"wegen der Strafe",role:"Ka"},{text:"still",role:"Mo"},{text:"im Klassenzimmer",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Er trainiert aus Leidenschaft hart im Verein.",parts:[{text:"aus Leidenschaft",role:"Ka"},{text:"hart",role:"Mo"},{text:"im Verein",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Sie weint vor Freude heftig im Flur.",parts:[{text:"vor Freude",role:"Ka"},{text:"heftig",role:"Mo"},{text:"im Flur",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Wir sparen wegen der Reise eisern zu Hause.",parts:[{text:"wegen der Reise",role:"Ka"},{text:"eisern",role:"Mo"},{text:"zu Hause",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Er rennt aus Angst panisch durch die Straße.",parts:[{text:"aus Angst",role:"Ka"},{text:"panisch",role:"Mo"},{text:"durch die Straße",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Die Ärztin arbeitet aus Pflichtgefühl gewissenhaft in der Klinik.",parts:[{text:"aus Pflichtgefühl",role:"Ka"},{text:"gewissenhaft",role:"Mo"},{text:"in der Klinik",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Ich sitze wegen der Wartung geduldig in der Werkstatt.",parts:[{text:"wegen der Wartung",role:"Ka"},{text:"geduldig",role:"Mo"},{text:"in der Werkstatt",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Sie putzt aus Langeweile gründlich in der Wohnung.",parts:[{text:"aus Langeweile",role:"Ka"},{text:"gründlich",role:"Mo"},{text:"in der Wohnung",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Er schreit vor Wut laut im Büro.",parts:[{text:"vor Wut",role:"Ka"},{text:"laut",role:"Mo"},{text:"im Büro",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Wir üben wegen des Wettbewerbs intensiv in der Halle.",parts:[{text:"wegen des Wettbewerbs",role:"Ka"},{text:"intensiv",role:"Mo"},{text:"in der Halle",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Sie kocht aus Nostalgie liebevoll in der alten Küche.",parts:[{text:"aus Nostalgie",role:"Ka"},{text:"liebevoll",role:"Mo"},{text:"in der alten Küche",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Er schreibt aus Verzweiflung hektisch am Schreibtisch.",parts:[{text:"aus Verzweiflung",role:"Ka"},{text:"hektisch",role:"Mo"},{text:"am Schreibtisch",role:"Lo"}],swap:["Ka","Mo"]},
+
+// === Te-Ka-Lo (no Modal, 15) ===
+{correct:"Ich fahre morgen wegen des Termins in die Stadt.",parts:[{text:"morgen",role:"Te"},{text:"wegen des Termins",role:"Ka"},{text:"in die Stadt",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er geht heute wegen des Wetters ins Hallenbad.",parts:[{text:"heute",role:"Te"},{text:"wegen des Wetters",role:"Ka"},{text:"ins Hallenbad",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie ist gestern wegen der Arbeit ins Zentrum gefahren.",parts:[{text:"gestern",role:"Te"},{text:"wegen der Arbeit",role:"Ka"},{text:"ins Zentrum",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"Wir gehen am Sonntag wegen der Ausstellung ins Museum.",parts:[{text:"am Sonntag",role:"Te"},{text:"wegen der Ausstellung",role:"Ka"},{text:"ins Museum",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Die Eltern fliegen im Juli wegen der Hochzeit nach Spanien.",parts:[{text:"im Juli",role:"Te"},{text:"wegen der Hochzeit",role:"Ka"},{text:"nach Spanien",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Er bleibt heute wegen der Erkältung im Bett.",parts:[{text:"heute",role:"Te"},{text:"wegen der Erkältung",role:"Ka"},{text:"im Bett",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich gehe morgen wegen des Zahnarztbesuchs in die Praxis.",parts:[{text:"morgen",role:"Te"},{text:"wegen des Zahnarztbesuchs",role:"Ka"},{text:"in die Praxis",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie ist letzten Mittwoch wegen des Seminars an die Uni gegangen.",parts:[{text:"letzten Mittwoch",role:"Te"},{text:"wegen des Seminars",role:"Ka"},{text:"an die Uni",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Wir fahren nächsten Monat wegen des Praktikums nach Frankfurt.",parts:[{text:"nächsten Monat",role:"Te"},{text:"wegen des Praktikums",role:"Ka"},{text:"nach Frankfurt",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er geht abends wegen des Hundes in den Park.",parts:[{text:"abends",role:"Te"},{text:"wegen des Hundes",role:"Ka"},{text:"in den Park",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"Die Ärztin kommt heute wegen eines Notfalls ins Krankenhaus.",parts:[{text:"heute",role:"Te"},{text:"wegen eines Notfalls",role:"Ka"},{text:"ins Krankenhaus",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich bin letzte Woche wegen der Konferenz nach Bonn gereist.",parts:[{text:"letzte Woche",role:"Te"},{text:"wegen der Konferenz",role:"Ka"},{text:"nach Bonn",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Sie muss morgen wegen der Besprechung ins Büro.",parts:[{text:"morgen",role:"Te"},{text:"wegen der Besprechung",role:"Ka"},{text:"ins Büro",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir gehen am Samstag wegen des Verkaufs auf den Flohmarkt.",parts:[{text:"am Samstag",role:"Te"},{text:"wegen des Verkaufs",role:"Ka"},{text:"auf den Flohmarkt",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er fährt übermorgen wegen der Renovierung aufs Land.",parts:[{text:"übermorgen",role:"Te"},{text:"wegen der Renovierung",role:"Ka"},{text:"aufs Land",role:"Lo"}],swap:["Te","Ka"]},
+
+// === Mo-Lo (just two, 10) ===
+{correct:"Sie spricht leise am Telefon.",parts:[{text:"leise",role:"Mo"},{text:"am Telefon",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Er sitzt bequem auf dem Sofa.",parts:[{text:"bequem",role:"Mo"},{text:"auf dem Sofa",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Ich arbeite konzentriert am Laptop.",parts:[{text:"konzentriert",role:"Mo"},{text:"am Laptop",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Wir essen gemütlich im Esszimmer.",parts:[{text:"gemütlich",role:"Mo"},{text:"im Esszimmer",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Die Kinder toben wild auf dem Spielplatz.",parts:[{text:"wild",role:"Mo"},{text:"auf dem Spielplatz",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Er schläft tief im Schlafzimmer.",parts:[{text:"tief",role:"Mo"},{text:"im Schlafzimmer",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Sie tanzt elegant auf der Bühne.",parts:[{text:"elegant",role:"Mo"},{text:"auf der Bühne",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Ich stehe geduldig an der Haltestelle.",parts:[{text:"geduldig",role:"Mo"},{text:"an der Haltestelle",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Er liest aufmerksam in der Zeitung.",parts:[{text:"aufmerksam",role:"Mo"},{text:"in der Zeitung",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Wir singen fröhlich in der Kirche.",parts:[{text:"fröhlich",role:"Mo"},{text:"in der Kirche",role:"Lo"}],swap:["Mo","Lo"]},
+
+// === Te-Mo (just two, 10) ===
+{correct:"Er schreibt heute schnell.",parts:[{text:"heute",role:"Te"},{text:"schnell",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Ich lerne morgen intensiv.",parts:[{text:"morgen",role:"Te"},{text:"intensiv",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Sie hat gestern laut gelacht.",parts:[{text:"gestern",role:"Te"},{text:"laut",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Wir haben vorhin leise gesprochen.",parts:[{text:"vorhin",role:"Te"},{text:"leise",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Er trainiert täglich hart.",parts:[{text:"täglich",role:"Te"},{text:"hart",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Sie singt manchmal laut.",parts:[{text:"manchmal",role:"Te"},{text:"laut",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Ich habe gestern schlecht geschlafen.",parts:[{text:"gestern",role:"Te"},{text:"schlecht",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Wir arbeiten jetzt gemeinsam.",parts:[{text:"jetzt",role:"Te"},{text:"gemeinsam",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Er kocht heute sorgfältig.",parts:[{text:"heute",role:"Te"},{text:"sorgfältig",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Sie hat damals mutig gehandelt.",parts:[{text:"damals",role:"Te"},{text:"mutig",role:"Mo"}],swap:["Te","Mo"]},
+
+// === Te-Te-Mo-Lo (double Temporal, 10) ===
+{correct:"Er trainiert jeden Morgen um sechs Uhr diszipliniert im Fitnessstudio.",parts:[{text:"jeden Morgen",role:"Te"},{text:"um sechs Uhr",role:"Te"},{text:"diszipliniert",role:"Mo"},{text:"im Fitnessstudio",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie liest jeden Abend vor dem Schlafen gemütlich im Bett.",parts:[{text:"jeden Abend",role:"Te"},{text:"vor dem Schlafen",role:"Te"},{text:"gemütlich",role:"Mo"},{text:"im Bett",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Ich fahre am Montag um acht Uhr mit dem Zug nach Köln.",parts:[{text:"am Montag",role:"Te"},{text:"um acht Uhr",role:"Te"},{text:"mit dem Zug",role:"Mo"},{text:"nach Köln",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir frühstücken am Wochenende gegen zehn Uhr ausgiebig auf der Terrasse.",parts:[{text:"am Wochenende",role:"Te"},{text:"gegen zehn Uhr",role:"Te"},{text:"ausgiebig",role:"Mo"},{text:"auf der Terrasse",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Er hat gestern Abend nach dem Essen still im Sessel gesessen.",parts:[{text:"gestern Abend",role:"Te"},{text:"nach dem Essen",role:"Te"},{text:"still",role:"Mo"},{text:"im Sessel",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie duscht jeden Morgen um sieben Uhr schnell im Bad.",parts:[{text:"jeden Morgen",role:"Te"},{text:"um sieben Uhr",role:"Te"},{text:"schnell",role:"Mo"},{text:"im Bad",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Ich jogge am Dienstag um fünf Uhr langsam im Park.",parts:[{text:"am Dienstag",role:"Te"},{text:"um fünf Uhr",role:"Te"},{text:"langsam",role:"Mo"},{text:"im Park",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir kochen am Sonntag gegen Mittag gemeinsam in der Küche.",parts:[{text:"am Sonntag",role:"Te"},{text:"gegen Mittag",role:"Te"},{text:"gemeinsam",role:"Mo"},{text:"in der Küche",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat letzte Woche am Freitag leise in der Bibliothek gelesen.",parts:[{text:"letzte Woche",role:"Te"},{text:"am Freitag",role:"Te"},{text:"leise",role:"Mo"},{text:"in der Bibliothek",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Die Kinder spielen jeden Nachmittag nach der Schule fröhlich im Hof.",parts:[{text:"jeden Nachmittag",role:"Te"},{text:"nach der Schule",role:"Te"},{text:"fröhlich",role:"Mo"},{text:"im Hof",role:"Lo"}],swap:["Te","Lo"]},
+
+// === Te-Ka-Mo-Lo-Lo (double Lokal, 10) ===
+{correct:"Sie hat gestern wegen der Neugier heimlich im Schrank in seinem Zimmer gesucht.",parts:[{text:"gestern",role:"Te"},{text:"wegen der Neugier",role:"Ka"},{text:"heimlich",role:"Mo"},{text:"im Schrank",role:"Lo"},{text:"in seinem Zimmer",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er arbeitet seit Januar wegen des Projekts intensiv im dritten Stock im Büro.",parts:[{text:"seit Januar",role:"Te"},{text:"wegen des Projekts",role:"Ka"},{text:"intensiv",role:"Mo"},{text:"im dritten Stock",role:"Lo"},{text:"im Büro",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich habe vorhin wegen des Regens schnell im Eingang im Kaufhaus gewartet.",parts:[{text:"vorhin",role:"Te"},{text:"wegen des Regens",role:"Ka"},{text:"schnell",role:"Mo"},{text:"im Eingang",role:"Lo"},{text:"im Kaufhaus",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Wir sitzen heute wegen der Hitze ruhig im Schatten im Garten.",parts:[{text:"heute",role:"Te"},{text:"wegen der Hitze",role:"Ka"},{text:"ruhig",role:"Mo"},{text:"im Schatten",role:"Lo"},{text:"im Garten",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie hat letzten Monat wegen der Suche geduldig in jedem Regal in der Bibliothek geblättert.",parts:[{text:"letzten Monat",role:"Te"},{text:"wegen der Suche",role:"Ka"},{text:"geduldig",role:"Mo"},{text:"in jedem Regal",role:"Lo"},{text:"in der Bibliothek",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Er übt abends wegen des Konzerts konzentriert am Flügel im Musikzimmer.",parts:[{text:"abends",role:"Te"},{text:"wegen des Konzerts",role:"Ka"},{text:"konzentriert",role:"Mo"},{text:"am Flügel",role:"Lo"},{text:"im Musikzimmer",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich stehe morgens wegen der Enge geduldig an der Tür in der U-Bahn.",parts:[{text:"morgens",role:"Te"},{text:"wegen der Enge",role:"Ka"},{text:"geduldig",role:"Mo"},{text:"an der Tür",role:"Lo"},{text:"in der U-Bahn",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Wir haben gestern wegen des Festes laut auf der Straße in der Altstadt getanzt.",parts:[{text:"gestern",role:"Te"},{text:"wegen des Festes",role:"Ka"},{text:"laut",role:"Mo"},{text:"auf der Straße",role:"Lo"},{text:"in der Altstadt",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat heute wegen der Prüfung nervös im Wartezimmer im Amt gesessen.",parts:[{text:"heute",role:"Te"},{text:"wegen der Prüfung",role:"Ka"},{text:"nervös",role:"Mo"},{text:"im Wartezimmer",role:"Lo"},{text:"im Amt",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"Sie kocht sonntags wegen der Tradition liebevoll am Herd in der Familienküche.",parts:[{text:"sonntags",role:"Te"},{text:"wegen der Tradition",role:"Ka"},{text:"liebevoll",role:"Mo"},{text:"am Herd",role:"Lo"},{text:"in der Familienküche",role:"Lo"}],swap:["Te","Lo"]},
+
+// === Te-Ka-Ka-Mo-Lo (double Kausal, 10) ===
+{correct:"Er hat gestern aus Neugier und wegen einer Wette mutig im See gebadet.",parts:[{text:"gestern",role:"Te"},{text:"aus Neugier",role:"Ka"},{text:"wegen einer Wette",role:"Ka"},{text:"mutig",role:"Mo"},{text:"im See",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie lernt seit Wochen vor Angst und wegen der Prüfung intensiv in der Bibliothek.",parts:[{text:"seit Wochen",role:"Te"},{text:"vor Angst",role:"Ka"},{text:"wegen der Prüfung",role:"Ka"},{text:"intensiv",role:"Mo"},{text:"in der Bibliothek",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Ich arbeite heute aus Ehrgeiz und wegen des Bonus hart im Büro.",parts:[{text:"heute",role:"Te"},{text:"aus Ehrgeiz",role:"Ka"},{text:"wegen des Bonus",role:"Ka"},{text:"hart",role:"Mo"},{text:"im Büro",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir trainieren jeden Tag aus Spaß und wegen des Turniers diszipliniert in der Halle.",parts:[{text:"jeden Tag",role:"Te"},{text:"aus Spaß",role:"Ka"},{text:"wegen des Turniers",role:"Ka"},{text:"diszipliniert",role:"Mo"},{text:"in der Halle",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Er hat vorhin vor Sorge und wegen des Anrufs hektisch im Flur telefoniert.",parts:[{text:"vorhin",role:"Te"},{text:"vor Sorge",role:"Ka"},{text:"wegen des Anrufs",role:"Ka"},{text:"hektisch",role:"Mo"},{text:"im Flur",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"Sie bleibt morgen aus Vorsicht und wegen der Warnung ruhig zu Hause.",parts:[{text:"morgen",role:"Te"},{text:"aus Vorsicht",role:"Ka"},{text:"wegen der Warnung",role:"Ka"},{text:"ruhig",role:"Mo"},{text:"zu Hause",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich habe gestern aus Langeweile und wegen des Regens lange im Café gesessen.",parts:[{text:"gestern",role:"Te"},{text:"aus Langeweile",role:"Ka"},{text:"wegen des Regens",role:"Ka"},{text:"lange",role:"Mo"},{text:"im Café",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Die Kinder rennen nachmittags vor Freude und wegen des Eises schnell zum Kiosk.",parts:[{text:"nachmittags",role:"Te"},{text:"vor Freude",role:"Ka"},{text:"wegen des Eises",role:"Ka"},{text:"schnell",role:"Mo"},{text:"zum Kiosk",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er übt abends aus Disziplin und wegen des Lehrers sorgfältig am Schreibtisch.",parts:[{text:"abends",role:"Te"},{text:"aus Disziplin",role:"Ka"},{text:"wegen des Lehrers",role:"Ka"},{text:"sorgfältig",role:"Mo"},{text:"am Schreibtisch",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir haben neulich aus Mitleid und wegen der Bitte gern im Tierheim geholfen.",parts:[{text:"neulich",role:"Te"},{text:"aus Mitleid",role:"Ka"},{text:"wegen der Bitte",role:"Ka"},{text:"gern",role:"Mo"},{text:"im Tierheim",role:"Lo"}],swap:["Ka","Lo"]},
+
+// === Te-Te-Ka-Mo-Lo (double Temporal + Kausal, 5) ===
+{correct:"Er hat gestern Abend um neun Uhr wegen der Nachbarn leise im Wohnzimmer ferngesehen.",parts:[{text:"gestern Abend",role:"Te"},{text:"um neun Uhr",role:"Te"},{text:"wegen der Nachbarn",role:"Ka"},{text:"leise",role:"Mo"},{text:"im Wohnzimmer",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Sie fährt nächsten Montag um sieben Uhr wegen des Termins mit dem Taxi ins Zentrum.",parts:[{text:"nächsten Montag",role:"Te"},{text:"um sieben Uhr",role:"Te"},{text:"wegen des Termins",role:"Ka"},{text:"mit dem Taxi",role:"Mo"},{text:"ins Zentrum",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Wir essen am Sonntag gegen Mittag wegen des Geburtstags gemütlich im Restaurant.",parts:[{text:"am Sonntag",role:"Te"},{text:"gegen Mittag",role:"Te"},{text:"wegen des Geburtstags",role:"Ka"},{text:"gemütlich",role:"Mo"},{text:"im Restaurant",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich habe letzte Woche am Donnerstag wegen der Prüfung intensiv in der Bibliothek gelernt.",parts:[{text:"letzte Woche",role:"Te"},{text:"am Donnerstag",role:"Te"},{text:"wegen der Prüfung",role:"Ka"},{text:"intensiv",role:"Mo"},{text:"in der Bibliothek",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Er trainiert jeden Morgen um halb sechs wegen des Wettkampfs hart im Stadion.",parts:[{text:"jeden Morgen",role:"Te"},{text:"um halb sechs",role:"Te"},{text:"wegen des Wettkampfs",role:"Ka"},{text:"hart",role:"Mo"},{text:"im Stadion",role:"Lo"}],swap:["Te","Mo"]},
+
+// === Te-Ka-Mo-Mo-Lo (double Modal, 5) ===
+{correct:"Sie fährt morgen wegen des Staus allein mit dem Fahrrad zur Arbeit.",parts:[{text:"morgen",role:"Te"},{text:"wegen des Staus",role:"Ka"},{text:"allein",role:"Mo"},{text:"mit dem Fahrrad",role:"Mo"},{text:"zur Arbeit",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat gestern wegen der Verletzung vorsichtig ohne Krücken im Flur geübt.",parts:[{text:"gestern",role:"Te"},{text:"wegen der Verletzung",role:"Ka"},{text:"vorsichtig",role:"Mo"},{text:"ohne Krücken",role:"Mo"},{text:"im Flur",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Wir arbeiten heute wegen der Deadline gemeinsam sehr konzentriert im Büro.",parts:[{text:"heute",role:"Te"},{text:"wegen der Deadline",role:"Ka"},{text:"gemeinsam",role:"Mo"},{text:"sehr konzentriert",role:"Mo"},{text:"im Büro",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"Ich laufe abends wegen der Gesundheit barfuß ziemlich schnell im Park.",parts:[{text:"abends",role:"Te"},{text:"wegen der Gesundheit",role:"Ka"},{text:"barfuß",role:"Mo"},{text:"ziemlich schnell",role:"Mo"},{text:"im Park",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Sie kocht am Wochenende wegen der Gäste allein besonders sorgfältig in der Küche.",parts:[{text:"am Wochenende",role:"Te"},{text:"wegen der Gäste",role:"Ka"},{text:"allein",role:"Mo"},{text:"besonders sorgfältig",role:"Mo"},{text:"in der Küche",role:"Lo"}],swap:["Te","Lo"]},
+
+// === Te-Mo-Lo-Lo-Lo (triple Lokal — path sentences, 5) ===
+{correct:"Er ist gestern schnell aus dem Haus durch den Park zum Supermarkt gelaufen.",parts:[{text:"gestern",role:"Te"},{text:"schnell",role:"Mo"},{text:"aus dem Haus",role:"Lo"},{text:"durch den Park",role:"Lo"},{text:"zum Supermarkt",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Sie läuft jeden Morgen gemütlich aus der Wohnung über die Brücke zum Büro.",parts:[{text:"jeden Morgen",role:"Te"},{text:"gemütlich",role:"Mo"},{text:"aus der Wohnung",role:"Lo"},{text:"über die Brücke",role:"Lo"},{text:"zum Büro",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Wir sind letzten Sommer langsam von München durch die Alpen nach Italien gefahren.",parts:[{text:"letzten Sommer",role:"Te"},{text:"langsam",role:"Mo"},{text:"von München",role:"Lo"},{text:"durch die Alpen",role:"Lo"},{text:"nach Italien",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Ich gehe nachmittags gern aus dem Büro durch die Altstadt zum Café.",parts:[{text:"nachmittags",role:"Te"},{text:"gern",role:"Mo"},{text:"aus dem Büro",role:"Lo"},{text:"durch die Altstadt",role:"Lo"},{text:"zum Café",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Er fährt abends müde vom Bahnhof durch die Stadt nach Hause.",parts:[{text:"abends",role:"Te"},{text:"müde",role:"Mo"},{text:"vom Bahnhof",role:"Lo"},{text:"durch die Stadt",role:"Lo"},{text:"nach Hause",role:"Lo"}],swap:["Te","Mo"]},
+
+// === Te-Te-Mo-Lo-Lo (double Temporal + double Lokal, 5) ===
+{correct:"Wir haben gestern Abend nach dem Essen gemütlich im Wohnzimmer auf dem Sofa gelesen.",parts:[{text:"gestern Abend",role:"Te"},{text:"nach dem Essen",role:"Te"},{text:"gemütlich",role:"Mo"},{text:"im Wohnzimmer",role:"Lo"},{text:"auf dem Sofa",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Sie sitzt jeden Nachmittag nach der Arbeit entspannt auf der Bank im Garten.",parts:[{text:"jeden Nachmittag",role:"Te"},{text:"nach der Arbeit",role:"Te"},{text:"entspannt",role:"Mo"},{text:"auf der Bank",role:"Lo"},{text:"im Garten",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich stehe jeden Morgen um sechs Uhr verschlafen am Fenster im Schlafzimmer.",parts:[{text:"jeden Morgen",role:"Te"},{text:"um sechs Uhr",role:"Te"},{text:"verschlafen",role:"Mo"},{text:"am Fenster",role:"Lo"},{text:"im Schlafzimmer",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Die Kinder toben am Wochenende vor dem Abendessen wild auf dem Spielplatz im Park.",parts:[{text:"am Wochenende",role:"Te"},{text:"vor dem Abendessen",role:"Te"},{text:"wild",role:"Mo"},{text:"auf dem Spielplatz",role:"Lo"},{text:"im Park",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Er übt am Samstag um drei Uhr konzentriert am Klavier im Musikzimmer.",parts:[{text:"am Samstag",role:"Te"},{text:"um drei Uhr",role:"Te"},{text:"konzentriert",role:"Mo"},{text:"am Klavier",role:"Lo"},{text:"im Musikzimmer",role:"Lo"}],swap:["Te","Mo"]},
+
+// === Te-Te-Te-Mo-Lo (triple Temporal, 5) ===
+{correct:"Er hat letzten Sommer im August an einem Dienstag plötzlich im Büro gekündigt.",parts:[{text:"letzten Sommer",role:"Te"},{text:"im August",role:"Te"},{text:"an einem Dienstag",role:"Te"},{text:"plötzlich",role:"Mo"},{text:"im Büro",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Sie ist letztes Jahr im Dezember vor Weihnachten heimlich ins Ausland geflogen.",parts:[{text:"letztes Jahr",role:"Te"},{text:"im Dezember",role:"Te"},{text:"vor Weihnachten",role:"Te"},{text:"heimlich",role:"Mo"},{text:"ins Ausland",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir haben dieses Jahr im Frühling am ersten Mai ausgiebig im Park gefeiert.",parts:[{text:"dieses Jahr",role:"Te"},{text:"im Frühling",role:"Te"},{text:"am ersten Mai",role:"Te"},{text:"ausgiebig",role:"Mo"},{text:"im Park",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Ich habe letzten Winter im Januar an einem Montag verschlafen im Bett gelegen.",parts:[{text:"letzten Winter",role:"Te"},{text:"im Januar",role:"Te"},{text:"an einem Montag",role:"Te"},{text:"verschlafen",role:"Mo"},{text:"im Bett",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Er hat letzte Woche am Mittwoch gegen Mittag spontan im Café gegessen.",parts:[{text:"letzte Woche",role:"Te"},{text:"am Mittwoch",role:"Te"},{text:"gegen Mittag",role:"Te"},{text:"spontan",role:"Mo"},{text:"im Café",role:"Lo"}],swap:["Te","Lo"]},
+
+// === Ka-Lo (just two, 5) ===
+{correct:"Er bleibt wegen der Grippe im Bett.",parts:[{text:"wegen der Grippe",role:"Ka"},{text:"im Bett",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Sie geht wegen des Termins in die Praxis.",parts:[{text:"wegen des Termins",role:"Ka"},{text:"in die Praxis",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Ich sitze wegen der Hitze im Schatten.",parts:[{text:"wegen der Hitze",role:"Ka"},{text:"im Schatten",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Wir fahren wegen der Ferien ans Meer.",parts:[{text:"wegen der Ferien",role:"Ka"},{text:"ans Meer",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Er steht wegen des Anrufs im Flur.",parts:[{text:"wegen des Anrufs",role:"Ka"},{text:"im Flur",role:"Lo"}],swap:["Ka","Lo"]},
+
+// === Te-Ka-Mo (no Lokal, 10) ===
+{correct:"Ich habe gestern wegen der Müdigkeit schlecht geschlafen.",parts:[{text:"gestern",role:"Te"},{text:"wegen der Müdigkeit",role:"Ka"},{text:"schlecht",role:"Mo"}],swap:["Te","Ka"]},
+{correct:"Er arbeitet heute wegen der Deadline besonders hart.",parts:[{text:"heute",role:"Te"},{text:"wegen der Deadline",role:"Ka"},{text:"besonders hart",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Sie hat vorhin wegen des Schrecks laut geschrien.",parts:[{text:"vorhin",role:"Te"},{text:"wegen des Schrecks",role:"Ka"},{text:"laut",role:"Mo"}],swap:["Ka","Mo"]},
+{correct:"Wir essen morgen wegen der Diät nur leicht.",parts:[{text:"morgen",role:"Te"},{text:"wegen der Diät",role:"Ka"},{text:"nur leicht",role:"Mo"}],swap:["Te","Ka"]},
+{correct:"Er hat gestern wegen der Freude laut gelacht.",parts:[{text:"gestern",role:"Te"},{text:"wegen der Freude",role:"Ka"},{text:"laut",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Ich koche heute wegen des Besuchs besonders sorgfältig.",parts:[{text:"heute",role:"Te"},{text:"wegen des Besuchs",role:"Ka"},{text:"besonders sorgfältig",role:"Mo"}],swap:["Te","Ka"]},
+{correct:"Sie lernt seit Tagen wegen der Angst sehr intensiv.",parts:[{text:"seit Tagen",role:"Te"},{text:"wegen der Angst",role:"Ka"},{text:"sehr intensiv",role:"Mo"}],swap:["Ka","Mo"]},
+{correct:"Wir haben neulich wegen des Wetters schlecht geschlafen.",parts:[{text:"neulich",role:"Te"},{text:"wegen des Wetters",role:"Ka"},{text:"schlecht",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Er spricht jetzt wegen der Nervosität leise.",parts:[{text:"jetzt",role:"Te"},{text:"wegen der Nervosität",role:"Ka"},{text:"leise",role:"Mo"}],swap:["Te","Ka"]},
+{correct:"Sie hat damals wegen der Trauer still geweint.",parts:[{text:"damals",role:"Te"},{text:"wegen der Trauer",role:"Ka"},{text:"still",role:"Mo"}],swap:["Ka","Mo"]},
+
+// === V2-FRONTED: Temporal/Lokal/etc. in Vorfeld (30) ===
+// When a TeKaMoLo element is fronted, verb is 2nd, the REST of the Mittelfeld still follows TeKaMoLo
+{correct:"Morgen fahre ich wegen des Streiks mit der S-Bahn zur Arbeit.",parts:[{text:"wegen des Streiks",role:"Ka"},{text:"mit der S-Bahn",role:"Mo"},{text:"zur Arbeit",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Gestern hat er wegen der Hitze langsam im Park trainiert.",parts:[{text:"wegen der Hitze",role:"Ka"},{text:"langsam",role:"Mo"},{text:"im Park",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Nächste Woche fliegt sie wegen einer Konferenz mit Lufthansa nach Berlin.",parts:[{text:"wegen einer Konferenz",role:"Ka"},{text:"mit Lufthansa",role:"Mo"},{text:"nach Berlin",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Heute Abend gehen wir wegen des Jubiläums gemeinsam ins Restaurant.",parts:[{text:"wegen des Jubiläums",role:"Ka"},{text:"gemeinsam",role:"Mo"},{text:"ins Restaurant",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Am Wochenende fahren wir entspannt an den See.",parts:[{text:"entspannt",role:"Mo"},{text:"an den See",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Letzten Sommer hat sie wegen eines Stipendiums fleißig in London studiert.",parts:[{text:"wegen eines Stipendiums",role:"Ka"},{text:"fleißig",role:"Mo"},{text:"in London",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Seit Montag arbeitet er wegen der Deadline sehr intensiv im Büro.",parts:[{text:"wegen der Deadline",role:"Ka"},{text:"sehr intensiv",role:"Mo"},{text:"im Büro",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Morgen früh fahre ich mit dem Zug nach München.",parts:[{text:"mit dem Zug",role:"Mo"},{text:"nach München",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Abends liest sie gern gemütlich auf dem Balkon.",parts:[{text:"gern gemütlich",role:"Mo"},{text:"auf dem Balkon",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Jeden Tag joggt er sehr diszipliniert im Stadtpark.",parts:[{text:"sehr diszipliniert",role:"Mo"},{text:"im Stadtpark",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Im Juli fliegen die Eltern wegen der Hochzeit nach Spanien.",parts:[{text:"wegen der Hochzeit",role:"Ka"},{text:"nach Spanien",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Gestern Abend haben wir gemütlich im Wohnzimmer ferngesehen.",parts:[{text:"gemütlich",role:"Mo"},{text:"im Wohnzimmer",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Vorhin hat sie leise in der Ecke geweint.",parts:[{text:"leise",role:"Mo"},{text:"in der Ecke",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Am Samstag gehen wir wegen des Verkaufs auf den Flohmarkt.",parts:[{text:"wegen des Verkaufs",role:"Ka"},{text:"auf den Flohmarkt",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Heute bleibt er wegen der Erkältung ruhig im Bett.",parts:[{text:"wegen der Erkältung",role:"Ka"},{text:"ruhig",role:"Mo"},{text:"im Bett",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Letztes Jahr hat er aus Leidenschaft hart im Verein trainiert.",parts:[{text:"aus Leidenschaft",role:"Ka"},{text:"hart",role:"Mo"},{text:"im Verein",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Samstags frühstücken wir ausgiebig auf der Terrasse.",parts:[{text:"ausgiebig",role:"Mo"},{text:"auf der Terrasse",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Letzte Woche habe ich vorsichtig im Keller aufgeräumt.",parts:[{text:"vorsichtig",role:"Mo"},{text:"im Keller",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Morgen muss sie wegen der Besprechung pünktlich ins Büro.",parts:[{text:"wegen der Besprechung",role:"Ka"},{text:"pünktlich",role:"Mo"},{text:"ins Büro",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Aus Angst rennt er panisch durch die Straße.",parts:[{text:"panisch",role:"Mo"},{text:"durch die Straße",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Vor Freude weint sie heftig im Flur.",parts:[{text:"heftig",role:"Mo"},{text:"im Flur",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Jeden Morgen duscht er gründlich im Bad.",parts:[{text:"gründlich",role:"Mo"},{text:"im Bad",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Heute Nacht tanzen wir wild in der Disco.",parts:[{text:"wild",role:"Mo"},{text:"in der Disco",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Übermorgen kommt er mit dem Bus nach Wien.",parts:[{text:"mit dem Bus",role:"Mo"},{text:"nach Wien",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Wegen der Grippe bleibt sie heute ruhig im Bett.",parts:[{text:"heute",role:"Te"},{text:"ruhig",role:"Mo"},{text:"im Bett",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Aus Ehrgeiz lernt er seit Wochen besonders fleißig an der Universität.",parts:[{text:"seit Wochen",role:"Te"},{text:"besonders fleißig",role:"Mo"},{text:"an der Universität",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wegen des Regens bin ich gestern schnell nach Hause gelaufen.",parts:[{text:"gestern",role:"Te"},{text:"schnell",role:"Mo"},{text:"nach Hause",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Am Freitag fährt sie wegen der Tagung allein nach Bonn.",parts:[{text:"wegen der Tagung",role:"Ka"},{text:"allein",role:"Mo"},{text:"nach Bonn",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Nachmittags spielen die Kinder laut im Hof.",parts:[{text:"laut",role:"Mo"},{text:"im Hof",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Montags arbeitet sie konzentriert im Homeoffice.",parts:[{text:"konzentriert",role:"Mo"},{text:"im Homeoffice",role:"Lo"}],swap:["Mo","Lo"]},
+
+// === SUBORDINATE CLAUSES: dass/weil/obwohl/wenn/als/damit + TeKaMoLo inside (30) ===
+// In Nebensätze the verb goes to the end, but TeKaMoLo order still applies in the Mittelfeld
+{correct:"Ich weiß, dass er morgen wegen des Streiks mit dem Bus zur Arbeit fährt.",parts:[{text:"morgen",role:"Te"},{text:"wegen des Streiks",role:"Ka"},{text:"mit dem Bus",role:"Mo"},{text:"zur Arbeit",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Es war enttäuschend, dass sie gestern wegen der Hitze langsam im Park gelaufen ist.",parts:[{text:"gestern",role:"Te"},{text:"wegen der Hitze",role:"Ka"},{text:"langsam",role:"Mo"},{text:"im Park",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie sagt, dass sie nächste Woche wegen einer Konferenz mit dem Zug nach Berlin fährt.",parts:[{text:"nächste Woche",role:"Te"},{text:"wegen einer Konferenz",role:"Ka"},{text:"mit dem Zug",role:"Mo"},{text:"nach Berlin",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Ich finde es gut, dass wir heute Abend gemeinsam ins Restaurant gehen.",parts:[{text:"heute Abend",role:"Te"},{text:"gemeinsam",role:"Mo"},{text:"ins Restaurant",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat erzählt, dass er abends gern gemütlich auf dem Balkon liest.",parts:[{text:"abends",role:"Te"},{text:"gern gemütlich",role:"Mo"},{text:"auf dem Balkon",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Weil sie morgen wegen des Termins früh ins Büro muss, geht sie jetzt schlafen.",parts:[{text:"morgen",role:"Te"},{text:"wegen des Termins",role:"Ka"},{text:"früh",role:"Mo"},{text:"ins Büro",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Obwohl er gestern wegen der Erkältung müde im Bett lag, hat er trotzdem gearbeitet.",parts:[{text:"gestern",role:"Te"},{text:"wegen der Erkältung",role:"Ka"},{text:"müde",role:"Mo"},{text:"im Bett",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Wenn ich morgen mit dem Zug nach Hamburg fahre, nehme ich ein Buch mit.",parts:[{text:"morgen",role:"Te"},{text:"mit dem Zug",role:"Mo"},{text:"nach Hamburg",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Als sie letzten Sommer fleißig in London studiert hat, war sie sehr glücklich.",parts:[{text:"letzten Sommer",role:"Te"},{text:"fleißig",role:"Mo"},{text:"in London",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hofft, dass er bald wegen der Beförderung zufriedener im Unternehmen arbeitet.",parts:[{text:"bald",role:"Te"},{text:"wegen der Beförderung",role:"Ka"},{text:"zufriedener",role:"Mo"},{text:"im Unternehmen",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Ich bin froh, dass wir am Samstag wegen des Wetters draußen im Garten feiern.",parts:[{text:"am Samstag",role:"Te"},{text:"wegen des Wetters",role:"Ka"},{text:"draußen",role:"Mo"},{text:"im Garten",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"Damit er morgen früh pünktlich an der Uni ist, stellt er den Wecker.",parts:[{text:"morgen früh",role:"Te"},{text:"pünktlich",role:"Mo"},{text:"an der Uni",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Es stört mich, dass er abends laut in der Küche kocht.",parts:[{text:"abends",role:"Te"},{text:"laut",role:"Mo"},{text:"in der Küche",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich weiß nicht, ob sie morgen wegen der Prüfung nervös in die Uni geht.",parts:[{text:"morgen",role:"Te"},{text:"wegen der Prüfung",role:"Ka"},{text:"nervös",role:"Mo"},{text:"in die Uni",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Sie hat gesagt, dass sie seit Tagen wegen der Angst schlecht schläft.",parts:[{text:"seit Tagen",role:"Te"},{text:"wegen der Angst",role:"Ka"},{text:"schlecht",role:"Mo"}],swap:["Te","Ka"]},
+{correct:"Obwohl er jeden Tag diszipliniert im Fitnessstudio trainiert, nimmt er nicht ab.",parts:[{text:"jeden Tag",role:"Te"},{text:"diszipliniert",role:"Mo"},{text:"im Fitnessstudio",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich hoffe, dass du morgen sicher nach Hause kommst.",parts:[{text:"morgen",role:"Te"},{text:"sicher",role:"Mo"},{text:"nach Hause",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Weil sie heute wegen des Besuchs besonders sorgfältig in der Küche kocht, braucht sie Hilfe.",parts:[{text:"heute",role:"Te"},{text:"wegen des Besuchs",role:"Ka"},{text:"besonders sorgfältig",role:"Mo"},{text:"in der Küche",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat mir erklärt, dass er abends wegen der Müdigkeit früh ins Bett geht.",parts:[{text:"abends",role:"Te"},{text:"wegen der Müdigkeit",role:"Ka"},{text:"früh",role:"Mo"},{text:"ins Bett",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Ich finde es schade, dass die Kinder nachmittags nicht mehr im Hof spielen.",parts:[{text:"nachmittags",role:"Te"},{text:"nicht mehr",role:"Mo"},{text:"im Hof",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Obwohl wir gestern Abend gemütlich im Wohnzimmer saßen, war die Stimmung schlecht.",parts:[{text:"gestern Abend",role:"Te"},{text:"gemütlich",role:"Mo"},{text:"im Wohnzimmer",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Er fragt, ob ich morgen mit ihm zusammen ins Kino gehe.",parts:[{text:"morgen",role:"Te"},{text:"mit ihm zusammen",role:"Mo"},{text:"ins Kino",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Als er vorhin leise in der Ecke saß, hat niemand ihn bemerkt.",parts:[{text:"vorhin",role:"Te"},{text:"leise",role:"Mo"},{text:"in der Ecke",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Weil er aus Leidenschaft hart im Verein trainiert, ist er jetzt sehr fit.",parts:[{text:"aus Leidenschaft",role:"Ka"},{text:"hart",role:"Mo"},{text:"im Verein",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Ich glaube, dass sie heute Abend wegen der Feier elegant ins Theater geht.",parts:[{text:"heute Abend",role:"Te"},{text:"wegen der Feier",role:"Ka"},{text:"elegant",role:"Mo"},{text:"ins Theater",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Es ist ärgerlich, dass er jetzt wegen der Nervosität leise spricht.",parts:[{text:"jetzt",role:"Te"},{text:"wegen der Nervosität",role:"Ka"},{text:"leise",role:"Mo"}],swap:["Te","Ka"]},
+{correct:"Wenn du morgen wegen des Wetters nicht mit dem Rad zur Arbeit fahren kannst, nimm den Bus.",parts:[{text:"morgen",role:"Te"},{text:"wegen des Wetters",role:"Ka"},{text:"mit dem Rad",role:"Mo"},{text:"zur Arbeit",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich wusste nicht, dass man hier abends ruhig im Park spazieren kann.",parts:[{text:"abends",role:"Te"},{text:"ruhig",role:"Mo"},{text:"im Park",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Sie meint, dass er seit Wochen wegen des Projekts gestresst im Büro sitzt.",parts:[{text:"seit Wochen",role:"Te"},{text:"wegen des Projekts",role:"Ka"},{text:"gestresst",role:"Mo"},{text:"im Büro",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Als wir letztes Jahr zusammen in Italien waren, war das Wetter herrlich.",parts:[{text:"letztes Jahr",role:"Te"},{text:"zusammen",role:"Mo"},{text:"in Italien",role:"Lo"}],swap:["Mo","Lo"]},
+
+// === RELATIVE CLAUSES + INFINITIVE CONSTRUCTIONS (20) ===
+{correct:"Das ist der Mann, der gestern laut im Garten gearbeitet hat.",parts:[{text:"gestern",role:"Te"},{text:"laut",role:"Mo"},{text:"im Garten",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich suche das Buch, das ich letzte Woche versehentlich in der Mensa liegen gelassen habe.",parts:[{text:"letzte Woche",role:"Te"},{text:"versehentlich",role:"Mo"},{text:"in der Mensa",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat versucht, gestern schnell im Supermarkt einzukaufen.",parts:[{text:"gestern",role:"Te"},{text:"schnell",role:"Mo"},{text:"im Supermarkt",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Sie hat vor, morgen früh allein im Park zu joggen.",parts:[{text:"morgen früh",role:"Te"},{text:"allein",role:"Mo"},{text:"im Park",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Die Kollegin, die seit Montag wegen der Grippe krank im Bett liegt, fehlt uns.",parts:[{text:"seit Montag",role:"Te"},{text:"wegen der Grippe",role:"Ka"},{text:"krank",role:"Mo"},{text:"im Bett",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Das ist der Laden, in dem ich gestern günstig ein Kleid gekauft habe.",parts:[{text:"gestern",role:"Te"},{text:"günstig",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Er hat mir geraten, morgen wegen des Wetters warm angezogen zur Uni zu gehen.",parts:[{text:"morgen",role:"Te"},{text:"wegen des Wetters",role:"Ka"},{text:"warm angezogen",role:"Mo"},{text:"zur Uni",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich freue mich darauf, bald entspannt am Strand zu liegen.",parts:[{text:"bald",role:"Te"},{text:"entspannt",role:"Mo"},{text:"am Strand",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Das Kind, das nachmittags immer laut im Hof spielt, ist mein Nachbar.",parts:[{text:"nachmittags",role:"Te"},{text:"immer laut",role:"Mo"},{text:"im Hof",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Sie hat beschlossen, ab nächster Woche regelmäßig im Fitnessstudio zu trainieren.",parts:[{text:"ab nächster Woche",role:"Te"},{text:"regelmäßig",role:"Mo"},{text:"im Fitnessstudio",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Das ist die Frau, die jeden Morgen fröhlich im Café sitzt.",parts:[{text:"jeden Morgen",role:"Te"},{text:"fröhlich",role:"Mo"},{text:"im Café",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Er hat keine Lust, heute Abend allein in der Kneipe zu sitzen.",parts:[{text:"heute Abend",role:"Te"},{text:"allein",role:"Mo"},{text:"in der Kneipe",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Ich habe vergessen, gestern das Paket bei der Post abzuholen.",parts:[{text:"gestern",role:"Te"},{text:"bei der Post",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Der Student, der abends fleißig in der Bibliothek lernt, besteht jede Prüfung.",parts:[{text:"abends",role:"Te"},{text:"fleißig",role:"Mo"},{text:"in der Bibliothek",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Wir haben uns entschieden, nächsten Sommer gemeinsam nach Griechenland zu reisen.",parts:[{text:"nächsten Sommer",role:"Te"},{text:"gemeinsam",role:"Mo"},{text:"nach Griechenland",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Es ist wichtig, morgen pünktlich an der Haltestelle zu stehen.",parts:[{text:"morgen",role:"Te"},{text:"pünktlich",role:"Mo"},{text:"an der Haltestelle",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Das ist der Park, in dem wir sonntags gemütlich spazieren gehen.",parts:[{text:"sonntags",role:"Te"},{text:"gemütlich",role:"Mo"}],swap:["Te","Mo"]},
+{correct:"Ich versuche, jeden Tag wegen meiner Gesundheit aktiv im Freien zu sein.",parts:[{text:"jeden Tag",role:"Te"},{text:"wegen meiner Gesundheit",role:"Ka"},{text:"aktiv",role:"Mo"},{text:"im Freien",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Sie hat versprochen, am Wochenende mit mir zusammen ins Museum zu gehen.",parts:[{text:"am Wochenende",role:"Te"},{text:"mit mir zusammen",role:"Mo"},{text:"ins Museum",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Er hat es geschafft, trotz der Müdigkeit konzentriert im Labor zu arbeiten.",parts:[{text:"trotz der Müdigkeit",role:"Ka"},{text:"konzentriert",role:"Mo"},{text:"im Labor",role:"Lo"}],swap:["Ka","Mo"]},
+];
+
+// Game state
+let pool = [];
+let current = null;
+let swappedWords = []; // indices of words that belong to swapped roles
+let selectedIndices = new Set();
+let score = 0, total = 0, streak = 0, best = 0;
+let checked = false;
+let isCorrectSentence = false; // true when no swap was applied
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function resetPool() {
+  pool = shuffle([...Array(SENTENCES.length).keys()]);
+}
+
+function buildSwappedSentence(s) {
+  const correct = s.correct;
+  const parts = s.parts;
+  const [roleA, roleB] = s.swap;
+
+  // Find all parts with roleA and roleB
+  let partsA = parts.filter(p => p.role === roleA);
+  let partsB = parts.filter(p => p.role === roleB);
+
+  // Build the correct Mittelfeld order
+  let correctMittelfeld = parts.map(p => p.text);
+  // Build swapped Mittelfeld: swap positions of roleA group and roleB group
+  let swappedMittelfeld = [...parts];
+
+  // Collect indices of A and B in the parts array
+  let indicesA = [], indicesB = [];
+  parts.forEach((p, i) => {
+    if (p.role === roleA) indicesA.push(i);
+    if (p.role === roleB) indicesB.push(i);
+  });
+
+  // Swap the groups: put B's texts where A was and A's texts where B was
+  let newParts = [...parts];
+  // Replace A positions with B parts, B positions with A parts
+  let aTexts = indicesA.map(i => parts[i]);
+  let bTexts = indicesB.map(i => parts[i]);
+
+  // Simple swap: put all B parts where A parts were, all A parts where B parts were
+  let swapped = parts.map(p => ({...p}));
+  // We need to handle unequal group sizes carefully
+  // Strategy: collect A positions and B positions, then place B group at A positions and A group at B positions
+  let allAPos = [...indicesA];
+  let allBPos = [...indicesB];
+  let combinedPos = [...allAPos, ...allBPos].sort((a,b) => a - b);
+  let newOrder = [...bTexts, ...aTexts]; // B first (goes to A positions), then A (goes to B positions)
+
+  let result = parts.map(p => ({...p}));
+  for (let i = 0; i < combinedPos.length; i++) {
+    result[combinedPos[i]] = {...newOrder[i]};
+  }
+
+  // Now reconstruct the full sentence
+  // Find where the Mittelfeld starts in the correct sentence
+  let correctMittelfeldStr = parts.map(p => p.text).join(' ');
+  let mfStart = correct.indexOf(correctMittelfeldStr);
+
+  if (mfStart === -1) {
+    // Try to find the Mittelfeld by locating first and last part
+    let firstPartIdx = correct.indexOf(parts[0].text);
+    let lastPart = parts[parts.length - 1];
+    let lastPartIdx = correct.indexOf(lastPart.text);
+    let lastPartEnd = lastPartIdx + lastPart.text.length;
+
+    let prefix = correct.substring(0, firstPartIdx);
+    let suffix = correct.substring(lastPartEnd);
+    let swappedMfStr = result.map(p => p.text).join(' ');
+    let swappedSentence = prefix + swappedMfStr + suffix;
+
+    return { swappedSentence, result, prefix, suffix };
+  }
+
+  let prefix = correct.substring(0, mfStart);
+  let suffix = correct.substring(mfStart + correctMittelfeldStr.length);
+  let swappedMfStr = result.map(p => p.text).join(' ');
+  let swappedSentence = prefix + swappedMfStr + suffix;
+
+  return { swappedSentence, result, prefix, suffix };
+}
+
+function nextSentence() {
+  if (pool.length === 0) resetPool();
+  let idx = pool.pop();
+  current = SENTENCES[idx];
+  selectedIndices.clear();
+  checked = false;
+
+  // 20% chance: show the correct sentence (no swap)
+  isCorrectSentence = Math.random() < 0.2;
+
+  let displaySentence, result;
+  if (isCorrectSentence) {
+    displaySentence = current.correct;
+    swappedWords = []; // nothing is wrong
+    result = current.parts;
+  } else {
+    let built = buildSwappedSentence(current);
+    displaySentence = built.swappedSentence;
+    result = built.result;
+
+    // Determine which words are part of the swapped roles
+    let [roleA, roleB] = current.swap;
+    swappedWords = [];
+    let prefixWords = built.prefix.trim() ? built.prefix.trim().split(/\s+/) : [];
+    let prefixLen = prefixWords.length;
+    let mfWordIdx = prefixLen;
+    for (let p of result) {
+      let partWords = p.text.split(/\s+/);
+      if (p.role === roleA || p.role === roleB) {
+        for (let j = 0; j < partWords.length; j++) {
+          swappedWords.push(mfWordIdx + j);
+        }
+      }
+      mfWordIdx += partWords.length;
+    }
+  }
+
+  // Split into words
+  let allWords = displaySentence.split(/\s+/).filter(w => w.length > 0);
+
+  // Render
+  const card = document.getElementById('sentenceCard');
+  card.innerHTML = '';
+  allWords.forEach((w, i) => {
+    let span = document.createElement('span');
+    span.className = 'word';
+    span.textContent = w;
+    span.dataset.idx = i;
+    span.addEventListener('click', () => toggleWord(i, span));
+    card.appendChild(span);
+  });
+
+  document.getElementById('checkBtn').style.display = '';
+  document.getElementById('checkBtn').disabled = true;
+  document.getElementById('allCorrectBtn').style.display = '';
+  document.getElementById('nextBtn').style.display = 'none';
+  document.getElementById('feedback').classList.remove('show');
+}
+
+function toggleWord(idx, el) {
+  if (checked) return;
+  if (selectedIndices.has(idx)) {
+    selectedIndices.delete(idx);
+    el.classList.remove('selected');
+  } else {
+    selectedIndices.add(idx);
+    el.classList.add('selected');
+  }
+  document.getElementById('checkBtn').disabled = selectedIndices.size === 0;
+}
+
+function checkAllCorrect() {
+  if (checked) return;
+  checked = true;
+  total++;
+
+  let isRight = isCorrectSentence; // "Alles richtig" is correct only if no swap was applied
+
+  // Mark all words neutral
+  document.querySelectorAll('#sentenceCard .word').forEach(el => {
+    el.classList.add(isRight ? 'correct-hit' : 'neutral-checked');
+  });
+
+  if (!isRight) {
+    // Highlight the words that WERE wrong (that the user missed)
+    let swappedSet = new Set(swappedWords);
+    document.querySelectorAll('#sentenceCard .word').forEach(el => {
+      let idx = parseInt(el.dataset.idx);
+      if (swappedSet.has(idx)) {
+        el.classList.remove('neutral-checked');
+        el.classList.add('missed');
+      }
+    });
+  }
+
+  if (isRight) {
+    score++;
+    streak++;
+    if (streak > best) best = streak;
+  } else {
+    streak = 0;
+  }
+
+  let verdict = document.getElementById('verdict');
+  if (isRight) {
+    verdict.textContent = '✓ Richtig! Der Satz war korrekt.';
+    verdict.className = 'verdict ok';
+  } else {
+    let [rA, rB] = current.swap;
+    verdict.textContent = `✗ Nein! ${rA}↔${rB} waren getauscht.`;
+    verdict.className = 'verdict fail';
+  }
+
+  document.getElementById('correctSentence').textContent = current.correct;
+  let bd = document.getElementById('breakdown');
+  bd.innerHTML = '';
+  current.parts.forEach(p => {
+    let tag = document.createElement('span');
+    tag.className = `tag tag-${p.role}`;
+    tag.textContent = `${p.role}=${p.text}`;
+    bd.appendChild(tag);
+  });
+
+  document.getElementById('feedback').classList.add('show');
+  document.getElementById('checkBtn').style.display = 'none';
+  document.getElementById('allCorrectBtn').style.display = 'none';
+  document.getElementById('nextBtn').style.display = '';
+  document.getElementById('scoreDisplay').textContent = `${score} / ${total}`;
+  document.getElementById('streakDisplay').textContent = streak;
+  document.getElementById('bestDisplay').textContent = best;
+}
+
+function checkAnswer() {
+  if (checked) return;
+
+  // If user selected words but sentence was actually correct → they're wrong
+  // If user selected words and sentence was swapped → check selections
+  checked = true;
+  total++;
+
+  if (isCorrectSentence) {
+    // User clicked Prüfen with selections, but sentence was correct → wrong
+    document.querySelectorAll('#sentenceCard .word').forEach(el => {
+      let idx = parseInt(el.dataset.idx);
+      let isSelected = selectedIndices.has(idx);
+      el.classList.remove('selected');
+      if (isSelected) {
+        el.classList.add('wrong-pick');
+      } else {
+        el.classList.add('neutral-checked');
+      }
+    });
+    streak = 0;
+    let verdict = document.getElementById('verdict');
+    verdict.textContent = '✗ Der Satz war korrekt! Keine Fehler.';
+    verdict.className = 'verdict fail';
+  } else {
+    let swappedSet = new Set(swappedWords);
+    let allCorrect = true;
+
+    document.querySelectorAll('#sentenceCard .word').forEach(el => {
+      let idx = parseInt(el.dataset.idx);
+      let isSwapped = swappedSet.has(idx);
+      let isSelected = selectedIndices.has(idx);
+
+      el.classList.remove('selected');
+      if (isSwapped && isSelected) {
+        el.classList.add('correct-hit');
+      } else if (isSwapped && !isSelected) {
+        el.classList.add('missed');
+        allCorrect = false;
+      } else if (!isSwapped && isSelected) {
+        el.classList.add('wrong-pick');
+        allCorrect = false;
+      } else {
+        el.classList.add('neutral-checked');
+      }
+    });
+
+    if (allCorrect) {
+      score++;
+      streak++;
+      if (streak > best) best = streak;
+    } else {
+      streak = 0;
+    }
+
+    let [rA, rB] = current.swap;
+    let verdict = document.getElementById('verdict');
+    verdict.textContent = allCorrect
+      ? `✓ Richtig! ${rA}↔${rB} getauscht.`
+      : `✗ Nicht ganz. ${rA}↔${rB} waren getauscht.`;
+    verdict.className = 'verdict ' + (allCorrect ? 'ok' : 'fail');
+  }
+
+  document.getElementById('correctSentence').textContent = current.correct;
+
+  let bd = document.getElementById('breakdown');
+  bd.innerHTML = '';
+  current.parts.forEach(p => {
+    let tag = document.createElement('span');
+    tag.className = `tag tag-${p.role}`;
+    tag.textContent = `${p.role}=${p.text}`;
+    bd.appendChild(tag);
+  });
+
+  document.getElementById('feedback').classList.add('show');
+  document.getElementById('checkBtn').style.display = 'none';
+  document.getElementById('allCorrectBtn').style.display = 'none';
+  document.getElementById('nextBtn').style.display = '';
+
+  document.getElementById('scoreDisplay').textContent = `${score} / ${total}`;
+  document.getElementById('streakDisplay').textContent = streak;
+  document.getElementById('bestDisplay').textContent = best;
+}
+
+// Init
+resetPool();
+nextSentence();
+</script>
+</body>
+</html>
