@@ -1,6 +1,6 @@
-# Langbooks Trainers And Games
+# Trainers and Games
 
-This root contains the standalone language-practice surfaces extracted from the broader `langbooks` workspace.
+This repository contains the standalone language-practice surfaces extracted from the former shared `langbooks` workspace.
 
 ## Contents
 
@@ -18,6 +18,6 @@ This root contains the standalone language-practice surfaces extracted from the 
 
 ## Notes
 
-- The Spanish trainer folders were moved here from `langbooks/` and left behind there as compatibility junctions.
+- The Spanish trainer folders were moved here from the old shared workspace and left behind there as compatibility junctions.
 - The German trainer HTML files were copied here from `briefe-unter-uns` so the book can keep its original adjunct files while this root gets a clean trainer-only surface.
 - Shared Claude skills and MCP config were duplicated into this root so the trainer/game workflow remains self-contained.
