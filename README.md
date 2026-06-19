@@ -1,23 +1,21 @@
 # Trainers and Games
 
-This repository contains the standalone language-practice surfaces extracted from the former shared `langbooks` workspace.
+This repository contains the standalone language trainers and small practice surfaces.
 
-## Contents
+## What Is Here
 
-- `spanish-trainer/`
-  - standalone Spanish verb trainer HTML
-- `spanish-trainers/`
-  - dialog trainer source, data, prompt, and standalone HTML builds
 - `german-trainers/`
-  - standalone German trainers copied out of `briefe-unter-uns`
   - `artikel-trainer.html`
   - `genus-trainer.html`
   - `plural-trainer.html`
   - `tekamolo-trainer.html`
   - `wortschatz.html`
+- `spanish-trainer/`
+  - standalone Spanish verb trainer HTML
+- `spanish-trainers/`
+  - dialog-trainer sources, prompts, data files, and standalone builds
 
 ## Notes
 
-- The Spanish trainer folders were moved here from the old shared workspace and left behind there as compatibility junctions.
-- The German trainer HTML files were copied here from `briefe-unter-uns` so the book can keep its original adjunct files while this root gets a clean trainer-only surface.
-- Shared Claude skills and MCP config were duplicated into this root so the trainer/game workflow remains self-contained.
+- This repo is meant to be a compact, self-contained home for trainer-style learning tools.
+- Shared `.claude/`, `.mcp.json`, and `CLAUDE.md` files are present so the workflow can run locally from this repo.
