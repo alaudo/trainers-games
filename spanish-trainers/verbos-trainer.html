@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#dc2626">
+<link rel="icon" type="image/svg+xml" href="./verbos-favicon.svg">
+<link rel="apple-touch-icon" href="./verbos-favicon.svg">
+<link rel="manifest" href="./verbos.webmanifest">
 <title>Verbos Españoles — Conjugation Trainer</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -168,7 +172,37 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .tool-btn{padding:10px 14px;font-size:.8rem}
 .input-row{flex-direction:column}
 .input-row .btn{width:100%}
+.choice-grid{grid-template-columns:1fr}
+.choice-btn{font-size:1rem;padding:14px}
 }
+/* Training mode choice buttons */
+.choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.choice-btn{padding:12px 16px;border-radius:var(--radius);border:2px solid var(--border);background:var(--surface2);color:var(--text);font-size:.95rem;font-weight:500;cursor:pointer;text-align:center;transition:.2s;-webkit-tap-highlight-color:transparent;line-height:1.3}
+.choice-btn:hover:not(:disabled){border-color:var(--accent);background:var(--accent);color:#fff}
+.choice-btn.chosen-correct{border-color:var(--green)!important;background:#34d39920!important;color:var(--green)!important;font-weight:700}
+.choice-btn.chosen-wrong{border-color:var(--red)!important;background:#f8717120!important;color:var(--red)!important}
+.choice-btn.reveal-correct{border-color:var(--green)!important;background:#34d39915!important;color:var(--green)!important;font-weight:700}
+.choice-btn:disabled{cursor:default}
+.mode-btns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.mode-btn{padding:6px 14px;border-radius:20px;font-size:.78rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--dim);transition:.15s;white-space:nowrap}
+.mode-btn:hover{border-color:var(--accent);color:var(--accent)}
+.mode-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.quick-mode{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0 4px}
+.quick-mode .mode-btns{margin:0}
+.quick-mode .quick-mode-options{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:.8rem}
+.quick-mode .quick-mode-options select{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.85rem;outline:none}
+.help-row{display:flex;justify-content:flex-end;margin:8px 0}
+.help-btn{background:var(--surface2);border:1px solid var(--border);color:var(--dim);padding:6px 10px;border-radius:8px;font-size:.78rem;cursor:pointer}
+.help-btn:hover{border-color:var(--accent);color:var(--accent)}
+.conj-help{display:none;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:6px 0 10px}
+.conj-help.show{display:block}
+.conj-help .ch-head{font-size:.78rem;color:var(--dim);margin-bottom:8px}
+.conj-help .ch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;max-height:260px;overflow:auto;padding-right:4px}
+.conj-help .ch-tense{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px}
+.conj-help .ch-tense-title{font-size:.72rem;color:var(--gold);font-weight:700;margin-bottom:6px}
+.conj-help .ch-row{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;padding:2px 0}
+.conj-help .ch-p{color:var(--dim)}
+.conj-help .ch-f{color:var(--text);font-weight:600}
 </style>
 </head>
 <body>
@@ -182,6 +216,8 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 <span>Precisi&oacute;n: <b id="st-acc">0%</b></span>
 <span>Racha: <b id="st-streak">0</b></span>
 <span>Mejor: <b id="st-best">0</b></span>
+<span>Hoy: <b id="st-daily">0/20</b></span>
+<span>Racha diaria: <b id="st-dstreak">0</b></span>
 <span>Pool: <b id="st-pool">0</b></span>
 </div>
 <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
@@ -192,15 +228,28 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 <button class="tool-btn" id="btn-index" onclick="toggleOverlay('index')">&#128218; &Iacute;ndice</button>
 <button class="tool-btn" id="btn-theme" onclick="toggleTheme()">&#9790; Tema</button>
 <button class="tool-btn" id="btn-sound" onclick="toggleSound()" title="Activar/desactivar sonido">&#128264;</button>
+<button class="tool-btn" id="btn-install" onclick="installPWA()" style="display:none">⬇ Instalar</button>
+</div>
+<div class="quick-mode">
+<div class="mode-btns" id="mode-btns-main"></div>
+<div class="quick-mode-options">
+<span>Opciones:</span>
+<select id="opt-numchoices-main" onchange="saveNumChoices('opt-numchoices-main')">
+<option value="4">4</option><option value="6">6</option><option value="8">8</option>
+</select>
+</div>
 </div>
 <div class="drill-card" id="drill-card">
 <div class="drill-tags" id="drill-tags"></div>
 <div class="drill-question" id="drill-question"></div>
 <div class="drill-template" id="drill-template"></div>
-<div class="input-row">
+<div class="help-row"><button class="help-btn" id="btn-conj-help" onclick="toggleConjHelp()">📘 Conjugación</button></div>
+<div class="conj-help" id="conj-help"><div id="conj-help-content"></div></div>
+<div class="input-row" id="input-row">
 <input type="text" class="drill-input" id="drill-input" placeholder="Escribe la forma verbal..." autocomplete="off" autocapitalize="off" spellcheck="false">
 <button class="btn btn-primary" id="btn-check" onclick="checkAnswer()">Comprobar</button>
 </div>
+<div class="choice-grid" id="choice-grid" style="display:none"></div>
 <div class="accent-bar" id="accent-bar">
 <button class="accent-btn" onclick="insertChar('&aacute;')">á</button>
 <button class="accent-btn" onclick="insertChar('&eacute;')">é</button>
@@ -243,6 +292,14 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 <div class="check-group" id="tier-filters"></div>
 </div>
 <div class="section">
+<h3>Modo de respuesta</h3>
+<div class="mode-btns" id="mode-btns-settings"></div>
+<div class="toggle-row" style="margin-top:6px"><label>N&uacute;mero de opciones</label>
+<select id="opt-numchoices-settings" onchange="saveNumChoices('opt-numchoices-settings')" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.85rem;outline:none">
+<option value="4">4</option><option value="6">6</option><option value="8">8</option>
+</select></div>
+</div>
+<div class="section">
 <h3>Dificultad</h3>
 <div class="toggle-row"><label>Mostrar infinitivo (pista)</label><label class="toggle"><input type="checkbox" id="opt-infinitive" checked onchange="saveDifficulty()"><span class="slider"></span></label></div>
 <div class="toggle-row"><label>Mostrar nombre del tiempo</label><label class="toggle"><input type="checkbox" id="opt-tense" checked onchange="saveDifficulty()"><span class="slider"></span></label></div>
@@ -251,7 +308,8 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 <div class="toggle-row"><label>Mostrar traducci&oacute;n (EN)</label><label class="toggle"><input type="checkbox" id="opt-translation" onchange="saveDifficulty()"><span class="slider"></span></label></div>
 <div class="toggle-row"><label>Teclado de acentos</label><label class="toggle"><input type="checkbox" id="opt-accentbar" checked onchange="saveDifficulty()"><span class="slider"></span></label></div>
 <div class="toggle-row"><label>Voz (TTS)</label><label class="toggle"><input type="checkbox" id="opt-tts" checked onchange="saveDifficulty()"><span class="slider"></span></label></div>
-<div class="toggle-row"><label>Voz TTS</label><select id="opt-voice" onchange="saveTTSVoice()" style="flex:1;max-width:220px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.8rem;outline:none"><option value="">Autom&aacute;tica</option></select></div>
+<div class="toggle-row"><label>M&iacute;nimo diario</label><select id="opt-daily-min" onchange="saveDailyMin()" style="flex:1;max-width:220px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.8rem;outline:none"><option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option><option value="50">50</option></select></div>
+<div class="toggle-row" style="align-items:flex-start"><label>Voz TTS</label><div style="flex:1;max-width:320px;display:flex;flex-direction:column;gap:8px"><select id="opt-voice-locale" onchange="saveTTSLocale(false)" style="width:100%;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.8rem;outline:none"><option value="">Mercado: Autom&aacute;tico (todos)</option><option value="es-ES">Espa&ntilde;a (es-ES)</option><option value="es-MX">M&eacute;xico (es-MX)</option><option value="es-US">EE.UU. hispano (es-US)</option><option value="es-AR">Argentina (es-AR)</option><option value="es-CO">Colombia (es-CO)</option><option value="es-CL">Chile (es-CL)</option><option value="es-PE">Per&uacute; (es-PE)</option><option value="es-VE">Venezuela (es-VE)</option></select><select id="opt-voice" onchange="saveTTSVoice(true)" style="width:100%;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.8rem;outline:none"><option value="">Autom&aacute;tica</option></select><select id="opt-voice-preview-text" style="width:100%;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:.8rem;outline:none"><option value="Hola. Esta es la voz de prueba para practicar espa&ntilde;ol.">Frase 1: saludo</option><option value="Me llamo Ana y trabajo en Madrid.">Frase 2: presentaci&oacute;n</option><option value="Ayer fuimos al mercado y compramos fruta fresca.">Frase 3: pasado</option><option value="Si tuviera tiempo, viajar&iacute;a por toda Espa&ntilde;a.">Frase 4: condicional</option><option value="&iquest;Podr&iacute;as repetirlo m&aacute;s despacio, por favor?">Frase 5: pregunta</option></select><button type="button" class="btn btn-secondary" style="padding:6px 10px;font-size:.78rem;align-self:flex-start" onclick="previewSelectedVoice()">Probar voz</button></div></div>
 </div>
 <div class="btn-row"><button class="btn btn-primary" onclick="toggleOverlay('settings')">Cerrar</button></div>
 </div>
@@ -2199,7 +2257,7 @@ const PRESETS={"Principiante":{tenses:["pres","irA","prog"],tiers:[1],showInfini
 const STORAGE_KEY='verbos-trainer-v1';
 const CONFIG_KEY='verbos-trainer-configs';
 let state;
-function defaultState(){return{version:1,session:{correct:0,total:0,streak:0,bestStreak:0},allTime:{correct:0,total:0},verbStats:{},topicStats:{},protocol:[],filters:{topics:[],tenses:["pres","pret","impf","fut","prog","irA"],tiers:[1,2]},difficulty:{showInfinitive:true,showTense:true,strictAccents:false,vosotros:false,showTranslation:false,showAccentBar:true,enableTTS:true,ttsVoice:'',theme:'dark'}}}
+function defaultState(){return{version:1,session:{correct:0,total:0,streak:0,bestStreak:0},allTime:{correct:0,total:0},verbStats:{},topicStats:{},caseStats:{},protocol:[],daily:{min:20,history:{}},filters:{topics:[],tenses:["pres","pret","impf","fut","prog","irA"],tiers:[1,2]},difficulty:{showInfinitive:true,showTense:true,strictAccents:false,vosotros:false,showTranslation:false,showAccentBar:true,enableTTS:true,ttsVoice:'',lastGoodTtsVoice:'',ttsLocale:'',theme:'dark',drillMode:'type',numChoices:4}}}
 function loadState(){
   try{
     const s=localStorage.getItem(STORAGE_KEY);
@@ -2214,7 +2272,11 @@ function loadState(){
       }
       if(!state.verbStats) state.verbStats={};
       if(!state.topicStats) state.topicStats={};
+      if(!state.caseStats) state.caseStats={};
       if(!state.protocol) state.protocol=[];
+      if(!state.daily) state.daily=defaultState().daily;
+      if(state.daily.min===undefined) state.daily.min=defaultState().daily.min;
+      if(!state.daily.history) state.daily.history={};
       if(!state.session) state.session=defaultState().session;
       if(!state.allTime) state.allTime=defaultState().allTime;
     }else{
@@ -2234,25 +2296,96 @@ function toggleTheme(){
 // ============ TTS (TEXT-TO-SPEECH) ============
 function getSelectedVoice(){
   if(!window.speechSynthesis) return null;
-  const voices=speechSynthesis.getVoices();
-  const saved=state.difficulty.ttsVoice||'';
-  if(saved){
-    const match=voices.find(v=>v.name===saved);
-    if(match) return match;
-  }
-  // Fallback: first Spanish voice
-  return voices.find(v=>v.lang.startsWith('es'))||null;
+  const selected=getVoiceByName(state.difficulty.ttsVoice||'');
+  if(selected) return selected;
+  const lastGood=getVoiceByName(state.difficulty.lastGoodTtsVoice||'');
+  if(lastGood) return lastGood;
+  return getBestAutoVoice();
 }
 
-function speak(text, lang='es-ES'){
-  if(!state.difficulty.enableTTS || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
+function getSpanishVoices(locale){
+  if(!window.speechSynthesis) return [];
+  const voices=speechSynthesis.getVoices().filter(function(v){return (v.lang||'').toLowerCase().startsWith('es');});
+  if(!locale) return voices;
+  const target=locale.toLowerCase();
+  return voices.filter(function(v){return (v.lang||'').toLowerCase()===target;});
+}
+
+function getVoiceByName(name){
+  if(!name||!window.speechSynthesis) return null;
+  return speechSynthesis.getVoices().find(function(v){return v.name===name;})||null;
+}
+
+function getBestAutoVoice(){
+  const locale=state.difficulty.ttsLocale||'';
+  const voices=getSpanishVoices(locale);
+  if(voices.length) return voices[0];
+  const anySpanish=getSpanishVoices();
+  return anySpanish.length?anySpanish[0]:null;
+}
+
+function getFallbackVoice(excludeName){
+  const selected=getVoiceByName(state.difficulty.ttsVoice||'');
+  if(selected&&selected.name!==excludeName)return selected;
+  const lastGood=getVoiceByName(state.difficulty.lastGoodTtsVoice||'');
+  if(lastGood&&lastGood.name!==excludeName)return lastGood;
+  const autoVoice=getBestAutoVoice();
+  if(autoVoice&&autoVoice.name!==excludeName)return autoVoice;
+  const anyEs=getSpanishVoices().find(function(v){return v.name!==excludeName;});
+  return anyEs||null;
+}
+
+function markVoiceAsGood(voice){
+  if(!voice||!voice.name)return;
+  if(state.difficulty.lastGoodTtsVoice!==voice.name){
+    state.difficulty.lastGoodTtsVoice=voice.name;
+    saveState();
+  }
+}
+
+function speak(text, lang='es-ES', force){
+  if((!state.difficulty.enableTTS&&!force) || !window.speechSynthesis) return;
+  const preferredLang=lang||state.difficulty.ttsLocale||'es-ES';
+  const preferred=getSelectedVoice();
+  speakWithVoice(text, preferredLang, preferred, true, force===true);
+}
+
+function speakWithVoice(text, lang, voice, allowFallback, force){
+  if((!state.difficulty.enableTTS&&!force) || !window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang;
+  u.lang = (voice&&voice.lang)?voice.lang:lang;
   u.rate = 0.85;
-  const voice=getSelectedVoice();
   if(voice) u.voice = voice;
-  speechSynthesis.speak(u);
+
+  u.onstart=function(){
+    if(voice) markVoiceAsGood(voice);
+  };
+  u.onerror=function(){
+    if(!allowFallback)return;
+    const fallback=getFallbackVoice(voice?voice.name:'');
+    if(fallback){
+      speakWithVoice(text, lang, fallback, false, force===true);
+      return;
+    }
+    if(voice){
+      speakWithVoice(text, lang, null, false, force===true);
+    }
+  };
+
+  try{
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }catch(e){
+    if(!allowFallback)return;
+    const fallback=getFallbackVoice(voice?voice.name:'');
+    if(fallback){
+      speakWithVoice(text, lang, fallback, false, force===true);
+      return;
+    }
+    if(voice){
+      speakWithVoice(text, lang, null, false, force===true);
+    }
+  }
 }
 
 function speakQuestion(){
@@ -2279,20 +2412,61 @@ function updateSoundIcon(){
   btn.title=state.difficulty.enableTTS?'Sonido activado':'Sonido desactivado';
 }
 
+function updateInstallButton(){
+  const btn=document.getElementById('btn-install');
+  if(!btn)return;
+  const standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
+  btn.style.display=(deferredInstallPrompt&&!standalone)?'':'none';
+}
+
+async function installPWA(){
+  if(!deferredInstallPrompt)return;
+  deferredInstallPrompt.prompt();
+  try{await deferredInstallPrompt.userChoice;}catch(e){}
+  deferredInstallPrompt=null;
+  updateInstallButton();
+}
+
 function populateVoiceSelect(){
+  const localeSel=document.getElementById('opt-voice-locale');
   const sel=document.getElementById('opt-voice');
   if(!sel||!window.speechSynthesis) return;
-  const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('es'));
+  const locale=state.difficulty.ttsLocale||'';
+  if(localeSel) localeSel.value=locale;
+  const voices=getSpanishVoices(locale);
   sel.innerHTML='<option value="">Autom\u00E1tica</option>';
   for(const v of voices){
     const selected=(state.difficulty.ttsVoice===v.name)?'selected':'';
     sel.innerHTML+='<option value="'+v.name+'" '+selected+'>'+v.name+' ('+v.lang+')</option>';
   }
+  if(state.difficulty.ttsVoice&&!voices.some(function(v){return v.name===state.difficulty.ttsVoice;})){
+    state.difficulty.ttsVoice='';
+    saveState();
+    sel.value='';
+  }
 }
 
-function saveTTSVoice(){
+function saveTTSLocale(preview){
+  const sel=document.getElementById('opt-voice-locale');
+  if(!sel)return;
+  state.difficulty.ttsLocale=sel.value||'';
+  saveState();
+  populateVoiceSelect();
+  if(preview===true) previewSelectedVoice();
+}
+
+function previewSelectedVoice(){
+  const sample=document.getElementById('opt-voice-preview-text');
+  const text=(sample&&sample.value)?sample.value:'Hola. Esta es la voz de prueba para practicar espa\u00F1ol.';
+  speak(text, state.difficulty.ttsLocale||'es-ES', true);
+}
+
+function saveTTSVoice(preview){
   const sel=document.getElementById('opt-voice');
-  if(sel){state.difficulty.ttsVoice=sel.value;saveState();}
+  if(!sel)return;
+  state.difficulty.ttsVoice=sel.value;
+  saveState();
+  if(preview===true) previewSelectedVoice();
 }
 
 // ============ ACCENT BAR ============
@@ -2521,6 +2695,64 @@ function conjugate(inf,tense,person){
 // ============ DRILL ENGINE ============
 let currentDrill=null;
 let checked=false;
+let pickStage=null;
+let conjHelpOpen=false;
+let deferredInstallPrompt=null;
+
+function getDrillCaseKey(d){
+  return (d.topic||'generic')+'|'+(d.v||'')+'|'+(d.T||'')+'|'+(d.p||0)+'|'+(d.t||'');
+}
+
+function localDateKey(ts){
+  const d=ts?new Date(ts):new Date();
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,'0');
+  const day=String(d.getDate()).padStart(2,'0');
+  return y+'-'+m+'-'+day;
+}
+
+function parseDateKey(key){
+  const parts=key.split('-').map(Number);
+  return new Date(parts[0],parts[1]-1,parts[2]);
+}
+
+function computeDailyStreaks(){
+  const min=(state.daily&&state.daily.min)||20;
+  const history=(state.daily&&state.daily.history)||{};
+  const todayKey=localDateKey();
+  const todayCount=history[todayKey]||0;
+  const metKeys=Object.keys(history).filter(function(k){return (history[k]||0)>=min;}).sort();
+  const metSet=new Set(metKeys);
+  function formatDate(d){
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  function countBackFrom(startDate){
+    let cnt=0;
+    const d=new Date(startDate.getFullYear(),startDate.getMonth(),startDate.getDate());
+    while(metSet.has(formatDate(d))){
+      cnt++;
+      d.setDate(d.getDate()-1);
+    }
+    return cnt;
+  }
+  const todayDate=parseDateKey(todayKey);
+  const yesterday=new Date(todayDate.getFullYear(),todayDate.getMonth(),todayDate.getDate()-1);
+  const current=(todayCount>=min)?countBackFrom(todayDate):countBackFrom(yesterday);
+
+  let best=0,run=0,prev=null;
+  for(const k of metKeys){
+    const cur=parseDateKey(k);
+    if(prev){
+      const diff=Math.round((cur-prev)/(1000*60*60*24));
+      run=(diff===1)?run+1:1;
+    }else{
+      run=1;
+    }
+    if(run>best)best=run;
+    prev=cur;
+  }
+  return{today:todayCount,min:min,current:current,best:best};
+}
 
 function getEnabledTopics(){
   if(!state.filters.topics||state.filters.topics.length===0)return Object.keys(TOPICS);
@@ -2579,7 +2811,15 @@ function pickDialogFromTopics(){
     const bucket=stats?stats.bucket:0;
     const bucketW=[8,5,3,2,1,0.3][Math.min(bucket,5)];
     const age=stats?Math.min((Date.now()-stats.lastSeen)/60000/30,3):3;
-    return bucketW*(1+age);
+    const caseKey=getDrillCaseKey(d);
+    const caseStats=state.caseStats?state.caseStats[caseKey]:null;
+    const attempts=caseStats?(caseStats.correct+caseStats.wrong):0;
+    const wrongCount=caseStats?caseStats.wrong:0;
+    const wrongRate=attempts?(wrongCount/attempts):0;
+    const mistakeBoost=1+Math.min(wrongCount,6)*0.9+wrongRate*3;
+    const noveltyBoost=attempts===0?1.2:1;
+    const recentMistakeBoost=(caseStats&&wrongCount>caseStats.correct&&(Date.now()-caseStats.lastSeen)<1000*60*60*6)?1.7:1;
+    return bucketW*(1+age)*mistakeBoost*noveltyBoost*recentMistakeBoost;
   });
   const totalW=weights.reduce((a,b)=>a+b,0);
   let r=Math.random()*totalW;
@@ -2621,11 +2861,314 @@ function clearVerbFilter(){
   nextQuestion();
 }
 
+function renderConjHelp(){
+  if(!currentDrill)return;
+  const container=document.getElementById('conj-help-content');
+  if(!container)return;
+  const allowVosotros=state.difficulty.vosotros;
+  const persons=[0,1,2,3,4,5].filter(function(p){return allowVosotros||p!==4;});
+  function stripToVosFromVosotros(form){
+    if(!form||form==='—')return '—';
+    // habláis -> hablás, coméis -> comés, vivís -> vivís, sois -> sos
+    return form.replace(/i(?=s$)/i,'');
+  }
+  function makeVosImperative(verb){
+    // Common irregular in voseo imperative
+    if(verb==='ir'||verb==='irse')return 'andá';
+    let inf=verb;
+    if(inf.endsWith('se'))inf=inf.slice(0,-2);
+    if(inf.endsWith('ar'))return inf.slice(0,-2)+'á';
+    if(inf.endsWith('er'))return inf.slice(0,-2)+'é';
+    if(inf.endsWith('ir'))return inf.slice(0,-2)+'í';
+    return '—';
+  }
+  function getVosForm(verb,tenseKey){
+    try{
+      if(tenseKey==='pres'){
+        return stripToVosFromVosotros(conjugate(verb,'pres',4));
+      }
+      if(tenseKey==='impA'){
+        return makeVosImperative(verb);
+      }
+      if(tenseKey==='impN'){
+        const subT=conjugate(verb,'subP',1);
+        if(!subT||subT==='—')return '—';
+        // Common voseo negative imperative pattern
+        return 'no '+subT.replace(/a(?=s$)/,'ás').replace(/e(?=s$)/,'és');
+      }
+      // In many varieties, remaining tenses follow tú forms.
+      return conjugate(verb,tenseKey,1);
+    }catch(e){return '—';}
+  }
+  function safeConj(verb,tenseKey,person){
+    try{return conjugate(verb,tenseKey,person);}catch(e){return '—';}
+  }
+
+  const impA_tu=safeConj(currentDrill.v,'impA',1);
+  const impA_vos=getVosForm(currentDrill.v,'impA');
+  const impA_usted=safeConj(currentDrill.v,'impA',2);
+  const impA_nos=safeConj(currentDrill.v,'impA',3);
+  const impA_vosotros=allowVosotros?safeConj(currentDrill.v,'impA',4):null;
+  const impA_ustedes=safeConj(currentDrill.v,'impA',5);
+  const impN_tu=safeConj(currentDrill.v,'impN',1);
+  const impN_vos=getVosForm(currentDrill.v,'impN');
+  const impN_usted=safeConj(currentDrill.v,'impN',2);
+  const impN_nos=safeConj(currentDrill.v,'impN',3);
+  const impN_vosotros=allowVosotros?safeConj(currentDrill.v,'impN',4):null;
+  const impN_ustedes=safeConj(currentDrill.v,'impN',5);
+
+  let html='<div class="ch-head"><b>'+currentDrill.v+'</b> — tabla rápida (todos los tiempos)</div>';
+  html+='<div class="ch-tense" style="margin-bottom:8px"><div class="ch-tense-title">Imperativo (rápido)</div>';
+  html+='<div class="ch-row"><span class="ch-p">afirmativo tú / vos / usted</span><span class="ch-f">'+impA_tu+' / '+impA_vos+' / '+impA_usted+'</span></div>';
+  html+='<div class="ch-row"><span class="ch-p">afirmativo nosotros'+(allowVosotros?' / vosotros':'')+' / ustedes</span><span class="ch-f">'+impA_nos+(allowVosotros?' / '+impA_vosotros:'')+' / '+impA_ustedes+'</span></div>';
+  html+='<div class="ch-row"><span class="ch-p">negativo tú / vos / usted</span><span class="ch-f">'+impN_tu+' / '+impN_vos+' / '+impN_usted+'</span></div>';
+  html+='<div class="ch-row"><span class="ch-p">negativo nosotros'+(allowVosotros?' / vosotros':'')+' / ustedes</span><span class="ch-f">'+impN_nos+(allowVosotros?' / '+impN_vosotros:'')+' / '+impN_ustedes+'</span></div>';
+  html+='</div><div class="ch-grid">';
+  for(const [tenseKey,tense] of Object.entries(TENSES)){
+    html+='<div class="ch-tense"><div class="ch-tense-title">'+tense.short+'</div>';
+    for(const p of persons){
+      let form='—';
+      try{form=conjugate(currentDrill.v,tenseKey,p);}catch(e){}
+      html+='<div class="ch-row"><span class="ch-p">'+PERSON_LABELS[p]+'</span><span class="ch-f">'+form+'</span></div>';
+    }
+    const vosForm=getVosForm(currentDrill.v,tenseKey);
+    html+='<div class="ch-row"><span class="ch-p">vos</span><span class="ch-f">'+vosForm+'</span></div>';
+    html+='</div>';
+  }
+  html+='</div>';
+  container.innerHTML=html;
+}
+
+function toggleConjHelp(){
+  const panel=document.getElementById('conj-help');
+  const btn=document.getElementById('btn-conj-help');
+  if(!panel||!btn||!currentDrill)return;
+  conjHelpOpen=!conjHelpOpen;
+  if(conjHelpOpen){
+    renderConjHelp();
+    panel.classList.add('show');
+    btn.textContent='📕 Ocultar conjugación';
+  }else{
+    panel.classList.remove('show');
+    btn.textContent='📘 Conjugación';
+  }
+}
+
+// ============ TRAINING MODES ============
+function setDrillMode(mode){
+  state.difficulty.drillMode=mode;
+  saveState();
+  renderModeButtons();
+  nextQuestion();
+}
+
+function renderModeButtons(){
+  const modes=[
+    {id:'type',label:'\u270F\uFE0F Escribir'},
+    {id:'pick-verb',label:'\uD83D\uDD24 Elegir verbo'},
+    {id:'pick-form',label:'\uD83D\uDCCB Elegir forma'},
+    {id:'pick-both',label:'\uD83C\uDFAF Verbo \u2192 Forma'}
+  ];
+  const cur=state.difficulty.drillMode||'type';
+  const html=modes.map(m=>'<button class="mode-btn'+(m.id===cur?' active':'')+'" onclick="setDrillMode(\''+m.id+'\')">'+m.label+'</button>').join('');
+  ['mode-btns-main','mode-btns-settings'].forEach(function(id){
+    const container=document.getElementById(id);
+    if(container) container.innerHTML=html;
+  });
+}
+
+function syncNumChoicesSelectors(){
+  const value=String(state.difficulty.numChoices||4);
+  ['opt-numchoices-main','opt-numchoices-settings'].forEach(function(id){
+    const sel=document.getElementById(id);
+    if(sel) sel.value=value;
+  });
+}
+
+function saveNumChoices(sourceId){
+  const source=sourceId?document.getElementById(sourceId):null;
+  if(source) state.difficulty.numChoices=parseInt(source.value)||4;
+  saveState();
+  syncNumChoicesSelectors();
+  if((state.difficulty.drillMode||'type')!=='type'&&!checked&&currentDrill){
+    if(pickStage==='form')showFormChoices();
+    else if(pickStage==='verb')showVerbChoices();
+  }
+}
+
+function getVerbDistractors(correctVerb,n){
+  const tiers=getEnabledTiers();
+  const pool=VERBS.filter(v=>v.i!==correctVerb&&tiers.includes(v.t)&&!v.r);
+  const used=new Set([correctVerb]);
+  const distractors=[];
+  const shuffled=pool.slice().sort(()=>Math.random()-.5);
+  for(const v of shuffled){
+    if(!used.has(v.i)){distractors.push(v.i);used.add(v.i);if(distractors.length>=n-1)break;}
+  }
+  return distractors;
+}
+
+function getFormDistractors(drill,n){
+  const correctForm=drill.a;
+  const correctVerb=drill.v;
+  const distractors=[];
+  const used=new Set([normalize(correctForm)]);
+  const allowVosotros=state.difficulty.vosotros;
+  const enabledTenses=getEnabledTenses();
+  const allTenses=Object.keys(TENSES);
+
+  function collectFromTenses(tenseList){
+    for(const tenseKey of tenseList){
+      for(let person=0;person<6;person++){
+        if(!allowVosotros&&person===4)continue;
+        if(tenseKey===drill.T&&person===drill.p)continue;
+        try{
+          const form=conjugate(correctVerb,tenseKey,person);
+          const norm=normalize(form||'');
+          if(form&&norm&&!used.has(norm)){
+            distractors.push(form);
+            used.add(norm);
+            if(distractors.length>=n-1)return true;
+          }
+        }catch(e){}
+      }
+    }
+    return false;
+  }
+
+  // Prefer currently enabled tenses first.
+  if(!collectFromTenses(enabledTenses)){
+    // Fallback to all tenses in case enabled tenses are too narrow.
+    collectFromTenses(allTenses);
+  }
+
+  return distractors;
+}
+
+function showVerbChoices(){
+  const n=state.difficulty.numChoices||4;
+  const distractors=getVerbDistractors(currentDrill.v,n);
+  const options=[currentDrill.v,...distractors].sort(()=>Math.random()-.5);
+  const grid=document.getElementById('choice-grid');
+  grid.style.display='grid';
+  grid.innerHTML=options.map(inf=>{
+    const vE=VERBS.find(v=>v.i===inf);
+    const en=(state.difficulty.showTranslation&&vE)?'<br><small style="opacity:.6">'+vE.en+'</small>':'';
+    return '<button class="choice-btn" onclick="checkVerbChoice(this,\''+inf+'\')">'+inf+en+'</button>';
+  }).join('');
+}
+
+function showFormChoices(){
+  const n=state.difficulty.numChoices||4;
+  const distractors=getFormDistractors(currentDrill,n);
+  const options=[currentDrill.a,...distractors].sort(()=>Math.random()-.5);
+  const grid=document.getElementById('choice-grid');
+  grid.style.display='grid';
+  grid.innerHTML=options.map(form=>'<button class="choice-btn" onclick="checkFormChoice(this,\''+form.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')" >'+form+'</button>').join('');
+}
+
+function checkVerbChoice(btn,chosenVerb){
+  const correct=chosenVerb===currentDrill.v;
+  document.querySelectorAll('#choice-grid .choice-btn').forEach(b=>{
+    b.disabled=true;
+    const inf=b.textContent.split('\n')[0].trim();
+    if(inf===currentDrill.v) b.classList.add(b===btn&&correct?'chosen-correct':'reveal-correct');
+    else if(b===btn&&!correct) b.classList.add('chosen-wrong');
+  });
+  const mode=state.difficulty.drillMode||'type';
+  const fb=document.getElementById('feedback');
+  const vInfo=VERBS.find(v=>v.i===currentDrill.v);
+  const enInfo=vInfo?' ('+vInfo.en+')':'';
+  const verbInfo=currentDrill.v+enInfo+' \u2014 '+(TENSES[currentDrill.T]?TENSES[currentDrill.T].short:currentDrill.T)+' \u2014 '+(PERSON_LABELS[currentDrill.p]||'');
+  const ttsBtn=' <button class="tts-btn" onclick="speakAnswer()" title="Escuchar">&#128264;</button>';
+  if(correct&&mode==='pick-both'){
+    fb.className='feedback show good';
+    fb.innerHTML='\u2713 \u00A1Correcto! <b>'+currentDrill.v+'</b>'+enInfo+' \u2014 Ahora elige la forma verbal:';
+    pickStage='form';
+    setTimeout(()=>showFormChoices(),350);
+  }else{
+    checked=true;pickStage='done';
+    if(correct){
+      fb.className='feedback show good';
+      fb.innerHTML='\u2713 \u00A1Correcto! <span class="correct-answer">'+currentDrill.a+'</span>'+ttsBtn+'<div class="verb-info">'+verbInfo+'</div>';
+    }else{
+      fb.className='feedback show bad';
+      fb.innerHTML='\u2717 Incorrecto. Verbo: <b>'+currentDrill.v+'</b> \u2192 <span class="correct-answer">'+currentDrill.a+'</span>'+ttsBtn+'<div class="verb-info">'+verbInfo+'</div>';
+    }
+    document.getElementById('next-row').style.display='';
+    recordAnswer(correct,false,chosenVerb);
+    if(state.difficulty.enableTTS) setTimeout(()=>speakAnswer(),300);
+  }
+}
+
+function checkFormChoice(btn,chosenForm){
+  checked=true;pickStage='done';
+  const correct=normalize(chosenForm)===normalize(currentDrill.a);
+  document.querySelectorAll('#choice-grid .choice-btn').forEach(b=>{
+    b.disabled=true;
+    const form=b.textContent.trim();
+    if(normalize(form)===normalize(currentDrill.a)) b.classList.add(b===btn&&correct?'chosen-correct':'reveal-correct');
+    else if(b===btn&&!correct) b.classList.add('chosen-wrong');
+  });
+  const fb=document.getElementById('feedback');
+  const vInfo=VERBS.find(v=>v.i===currentDrill.v);
+  const enInfo=vInfo?' ('+vInfo.en+')':'';
+  const verbInfo=currentDrill.v+enInfo+' \u2014 '+(TENSES[currentDrill.T]?TENSES[currentDrill.T].short:currentDrill.T)+' \u2014 '+(PERSON_LABELS[currentDrill.p]||'');
+  const ttsBtn=' <button class="tts-btn" onclick="speakAnswer()" title="Escuchar">&#128264;</button>';
+  if(correct){
+    fb.className='feedback show good';
+    fb.innerHTML='\u2713 \u00A1Correcto! <span class="correct-answer">'+currentDrill.a+'</span>'+ttsBtn+'<div class="verb-info">'+verbInfo+'</div>';
+  }else{
+    fb.className='feedback show bad';
+    fb.innerHTML='\u2717 Incorrecto. Respuesta: <span class="correct-answer">'+currentDrill.a+'</span>'+ttsBtn+'<div class="verb-info">'+verbInfo+'</div>';
+  }
+  document.getElementById('next-row').style.display='';
+  recordAnswer(correct,false,chosenForm);
+  if(state.difficulty.enableTTS) setTimeout(()=>speakAnswer(),300);
+}
+
+function recordAnswer(isCorrect,accentWarn,userAnswer){
+  state.session.total++;
+  state.allTime.total++;
+  const key=currentDrill.v+'|'+currentDrill.T;
+  const caseKey=getDrillCaseKey(currentDrill);
+  if(!state.verbStats[key])state.verbStats[key]={bucket:0,correct:0,wrong:0,lastSeen:0};
+  if(!state.caseStats[caseKey])state.caseStats[caseKey]={correct:0,wrong:0,lastSeen:0};
+  state.verbStats[key].lastSeen=Date.now();
+  state.caseStats[caseKey].lastSeen=Date.now();
+  if(currentDrill.topic&&currentDrill.topic!=='generic'){
+    if(!state.topicStats[currentDrill.topic])state.topicStats[currentDrill.topic]={correct:0,total:0};
+    state.topicStats[currentDrill.topic].total++;
+  }
+  if(isCorrect){
+    state.session.correct++;state.allTime.correct++;
+    state.session.streak++;
+    if(state.session.streak>state.session.bestStreak)state.session.bestStreak=state.session.streak;
+    state.verbStats[key].correct++;
+    state.caseStats[caseKey].correct++;
+    state.verbStats[key].bucket=Math.min(state.verbStats[key].bucket+1,5);
+    if(currentDrill.topic&&currentDrill.topic!=='generic')state.topicStats[currentDrill.topic].correct++;
+  }else{
+    state.session.streak=0;
+    state.verbStats[key].wrong++;
+    state.caseStats[caseKey].wrong++;
+    state.verbStats[key].bucket=Math.max(state.verbStats[key].bucket-2,0);
+  }
+  const dayKey=localDateKey();
+  if(!state.daily.history[dayKey])state.daily.history[dayKey]=0;
+  state.daily.history[dayKey]++;
+  state.protocol.push({ts:Date.now(),v:currentDrill.v,T:currentDrill.T,p:currentDrill.p,q:currentDrill.q||'',t:currentDrill.t,a:currentDrill.a,userAnswer:userAnswer,ok:isCorrect,accent:accentWarn||false,topic:currentDrill.topic||'',mode:state.difficulty.drillMode||'type'});
+  if(state.protocol.length>500)state.protocol=state.protocol.slice(-500);
+  saveState();
+  updateStatsDisplay();
+}
+
 function nextQuestion(){
   checked=false;
   const drill=pickDialogFromTopics()||pickGeneric();
   if(!drill){document.getElementById('drill-question').textContent='No hay ejercicios con los filtros actuales. Ajusta los ajustes.';return;}
   currentDrill=drill;
+  const drillMode=state.difficulty.drillMode||'type';
 
   // Render tags
   const tags=document.getElementById('drill-tags');
@@ -2658,7 +3201,8 @@ function nextQuestion(){
   let tmpl=drill.t;
   const vEntry=VERBS.find(v=>v.i===drill.v);
   const enText=(state.difficulty.showTranslation&&vEntry)?' \u2014 '+vEntry.en:'';
-  const hintText=state.difficulty.showInfinitive?' ('+drill.v+enText+')':(state.difficulty.showTranslation&&vEntry?' ('+vEntry.en+')':'');
+  const hideInfinitiveHint=(drillMode==='pick-verb'||drillMode==='pick-both');
+  const hintText=(!hideInfinitiveHint&&state.difficulty.showInfinitive)?' ('+drill.v+enText+')':(state.difficulty.showTranslation&&vEntry?' ('+vEntry.en+')':'');
   tmpl=tmpl.replace('___','<span class="blank">______</span><span class="hint">'+hintText+'</span>');
   document.getElementById('drill-template').innerHTML=tmpl;
 
@@ -2666,16 +3210,41 @@ function nextQuestion(){
   input.value='';
   input.className='drill-input';
   input.disabled=false;
-  input.focus();
 
   document.getElementById('feedback').className='feedback';
   document.getElementById('feedback').innerHTML='';
-  document.getElementById('btn-check').style.display='';
   document.getElementById('next-row').style.display='none';
+  conjHelpOpen=false;
+  const helpPanel=document.getElementById('conj-help');
+  const helpBtn=document.getElementById('btn-conj-help');
+  if(helpPanel)helpPanel.classList.remove('show');
+  if(helpBtn)helpBtn.textContent='📘 Conjugación';
 
-  // Show/hide accent bar
+  // Mode-specific UI
+  const inputRowEl=document.getElementById('input-row');
+  const choiceGridEl=document.getElementById('choice-grid');
   const accentBar=document.getElementById('accent-bar');
-  if(accentBar) accentBar.style.display=state.difficulty.showAccentBar?'':'none';
+  pickStage=null;
+
+  if(drillMode==='type'){
+    inputRowEl.style.display='';
+    choiceGridEl.style.display='none';
+    document.getElementById('btn-check').style.display='';
+    input.focus();
+    if(accentBar) accentBar.style.display=state.difficulty.showAccentBar?'':'none';
+  }else{
+    inputRowEl.style.display='none';
+    choiceGridEl.style.display='none';
+    document.getElementById('btn-check').style.display='none';
+    if(accentBar) accentBar.style.display='none';
+    if(drillMode==='pick-form'){
+      pickStage='form';
+      showFormChoices();
+    }else{
+      pickStage='verb';
+      showVerbChoices();
+    }
+  }
 
   // Auto-speak question via TTS
   if(state.difficulty.enableTTS&&drill.q){
@@ -2729,59 +3298,19 @@ function checkAnswer(){
     setTimeout(function(){ speakAnswer(); },300);
   }
 
-  // Update stats
-  state.session.total++;
-  state.allTime.total++;
-  const key=currentDrill.v+'|'+currentDrill.T;
-  if(!state.verbStats[key])state.verbStats[key]={bucket:0,correct:0,wrong:0,lastSeen:0};
-  state.verbStats[key].lastSeen=Date.now();
-
-  if(currentDrill.topic&&currentDrill.topic!=='generic'){
-    if(!state.topicStats[currentDrill.topic])state.topicStats[currentDrill.topic]={correct:0,total:0};
-    state.topicStats[currentDrill.topic].total++;
-  }
-
-  if(isCorrect){
-    state.session.correct++;
-    state.allTime.correct++;
-    state.session.streak++;
-    if(state.session.streak>state.session.bestStreak)state.session.bestStreak=state.session.streak;
-    state.verbStats[key].correct++;
-    state.verbStats[key].bucket=Math.min(state.verbStats[key].bucket+1,5);
-    if(currentDrill.topic&&currentDrill.topic!=='generic')state.topicStats[currentDrill.topic].correct++;
-  }else{
-    state.session.streak=0;
-    state.verbStats[key].wrong++;
-    state.verbStats[key].bucket=Math.max(state.verbStats[key].bucket-2,0);
-  }
-
-  // Log to protocol (keep last 500 entries)
-  state.protocol.push({
-    ts:Date.now(),
-    v:currentDrill.v,
-    T:currentDrill.T,
-    p:currentDrill.p,
-    q:currentDrill.q||'',
-    t:currentDrill.t,
-    a:currentDrill.a,
-    userAnswer:userRaw,
-    ok:isCorrect,
-    accent:accentWarn,
-    topic:currentDrill.topic||''
-  });
-  if(state.protocol.length>500) state.protocol=state.protocol.slice(-500);
-
-  saveState();
-  updateStatsDisplay();
+  recordAnswer(isCorrect,accentWarn,userRaw);
 }
 
 function updateStatsDisplay(){
   const s=state.session;
+  const d=computeDailyStreaks();
   document.getElementById('st-correct').textContent=s.correct;
   document.getElementById('st-total').textContent=s.total;
   document.getElementById('st-acc').textContent=s.total?Math.round(s.correct/s.total*100)+'%':'0%';
   document.getElementById('st-streak').textContent=s.streak;
   document.getElementById('st-best').textContent=s.bestStreak;
+  document.getElementById('st-daily').textContent=d.today+'/'+d.min;
+  document.getElementById('st-dstreak').textContent=d.current;
   const pct=s.total?Math.round(s.correct/s.total*100):0;
   document.getElementById('progress').style.width=pct+'%';
   // Pool count
@@ -3207,9 +3736,15 @@ function buildSettingsUI(){
   if(optAccentbar) optAccentbar.checked=state.difficulty.showAccentBar!==false;
   const optTts=document.getElementById('opt-tts');
   if(optTts) optTts.checked=state.difficulty.enableTTS!==false;
+  const optDailyMin=document.getElementById('opt-daily-min');
+  if(optDailyMin) optDailyMin.value=String((state.daily&&state.daily.min)||20);
 
   // Populate TTS voice selector
   populateVoiceSelect();
+
+  // Mode buttons
+  renderModeButtons();
+  syncNumChoicesSelectors();
 
   // Configs
   updateConfigSelect();
@@ -3285,6 +3820,13 @@ function saveDifficulty(){
   saveState();
 }
 
+function saveDailyMin(){
+  const sel=document.getElementById('opt-daily-min');
+  if(!sel)return;
+  state.daily.min=parseInt(sel.value)||20;
+  saveState();
+  updateStatsDisplay();
+}
 // ============ CONFIGS ============
 function getConfigs(){try{return JSON.parse(localStorage.getItem(CONFIG_KEY))||{};}catch(e){return{};}}
 function saveConfigs(c){try{localStorage.setItem(CONFIG_KEY,JSON.stringify(c));}catch(e){}}
@@ -3308,13 +3850,16 @@ function loadConfig(){
   if(cfg.showTense!==undefined)state.difficulty.showTense=cfg.showTense;
   if(cfg.strictAccents!==undefined)state.difficulty.strictAccents=cfg.strictAccents;
   if(cfg.vosotros!==undefined)state.difficulty.vosotros=cfg.vosotros;
+  if(cfg.drillMode!==undefined)state.difficulty.drillMode=cfg.drillMode;
+  if(cfg.numChoices!==undefined)state.difficulty.numChoices=cfg.numChoices;
+  if(cfg.dailyMin!==undefined)state.daily.min=cfg.dailyMin;
   saveState();buildSettingsUI();
 }
 function saveConfig(){
   const name=document.getElementById('config-name').value.trim();
   if(!name){alert('Escribe un nombre para la configuraci\u00F3n');return;}
   const configs=getConfigs();
-  configs[name]={topics:[...state.filters.topics],tenses:[...state.filters.tenses],tiers:[...state.filters.tiers],...state.difficulty};
+  configs[name]={topics:[...state.filters.topics],tenses:[...state.filters.tenses],tiers:[...state.filters.tiers],dailyMin:state.daily.min,...state.difficulty};
   saveConfigs(configs);
   document.getElementById('config-name').value='';
   updateConfigSelect();
@@ -3331,11 +3876,14 @@ function deleteConfig(){
 function renderStats(){
   // Session stats
   const s=state.session;const a=state.allTime;
+  const d=computeDailyStreaks();
   document.getElementById('session-stats').innerHTML=
     '<div class="stat-box"><div class="val">'+s.correct+'/'+s.total+'</div><div class="lbl">Sesi\u00F3n</div></div>'
     +'<div class="stat-box"><div class="val">'+(s.total?Math.round(s.correct/s.total*100):0)+'%</div><div class="lbl">Precisi\u00F3n</div></div>'
     +'<div class="stat-box"><div class="val">'+s.streak+' / '+s.bestStreak+'</div><div class="lbl">Racha / Mejor</div></div>'
-    +'<div class="stat-box"><div class="val">'+a.total+'</div><div class="lbl">Total hist\u00F3rico</div></div>';
+    +'<div class="stat-box"><div class="val">'+a.total+'</div><div class="lbl">Total hist\u00F3rico</div></div>'
+    +'<div class="stat-box"><div class="val">'+d.today+'/'+d.min+'</div><div class="lbl">Hoy / Mínimo</div></div>'
+    +'<div class="stat-box"><div class="val">'+d.current+' / '+d.best+'</div><div class="lbl">Racha diaria / Mejor</div></div>';
 
   // Tense bars
   const tenseBars=document.getElementById('tense-bars');
@@ -3363,7 +3911,7 @@ function renderStats(){
 }
 
 function resetSession(){state.session={correct:0,total:0,streak:0,bestStreak:0};saveState();updateStatsDisplay();renderStats();}
-function resetAll(){if(!confirm('\u00BFBorrar todas las estad\u00EDsticas y progreso?'))return;state=defaultState();saveState();updateStatsDisplay();renderStats();buildSettingsUI();}
+function resetAll(){if(!confirm('\u00BFBorrar todas las estad\u00EDsticas y progreso?'))return;state=defaultState();saveState();updateStatsDisplay();renderStats();buildSettingsUI();renderModeButtons();syncNumChoicesSelectors();}
 
 // ============ OVERLAYS ============
 function toggleOverlay(name){
@@ -3389,7 +3937,7 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Enter'){
     e.preventDefault();
     if(checked)nextQuestion();
-    else checkAnswer();
+    else if((state.difficulty.drillMode||'type')==='type')checkAnswer();
   }
   if(e.key===' '&&checked){e.preventDefault();nextQuestion();}
   if(e.key==='Tab'&&!checked){e.preventDefault();nextQuestion();}
@@ -3402,11 +3950,26 @@ document.addEventListener('mousedown',function(e){
   }
 });
 
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();
+  deferredInstallPrompt=e;
+  updateInstallButton();
+});
+
+window.addEventListener('appinstalled',function(){
+  deferredInstallPrompt=null;
+  updateInstallButton();
+});
+
 // ============ INIT ============
 loadState();
 
 // Apply saved theme
 document.documentElement.setAttribute('data-theme', state.difficulty.theme || 'dark');
+
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  navigator.serviceWorker.register('./verbos-sw.js').catch(function(){});
+}
 
 // Load voices for TTS (some browsers need this early call)
 if(window.speechSynthesis){
@@ -3418,7 +3981,10 @@ if(window.speechSynthesis){
 }
 
 updateSoundIcon();
+updateInstallButton();
 updateStatsDisplay();
+renderModeButtons();
+syncNumChoicesSelectors();
 nextQuestion();
 
 </script>
