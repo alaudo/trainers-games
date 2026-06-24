@@ -1,8 +1,8 @@
-const CACHE_NAME='verbos-trainer-v1';
+const CACHE_NAME='verbos-trainer-v2';
 const CORE_ASSETS=[
   './verbos-trainer.html',
   './verbos.webmanifest',
-  './verbos-favicon.svg'
+  './favicon.svg'
 ];
 
 self.addEventListener('install',function(event){

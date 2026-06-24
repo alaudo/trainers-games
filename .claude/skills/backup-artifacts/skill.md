@@ -61,13 +61,14 @@ F:\GPU\artefacts\fiction\
     │   └── occams-razor.html
     └── trainers\
         └── german\
-            ├── tekamolo-trainer.html
-            ├── genus-trainer.html
-            ├── plural-trainer.html
-            ├── artikel-trainer.html
-            └── wortschatz.html
+            ├── tekamolo-trainer\tekamolo-trainer.html
+            ├── genus-trainer\genus-trainer.html
+            ├── plural-trainer\plural-trainer.html
+            ├── artikel-trainer\artikel-trainer.html
+            └── wortschatz\wortschatz.html
         └── spanish\
-            └── dialog-trainer.html
+            ├── dialog-trainer\dialog-trainer.html
+            └── verbos-trainer\verbos-trainer.html
 ├── games\                    # interactive games
 │   ├── untangle\
 │   │   └── untangle.html
@@ -129,15 +130,16 @@ F:\GPU\artefacts\fiction\
 - mad-factory (controlled-dreaming/games/mad-factory/)
 
 ### trainers (language learning tools)
-German (all in briefe-unter-uns/):
+German (under `german-trainers/`, one folder per trainer):
 - tekamolo-trainer
 - genus-trainer
 - plural-trainer
 - artikel-trainer
 - wortschatz
 
-Spanish (all in spanish-trainers/):
+Spanish (under `spanish-trainers/`, one folder per trainer):
 - dialog-trainer
+- verbos-trainer
 
 ## Key Implementation Notes
 
