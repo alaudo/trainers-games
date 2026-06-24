@@ -1,0 +1,19 @@
+{
+  "name": "Verbos Españoles Trainer",
+  "short_name": "Verbos",
+  "description": "Entrenador de conjugación en español con práctica por contextos.",
+  "lang": "es",
+  "start_url": "./verbos-trainer.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1117",
+  "theme_color": "#dc2626",
+  "icons": [
+    {
+      "src": "./verbos-favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
