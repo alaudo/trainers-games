@@ -5,15 +5,16 @@ This repository contains the standalone language trainers and small practice sur
 ## What Is Here
 
 - `german-trainers/`
-  - `artikel-trainer.html`
-  - `genus-trainer.html`
-  - `plural-trainer.html`
-  - `tekamolo-trainer.html`
-  - `wortschatz.html`
+  - `artikel-trainer/artikel-trainer.html`
+  - `genus-trainer/genus-trainer.html`
+  - `plural-trainer/plural-trainer.html`
+  - `tekamolo-trainer/tekamolo-trainer.html`
+  - `wortschatz/wortschatz.html`
 - `spanish-trainer/`
   - standalone Spanish verb trainer HTML
 - `spanish-trainers/`
-  - dialog-trainer sources, prompts, data files, and standalone builds
+  - `dialog-trainer/` (sources, prompts, data, standalone build)
+  - `verbos-trainer/` (trainer HTML + PWA assets)
 
 ## Notes
 
