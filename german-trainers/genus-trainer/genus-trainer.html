@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" href="./favicon.svg">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#1a1a2e">
 <title>Genus-Trainer — Немецкий род для русскоговорящих</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#1a1a2e;--card:#16213e;--accent:#0f3460;--der:#3498db;--die:#e74c3c;--das:#2ecc71;--txt:#e8e8e8;--txt2:#a0a0b0;--warn:#f39c12}
+:root{--bg:#1a1a2e;--card:#16213e;--accent:#0f3460;--der:#3498db;--die:#f1c40f;--das:#2ecc71;--txt:#e8e8e8;--txt2:#a0a0b0;--warn:#f39c12;--error:#e74c3c}
+:root[data-theme="light"]{--bg:#f4f7fc;--card:#ffffff;--accent:#dde7f8;--der:#2369b8;--die:#9b7400;--das:#1f9963;--txt:#172036;--txt2:#5f6f90;--warn:#b26a00;--error:#c94848}
 body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent;user-select:none}
 header{width:100%;max-width:600px;padding:14px 12px 6px;text-align:center}
 header h1{font-size:1.3em;margin-bottom:2px}
@@ -16,6 +19,9 @@ header .sub{font-size:.78em;color:var(--txt2)}
 .stats-bar{width:100%;max-width:600px;padding:6px 12px;font-size:.78em;color:var(--txt2)}
 .stats-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:4px}
 .stats-row b{color:var(--warn)}
+.stats-actions{display:flex;justify-content:center;gap:8px;margin:4px 0 2px;flex-wrap:wrap}
+.mini-btn{background:transparent;border:1px solid #556;color:var(--txt2);padding:8px 14px;min-height:40px;border-radius:10px;cursor:pointer;font-size:.82em;transition:.2s;touch-action:manipulation}
+.mini-btn:hover{border-color:var(--warn);color:var(--warn)}
 .progress-outer{height:6px;background:var(--accent);border-radius:3px;overflow:hidden;margin:4px 0}
 .progress-inner{height:100%;background:var(--das);transition:width .4s;border-radius:3px}
 .gender-acc{display:flex;gap:12px;justify-content:center;font-size:.8em;margin-top:2px}
@@ -27,6 +33,15 @@ header .sub{font-size:.78em;color:var(--txt2)}
 .filters button{background:var(--accent);border:2px solid transparent;color:var(--txt2);padding:5px 11px;border-radius:8px;cursor:pointer;font-size:.78em;transition:all .2s}
 .filters button.active{border-color:var(--warn);color:var(--warn)}
 .filters button:hover{color:var(--txt)}
+.protocol-panel{width:100%;max-width:600px;margin:0 12px 10px;background:var(--card);border-radius:12px;padding:10px 10px 8px;display:none}
+.protocol-panel.visible{display:block}
+.protocol-head{display:flex;justify-content:space-between;align-items:center;font-size:.76em;color:var(--txt2);margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.protocol-list{max-height:220px;overflow:auto;border:1px solid var(--accent);border-radius:8px}
+.protocol-row{display:grid;grid-template-columns:minmax(90px,1.1fr) minmax(42px,.45fr) minmax(42px,.45fr) minmax(54px,.55fr) minmax(62px,.6fr);gap:6px;padding:5px 8px;font-size:.74em;border-bottom:1px solid var(--accent);align-items:center}
+.protocol-row:last-child{border-bottom:none}
+.protocol-row.head{position:sticky;top:0;background:var(--card);font-weight:700;color:var(--txt2);z-index:1}
+.protocol-row .ok{color:var(--das);font-weight:700}
+.protocol-row .bad{color:var(--error);font-weight:700}
 #card-area{width:100%;max-width:600px;padding:0 12px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .card{background:var(--card);border-radius:16px;padding:32px 24px 28px;width:100%;text-align:center;transition:background .3s,transform .15s;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
 .card.st-correct{background:#1a3a2a}
@@ -40,10 +55,10 @@ header .sub{font-size:.78em;color:var(--txt2)}
 .btn-art{width:90px;height:56px;border-radius:12px;border:3px solid transparent;font-size:1.3em;font-weight:800;cursor:pointer;transition:all .15s;letter-spacing:1px}
 .btn-art:active{transform:scale(.95)}
 .btn-der{background:#1a3050;color:var(--der);border-color:#2a5080}
-.btn-die{background:#3a1a2a;color:var(--die);border-color:#802a3a}
+.btn-die{background:#3a3316;color:var(--die);border-color:#8b7a2f}
 .btn-das{background:#1a3a2a;color:var(--das);border-color:#2a8050}
 .btn-der:hover{background:#2a4060}
-.btn-die:hover{background:#4a2a3a}
+.btn-die:hover{background:#4f4520}
 .btn-das:hover{background:#2a4a3a}
 .btn-art.chosen-wrong{opacity:.4;text-decoration:line-through;transform:scale(.9)}
 .btn-art.chosen-right{animation:pulse .6s ease-in-out 2;box-shadow:0 0 20px currentColor}
@@ -52,12 +67,29 @@ header .sub{font-size:.78em;color:var(--txt2)}
 .feedback{margin-top:20px;font-size:.92em;line-height:1.6;text-align:center;max-width:380px}
 .feedback .fb-result{font-size:1.1em;font-weight:700;margin-bottom:6px}
 .feedback .fb-hint{color:var(--txt2);font-size:.85em}
+:root[data-theme="light"] .card.st-correct{background:#e9f8ef}
+:root[data-theme="light"] .card.st-wrong{background:#fdeeee}
+:root[data-theme="light"] .btn-der{background:#e9f2ff;border-color:#bcd4f6}
+:root[data-theme="light"] .btn-die{background:#fff7d9;border-color:#e8d79c}
+:root[data-theme="light"] .btn-das{background:#eaf8ef;border-color:#bfe7cf}
+:root[data-theme="light"] .btn-der:hover{background:#dceaff}
+:root[data-theme="light"] .btn-die:hover{background:#ffefbf}
+:root[data-theme="light"] .btn-das:hover{background:#ddf2e6}
 .footer-bar{width:100%;max-width:600px;padding:10px 12px 16px;text-align:center}
 .reset-btn{background:transparent;border:1px solid #555;color:#888;padding:5px 14px;border-radius:8px;cursor:pointer;font-size:.72em}
-.reset-btn:hover{border-color:var(--die);color:var(--die)}
+.reset-btn:hover{border-color:var(--error);color:var(--error)}
 .hidden{display:none!important}
 .tap-hint{color:var(--txt2);font-size:.75em;margin-top:12px;opacity:.6}
-@media(max-width:400px){.word-display{font-size:1.7em}.btn-art{width:76px;height:48px;font-size:1.1em}.card{padding:24px 16px 22px;min-height:170px}}
+@media(max-width:640px){
+  .stats-actions{gap:10px}
+  .mini-btn{min-height:44px;padding:10px 14px;font-size:.88em}
+}
+@media(max-width:400px){
+  .word-display{font-size:1.7em}
+  .btn-art{width:76px;height:48px;font-size:1.1em}
+  .card{padding:24px 16px 22px;min-height:170px}
+  .mini-btn{flex:1 1 calc(50% - 10px)}
+}
 </style>
 </head>
 <body>
@@ -72,6 +104,12 @@ header .sub{font-size:.78em;color:var(--txt2)}
 <span>Gemeistert: <b id="st-mastered">0</b></span>
 <span>Genauigkeit: <b id="st-acc">—</b></span>
 </div>
+<div class="stats-actions">
+<button class="mini-btn" id="theme-btn">Hell</button>
+<button class="mini-btn" id="protocol-btn">Protokoll</button>
+<button class="mini-btn" id="retry-btn">Falsche üben: AUS</button>
+<button class="mini-btn" id="shuffle-btn">Shuffle: AUS</button>
+</div>
 <div class="progress-outer"><div class="progress-inner" id="st-bar" style="width:0%"></div></div>
 <div class="gender-acc">
 <span class="g-der">der: <b id="acc-der">—</b></span>
@@ -80,6 +118,13 @@ header .sub{font-size:.78em;color:var(--txt2)}
 </div>
 </div>
 <div class="filters" id="filters"></div>
+<div class="protocol-panel" id="protocol-panel">
+  <div class="protocol-head">
+    <span>Geprüft: <b id="proto-total">0</b> · Noch falsch: <b id="proto-wrong">0</b></span>
+    <span>Filter: <b id="proto-filter">Alle</b></span>
+  </div>
+  <div class="protocol-list" id="protocol-list"></div>
+</div>
 <div id="card-area">
 <div class="card" id="card">
 <div class="word-display" id="word-display">Laden…</div>
@@ -284,7 +329,6 @@ const WORDS = [
 ["Rasse","die","ru","раса (ж) → die Rasse"],
 ["Presse","die","ru","пресса (ж) → die Presse"],
 ["Kasse","die","ru","касса (ж) → die Kasse"],
-["Tasse","die","ru","чашка (ж) → die Tasse"],
 ["Gasse","die","ru","переулок (м) → die Gasse"],
 ["Terrasse","die","ru","терраса (ж) → die Terrasse"],
 ["Matratze","die","ru","матрас (м) → die Matratze"],
@@ -1382,6 +1426,44 @@ const WORDS = [
 ["Streit","der","hard","der Streit"],
 ["Bescheid","der","hard","der Bescheid"],
 ["Unterschied","der","hard","der Unterschied"],
+// Wiki exceptions and high-confusion nouns
+["Genus","das","hard","Wiki-Ausnahme: das Genus"],
+["Korpus","das","hard","Wiki-Ausnahme: das Korpus"],
+["Labor","das","hard","Wiki-Ausnahme: das Labor"],
+["Tempus","das","hard","Wiki-Ausnahme: das Tempus"],
+["Virus","das","hard","Standard: das Virus (umgangssprachlich auch der)"],
+["Atlantik","der","hard","der Atlantik"],
+["Pazifik","der","hard","der Pazifik"],
+["Mosaik","das","hard","Wiki-Ausnahme zu -ik: das Mosaik"],
+["Abitur","das","hard","Wiki-Ausnahme zu -ur: das Abitur"],
+["Futur","das","hard","Wiki-Ausnahme zu -ur: das Futur"],
+["Purpur","das","hard","Wiki-Ausnahme zu -ur: das Purpur"],
+["Benzin","das","hard","Chemischer Begriff auf -in: das Benzin"],
+["Protein","das","hard","Chemischer Begriff auf -in: das Protein"],
+["Finale","das","hard","Ausnahme unter -e-Nomen: das Finale"],
+["Prestige","das","hard","Ausnahme unter -e-Nomen: das Prestige"],
+["Charme","der","hard","Ausnahme unter -e-Nomen: der Charme"],
+["Käse","der","hard","Ausnahme unter -e-Nomen: der Käse"],
+["Haufe","der","hard","Schwaches Maskulinum: der Haufe"],
+["Firma","die","hard","Ausnahme bei -ma: die Firma"],
+["Streusel","der","hard","Ausnahme bei -sel: der Streusel"],
+["Konsum","der","hard","Ausnahme bei -um: der Konsum"],
+["Gebärde","die","hard","Unregelmäßigkeit mit Ge-: die Gebärde"],
+["Gebühr","die","hard","Unregelmäßigkeit mit Ge-: die Gebühr"],
+["Geschichte","die","hard","Unregelmäßigkeit mit Ge-: die Geschichte"],
+["Geschwulst","die","hard","Unregelmäßigkeit mit Ge-: die Geschwulst"],
+["Gewähr","die","hard","Unregelmäßigkeit mit Ge-: die Gewähr"],
+["Gebrauch","der","hard","Unregelmäßigkeit mit Ge-: der Gebrauch"],
+["Gefallen","der","hard","der Gefallen (als 'favour')"],
+["Gehorsam","der","hard","Unregelmäßigkeit mit Ge-: der Gehorsam"],
+["Gesang","der","hard","Unregelmäßigkeit mit Ge-: der Gesang"],
+["Gestank","der","hard","Unregelmäßigkeit mit Ge-: der Gestank"],
+["Altar","der","hard","Unregelmäßigkeit bei Fremdwort-Endungen: der Altar"],
+["Kanton","der","hard","Unregelmäßigkeit bei Fremdwort-Endungen: der Kanton"],
+["Kommentar","der","hard","Unregelmäßigkeit bei Fremdwort-Endungen: der Kommentar"],
+["Manier","die","hard","Unregelmäßigkeit bei Fremdwort-Endungen: die Manier"],
+["Moral","die","hard","Unregelmäßigkeit bei Fremdwort-Endungen: die Moral"],
+["Person","die","hard","Unregelmäßigkeit bei Fremdwort-Endungen: die Person"],
 ];
 
 // ═══════════════════════════════════════════════════════
@@ -1410,14 +1492,26 @@ const CATS = [
 //  STATE
 // ═══════════════════════════════════════════════════════
 const LS_KEY = "genus-trainer-v2";
+const THEME_KEY = "genus-trainer-theme-v1";
+const SHUFFLE_KEY = "genus-trainer-shuffle-v1";
 let state = loadState();
 let currentFilter = "all";
 let currentWord = null;
 let answered = false;
 let advanceTimer = null;
+let retryIncorrectOnly = false;
+let protocolVisible = false;
+let theme = "dark";
+let shuffleMode = false;
+let shuffleQueue = [];
 
 function defaultState() {
-  return { buckets: {}, stats: { total: 0, correct: 0, byGender: { der: [0,0], die: [0,0], das: [0,0] } } };
+  return {
+    buckets: {},
+    stats: { total: 0, correct: 0, byGender: { der: [0,0], die: [0,0], das: [0,0] } },
+    reviewLog: [],
+    wrongWords: {}
+  };
 }
 
 function loadState() {
@@ -1425,6 +1519,8 @@ function loadState() {
     const s = JSON.parse(localStorage.getItem(LS_KEY));
     if (s && s.buckets && s.stats) {
       if (!s.stats.byGender) s.stats.byGender = { der:[0,0], die:[0,0], das:[0,0] };
+      if (!Array.isArray(s.reviewLog)) s.reviewLog = [];
+      if (!s.wrongWords || typeof s.wrongWords !== "object") s.wrongWords = {};
       return s;
     }
   } catch(e) {}
@@ -1432,6 +1528,36 @@ function loadState() {
 }
 
 function saveState() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function wordKey(w) { return `${w[0]}|${w[1]}`; }
+function saveTheme() { localStorage.setItem(THEME_KEY, theme); }
+function saveShuffleMode() { localStorage.setItem(SHUFFLE_KEY, shuffleMode ? "1" : "0"); }
+function resetShuffleQueue() { shuffleQueue = []; }
+function refillShuffleQueue(pool) {
+  shuffleQueue = [...pool];
+  for (let i = shuffleQueue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffleQueue[i], shuffleQueue[j]] = [shuffleQueue[j], shuffleQueue[i]];
+  }
+}
+function applyTheme(nextTheme) {
+  theme = nextTheme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = document.getElementById("theme-btn");
+  if (btn) btn.textContent = theme === "light" ? "Dunkel" : "Hell";
+  saveTheme();
+}
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch(e) {}
+  if (saved === "light" || saved === "dark") { applyTheme(saved); return; }
+  const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+  applyTheme(prefersLight ? "light" : "dark");
+}
+function initShuffleMode() {
+  let saved = null;
+  try { saved = localStorage.getItem(SHUFFLE_KEY); } catch(e) {}
+  shuffleMode = saved === "1";
+}
 
 function getBucket(word) { return state.buckets[word] ?? 0; }
 function setBucket(word, b) { state.buckets[word] = Math.max(0, Math.min(5, b)); }
@@ -1444,9 +1570,35 @@ function getFilteredWords() {
   return UNIQUE_WORDS.filter(w => w[2] === currentFilter);
 }
 
-function selectWord() {
+function getRetryPool() {
   const pool = getFilteredWords();
+  return pool.filter(w => (state.wrongWords[wordKey(w)] || 0) > 0);
+}
+
+function selectWord() {
+  const pool = retryIncorrectOnly ? getRetryPool() : getFilteredWords();
   if (!pool.length) return null;
+  if (shuffleMode) {
+    const allowed = new Set(pool.map(wordKey));
+    if (shuffleQueue.length === 0) refillShuffleQueue(pool);
+    let candidate = null;
+    let guard = 0;
+    while (guard < pool.length + 10) {
+      if (shuffleQueue.length === 0) refillShuffleQueue(pool);
+      const next = shuffleQueue.shift();
+      if (!next) break;
+      if (!allowed.has(wordKey(next))) { guard++; continue; }
+      if (currentWord && next[0] === currentWord[0] && pool.length > 1) {
+        shuffleQueue.push(next);
+        guard++;
+        continue;
+      }
+      candidate = next;
+      break;
+    }
+    if (candidate) return candidate;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
 
   // Group by bucket
   const groups = { low: [], mid: [], high: [], master: [] };
@@ -1499,6 +1651,15 @@ const $stBar = document.getElementById("st-bar");
 const $accDer = document.getElementById("acc-der");
 const $accDie = document.getElementById("acc-die");
 const $accDas = document.getElementById("acc-das");
+const $themeBtn = document.getElementById("theme-btn");
+const $protocolBtn = document.getElementById("protocol-btn");
+const $retryBtn = document.getElementById("retry-btn");
+const $protocolPanel = document.getElementById("protocol-panel");
+const $protocolList = document.getElementById("protocol-list");
+const $protoTotal = document.getElementById("proto-total");
+const $protoWrong = document.getElementById("proto-wrong");
+const $protoFilter = document.getElementById("proto-filter");
+const $shuffleBtn = document.getElementById("shuffle-btn");
 
 // Build filter buttons
 CATS.forEach(([key, label]) => {
@@ -1507,6 +1668,7 @@ CATS.forEach(([key, label]) => {
   btn.className = key === "all" ? "active" : "";
   btn.addEventListener("click", () => {
     currentFilter = key;
+    resetShuffleQueue();
     $filtersDiv.querySelectorAll("button").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     showNext();
@@ -1535,10 +1697,75 @@ $card.addEventListener("click", (e) => {
 document.getElementById("reset-btn").addEventListener("click", () => {
   if (confirm("Fortschritt wirklich zurücksetzen?")) {
     state = defaultState();
+    retryIncorrectOnly = false;
+    resetShuffleQueue();
     saveState();
+    updateRetryButton();
+    updateShuffleButton();
+    renderProtocol();
     showNext();
   }
 });
+
+$themeBtn.addEventListener("click", () => applyTheme(theme === "light" ? "dark" : "light"));
+$protocolBtn.addEventListener("click", () => {
+  protocolVisible = !protocolVisible;
+  $protocolPanel.classList.toggle("visible", protocolVisible);
+  $protocolBtn.textContent = protocolVisible ? "Protokoll schließen" : "Protokoll";
+  if (protocolVisible) renderProtocol();
+});
+$retryBtn.addEventListener("click", () => {
+  if (!retryIncorrectOnly && getRetryPool().length === 0) return;
+  retryIncorrectOnly = !retryIncorrectOnly;
+  resetShuffleQueue();
+  updateRetryButton();
+  showNext();
+});
+$shuffleBtn.addEventListener("click", () => {
+  shuffleMode = !shuffleMode;
+  resetShuffleQueue();
+  saveShuffleMode();
+  updateShuffleButton();
+  showNext();
+});
+
+function updateRetryButton() {
+  const retryCount = getRetryPool().length;
+  $retryBtn.textContent = `Falsche üben: ${retryIncorrectOnly ? "AN" : "AUS"}`;
+  $retryBtn.disabled = retryCount === 0 && !retryIncorrectOnly;
+  $retryBtn.style.opacity = ($retryBtn.disabled ? "0.5" : "1");
+}
+function updateShuffleButton() {
+  $shuffleBtn.textContent = `Shuffle: ${shuffleMode ? "AN" : "AUS"}`;
+}
+
+function renderProtocol() {
+  const rows = state.reviewLog;
+  const wrongOpen = Object.values(state.wrongWords).reduce((a, b) => a + (b > 0 ? 1 : 0), 0);
+  $protoTotal.textContent = String(state.reviewLog.length);
+  $protoWrong.textContent = String(wrongOpen);
+  $protoFilter.textContent = CATS.find(c => c[0] === currentFilter)?.[1] || "Alle";
+
+  const header = `
+    <div class="protocol-row head">
+      <span>Wort</span><span>Du</span><span>Korr.</span><span>Status</span><span>Zeit</span>
+    </div>`;
+  if (!rows.length) {
+    $protocolList.innerHTML = header + `<div class="protocol-row"><span>Noch keine Antworten.</span><span></span><span></span><span></span><span></span></div>`;
+    return;
+  }
+  const body = rows.map(r => {
+    const status = r.isCorrect ? `<span class="ok">OK</span>` : `<span class="bad">Falsch</span>`;
+    return `<div class="protocol-row">
+      <span>${escHtml(r.word)}</span><span>${escHtml(r.chosen)}</span><span>${escHtml(r.correct)}</span><span>${status}</span><span>${escHtml(r.time)}</span>
+    </div>`;
+  }).join("");
+  $protocolList.innerHTML = header + body;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 
 // Keyboard support
 document.addEventListener("keydown", (e) => {
@@ -1554,6 +1781,7 @@ function handleAnswer(chosen) {
 
   const correct = currentWord[1];
   const isCorrect = chosen === correct;
+  const key = wordKey(currentWord);
 
   // Update buckets
   const b = getBucket(currentWord[0]);
@@ -1564,6 +1792,18 @@ function handleAnswer(chosen) {
   if (isCorrect) state.stats.correct++;
   const gStats = state.stats.byGender[correct];
   if (gStats) { gStats[0]++; if (isCorrect) gStats[1]++; }
+  if (isCorrect) state.wrongWords[key] = Math.max(0, (state.wrongWords[key] || 0) - 1);
+  else state.wrongWords[key] = (state.wrongWords[key] || 0) + 1;
+
+  state.reviewLog.unshift({
+    word: currentWord[0],
+    chosen,
+    correct,
+    isCorrect,
+    filter: currentWord[2],
+    time: new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
+  });
+  if (state.reviewLog.length > 1000) state.reviewLog.length = 1000;
 
   saveState();
 
@@ -1584,13 +1824,15 @@ function handleAnswer(chosen) {
   if (isCorrect) {
     $fbResult.innerHTML = `<span style="color:var(--das)">✓ Richtig!</span>`;
   } else {
-    $fbResult.innerHTML = `<span style="color:var(--die)">✗ Falsch!</span> Du: <b>${chosen}</b> → Richtig: <b>${correct}</b>`;
+    $fbResult.innerHTML = `<span style="color:var(--error)">✗ Falsch!</span> Du: <b>${chosen}</b> → Richtig: <b>${correct}</b>`;
   }
   $fbHint.textContent = currentWord[3];
   $feedback.classList.remove("hidden");
   $tapHint.classList.remove("hidden");
 
   updateStats();
+  updateRetryButton();
+  if (protocolVisible) renderProtocol();
 
   // Auto-advance
   advanceTimer = setTimeout(() => showNext(), isCorrect ? 1500 : 3000);
@@ -1606,7 +1848,15 @@ function showNext() {
   artButtons.forEach(btn => btn.classList.remove("chosen-wrong", "chosen-right", "reveal-right"));
 
   currentWord = selectWord();
-  if (!currentWord) { $wordDisplay.textContent = "Keine Wörter"; return; }
+  if (!currentWord) {
+    if (retryIncorrectOnly) {
+      retryIncorrectOnly = false;
+      resetShuffleQueue();
+      updateRetryButton();
+      currentWord = selectWord();
+    }
+    if (!currentWord) { $wordDisplay.textContent = "Keine Wörter"; return; }
+  }
 
   $wordDisplay.textContent = currentWord[0];
   updateStats();
@@ -1635,12 +1885,25 @@ function updateStats() {
     const [t, c] = state.stats.byGender[g] || [0, 0];
     el.textContent = t > 0 ? Math.round(100 * c / t) + "%" : "—";
   }
+  updateRetryButton();
+  if (protocolVisible) renderProtocol();
 }
 
 // ═══════════════════════════════════════════════════════
 //  INIT
 // ═══════════════════════════════════════════════════════
+initTheme();
+initShuffleMode();
+updateRetryButton();
+updateShuffleButton();
 showNext();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
 </script>
 </body>
 </html>
