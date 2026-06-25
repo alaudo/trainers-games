@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" href="./favicon.svg">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#1a1a2e">
 <title>TeKaMoLo Trainer</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -14,12 +16,35 @@
 --text:#e8e8e8;--muted:#8899aa;--pill-bg:#253557;
 --te:#e67e22;--ka:#9b59b6;--mo:#3498db;--lo:#1abc9c;
 }
+:root[data-theme="light"]{
+--bg:#f4f7fc;--card:#ffffff;--accent:#dde7f8;
+--green:#1f9963;--red:#c94848;--orange:#b26a00;
+--text:#172036;--muted:#5f6f90;--pill-bg:#eef3fb;
+--te:#cc6b1f;--ka:#8453b8;--mo:#2f7dce;--lo:#0f9f88;
+}
 body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
 header{text-align:center;padding:24px 16px 8px}
 header h1{font-size:1.8rem;letter-spacing:2px}
 header p{color:var(--muted);font-size:.85rem;margin-top:4px}
 .score-bar{display:flex;gap:20px;justify-content:center;padding:8px;font-size:.95rem;color:var(--muted)}
 .score-bar span{display:flex;align-items:center;gap:4px}
+.mode-toggle{display:flex;justify-content:center;gap:0;margin:2px 0 8px}
+.mode-btn{padding:9px 18px;border:1px solid #556;background:transparent;color:var(--muted);cursor:pointer;font-size:.84em;min-height:40px;touch-action:manipulation}
+.mode-btn:first-child{border-radius:10px 0 0 10px}
+.mode-btn:last-child{border-radius:0 10px 10px 0;border-left:none}
+.mode-btn.active{background:var(--accent);color:var(--text);border-color:var(--accent)}
+.stats-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
+.mini-btn{background:transparent;border:1px solid #556;color:var(--muted);padding:8px 14px;min-height:40px;border-radius:10px;cursor:pointer;font-size:.82em;transition:.2s;touch-action:manipulation}
+.mini-btn:hover{border-color:var(--orange);color:var(--orange)}
+.protocol-panel{width:100%;max-width:600px;margin:0 16px 10px;background:var(--card);border-radius:12px;padding:10px 10px 8px;display:none}
+.protocol-panel.visible{display:block}
+.protocol-head{display:flex;justify-content:space-between;align-items:center;font-size:.76em;color:var(--muted);margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.protocol-list{max-height:220px;overflow:auto;border:1px solid var(--accent);border-radius:8px}
+.protocol-row{display:grid;grid-template-columns:minmax(160px,1.5fr) minmax(70px,.65fr) minmax(56px,.5fr) minmax(62px,.55fr);gap:6px;padding:5px 8px;font-size:.74em;border-bottom:1px solid var(--accent);align-items:center}
+.protocol-row:last-child{border-bottom:none}
+.protocol-row.head{position:sticky;top:0;background:var(--card);font-weight:700;color:var(--muted);z-index:1}
+.protocol-row .ok{color:var(--green);font-weight:700}
+.protocol-row .bad{color:var(--red);font-weight:700}
 main{width:100%;max-width:600px;padding:12px 16px;flex:1}
 .instruction{text-align:center;color:var(--muted);font-size:.9rem;margin-bottom:16px}
 .sentence-card{background:var(--card);border-radius:16px;padding:20px;min-height:80px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:20px}
@@ -27,6 +52,7 @@ main{width:100%;max-width:600px;padding:12px 16px;flex:1}
 background:var(--pill-bg);border:2px solid transparent;border-radius:12px;
 padding:8px 14px;font-size:1.05rem;cursor:pointer;user-select:none;
 transition:all .15s;min-height:44px;display:inline-flex;align-items:center;
+position:relative;
 }
 .word:hover{border-color:var(--accent)}
 .word.selected{background:var(--accent);border-color:#4a90d9}
@@ -34,6 +60,22 @@ transition:all .15s;min-height:44px;display:inline-flex;align-items:center;
 .word.missed{background:var(--red);border-color:var(--red);color:#fff}
 .word.wrong-pick{background:var(--orange);border-color:var(--orange);color:#fff}
 .word.neutral-checked{opacity:.7}
+.word.draggable{cursor:grab}
+.word.dragging{opacity:.5;transform:scale(.96)}
+.drag-gap{
+display:inline-flex;min-height:44px;width:var(--drag-gap,48px);flex:0 0 auto;
+border:2px dashed var(--accent);border-radius:12px;background:transparent;pointer-events:none
+}
+.word.drop-tail{
+min-width:72px;min-height:44px;border:2px dashed var(--accent);background:transparent;color:var(--muted);
+justify-content:center;cursor:copy;font-size:.86rem
+}
+.word.drop-head{
+min-width:92px;min-height:44px;border:2px dashed var(--accent);background:transparent;color:var(--muted);
+justify-content:center;cursor:copy;font-size:.86rem
+}
+.word.drop-head.active{background:var(--accent);color:var(--text)}
+.word.drop-tail.active{background:var(--accent);color:var(--text)}
 .btn-row{text-align:center;margin:16px 0}
 button.action{
 background:var(--accent);color:#fff;border:none;border-radius:12px;
@@ -42,6 +84,10 @@ transition:background .2s;
 }
 button.action:hover{background:#1a4a7a}
 button.action:disabled{opacity:.4;cursor:default}
+:root[data-theme="light"] button.action{background:#2f6fb0;color:#fff}
+:root[data-theme="light"] button.action:hover{background:#245b94}
+:root[data-theme="light"] #allCorrectBtn{background:#1f9963!important}
+:root[data-theme="light"] #allCorrectBtn:hover{background:#187a4f!important}
 .feedback{background:var(--card);border-radius:12px;padding:16px;margin:16px 0;display:none}
 .feedback.show{display:block}
 .feedback .verdict{font-size:1.1rem;font-weight:600;margin-bottom:8px}
@@ -57,6 +103,10 @@ button.action:disabled{opacity:.4;cursor:default}
 .stats{display:flex;gap:24px;justify-content:center;padding:16px;font-size:1rem}
 .stats span{display:flex;align-items:center;gap:4px}
 footer{text-align:center;padding:16px;color:var(--muted);font-size:.8rem}
+:root[data-theme="light"] .word.wrong-pick,:root[data-theme="light"] .word.missed{background:#fdeeee;color:#7c2020;border-color:#efb8b8}
+:root[data-theme="light"] .word.correct-hit{background:#e9f8ef;color:#0f5f3a;border-color:#99d5b7}
+@media(max-width:640px){.mini-btn{min-height:44px;padding:10px 14px;font-size:.88em}}
+@media(max-width:400px){.mini-btn{flex:1 1 calc(50% - 10px)}}
 </style>
 </head>
 <body>
@@ -69,8 +119,25 @@ footer{text-align:center;padding:16px;color:var(--muted);font-size:.8rem}
 <span>Streak: <span id="streakDisplay">0</span></span>
 <span>Best: <span id="bestDisplay">0</span></span>
 </div>
+<div class="mode-toggle">
+  <button class="mode-btn active" id="mode-simple-btn">Simple</button>
+  <button class="mode-btn" id="mode-advanced-btn">Advanced</button>
+</div>
+<div class="stats-actions">
+  <button class="mini-btn" id="theme-btn">Hell</button>
+  <button class="mini-btn" id="protocol-btn">Protokoll</button>
+  <button class="mini-btn" id="retry-btn">Falsche üben: AUS</button>
+  <button class="mini-btn" id="shuffle-btn">Shuffle: AUS</button>
+</div>
+<div class="protocol-panel" id="protocol-panel">
+  <div class="protocol-head">
+    <span>Geprüft: <b id="proto-total">0</b> · Noch falsch: <b id="proto-wrong">0</b></span>
+    <span>Modus: <b id="proto-mode">Alle</b></span>
+  </div>
+  <div class="protocol-list" id="protocol-list"></div>
+</div>
 <main>
-<div class="instruction">Tippe alle W&ouml;rter an, die an der falschen Stelle stehen &mdash; oder klicke &bdquo;Alles richtig&ldquo;, wenn der Satz korrekt ist.</div>
+<div class="instruction" id="instruction">Tippe alle W&ouml;rter an, die an der falschen Stelle stehen &mdash; oder klicke &bdquo;Alles richtig&ldquo;, wenn der Satz korrekt ist.</div>
 <div class="sentence-card" id="sentenceCard"></div>
 <div class="btn-row">
 <button class="action" id="checkBtn" onclick="checkAnswer()" disabled>Pr&uuml;fen</button>
@@ -386,13 +453,361 @@ const SENTENCES = [
 ];
 
 // Game state
+const LS_KEY = "tekamolo-trainer-v2";
+const THEME_KEY = "tekamolo-trainer-theme-v1";
+const SHUFFLE_KEY = "tekamolo-trainer-shuffle-v1";
 let pool = [];
 let current = null;
+let currentIdx = -1;
+let lastIdx = -1;
 let swappedWords = []; // indices of words that belong to swapped roles
 let selectedIndices = new Set();
 let score = 0, total = 0, streak = 0, best = 0;
 let checked = false;
 let isCorrectSentence = false; // true when no swap was applied
+let retryIncorrectOnly = false;
+let protocolVisible = false;
+let shuffleMode = false;
+let theme = "dark";
+let mode = "simple";
+let wrongCounts = {};
+let reviewLog = [];
+let currentWords = [];
+let correctWords = [];
+let dragIndex = -1;
+let dropPreviewIndex = -1;
+let dragGapPx = 22;
+
+function saveState() {
+  localStorage.setItem(LS_KEY, JSON.stringify({ score, total, streak, best, wrongCounts, reviewLog, mode }));
+}
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (s) {
+      score = s.score || 0;
+      total = s.total || 0;
+      streak = s.streak || 0;
+      best = s.best || 0;
+      wrongCounts = s.wrongCounts || {};
+      reviewLog = Array.isArray(s.reviewLog) ? s.reviewLog : [];
+      mode = s.mode === "advanced" ? "advanced" : "simple";
+    }
+  } catch (e) {}
+}
+function saveShuffleMode() { localStorage.setItem(SHUFFLE_KEY, shuffleMode ? "1" : "0"); }
+function initShuffleMode() {
+  let saved = null;
+  try { saved = localStorage.getItem(SHUFFLE_KEY); } catch (e) {}
+  shuffleMode = saved === "1";
+}
+function saveTheme() { localStorage.setItem(THEME_KEY, theme); }
+function applyTheme(nextTheme) {
+  theme = nextTheme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = document.getElementById("theme-btn");
+  if (btn) btn.textContent = theme === "light" ? "Dunkel" : "Hell";
+  saveTheme();
+}
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  if (saved === "light" || saved === "dark") { applyTheme(saved); return; }
+  const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+  applyTheme(prefersLight ? "light" : "dark");
+}
+function escHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function getActiveIndices() {
+  if (!retryIncorrectOnly) return [...Array(SENTENCES.length).keys()];
+  return getRetryIndices();
+}
+function getRetryIndices() {
+  return [...Array(SENTENCES.length).keys()].filter(i => (wrongCounts[i] || 0) > 0);
+}
+function updateRetryButton() {
+  const btn = document.getElementById("retry-btn");
+  const retryCount = getRetryIndices().length;
+  btn.textContent = `Falsche üben: ${retryIncorrectOnly ? "AN" : "AUS"}`;
+  btn.disabled = retryCount === 0 && !retryIncorrectOnly;
+  btn.style.opacity = btn.disabled ? "0.5" : "1";
+}
+function updateShuffleButton() {
+  document.getElementById("shuffle-btn").textContent = `Shuffle: ${shuffleMode ? "AN" : "AUS"}`;
+}
+function renderProtocol() {
+  const rows = reviewLog;
+  const wrongOpen = Object.values(wrongCounts).reduce((a, b) => a + (b > 0 ? 1 : 0), 0);
+  document.getElementById("proto-total").textContent = String(rows.length);
+  document.getElementById("proto-wrong").textContent = String(wrongOpen);
+  document.getElementById("proto-mode").textContent = retryIncorrectOnly ? "Nur falsch" : "Alle";
+  const header = `<div class="protocol-row head"><span>Satz</span><span>Erwartung</span><span>Status</span><span>Zeit</span></div>`;
+  if (!rows.length) {
+    document.getElementById("protocol-list").innerHTML = header + `<div class="protocol-row"><span>Noch keine Antworten.</span><span></span><span></span><span></span></div>`;
+    return;
+  }
+  const body = rows.map(r => {
+    const status = r.isCorrect ? `<span class="ok">OK</span>` : `<span class="bad">Falsch</span>`;
+    return `<div class="protocol-row"><span>${escHtml(r.sentence)}</span><span>${escHtml(r.expected)}</span><span>${status}</span><span>${escHtml(r.time)}</span></div>`;
+  }).join("");
+  document.getElementById("protocol-list").innerHTML = header + body;
+}
+function updateScoreBar() {
+  document.getElementById('scoreDisplay').textContent = `${score} / ${total}`;
+  document.getElementById('streakDisplay').textContent = streak;
+  document.getElementById('bestDisplay').textContent = best;
+  updateRetryButton();
+  if (protocolVisible) renderProtocol();
+}
+function updateModeUI() {
+  const simpleBtn = document.getElementById("mode-simple-btn");
+  const advancedBtn = document.getElementById("mode-advanced-btn");
+  simpleBtn.classList.toggle("active", mode === "simple");
+  advancedBtn.classList.toggle("active", mode === "advanced");
+  document.getElementById("instruction").textContent =
+    mode === "simple"
+      ? "Tippe alle Wörter an, die an der falschen Stelle stehen — oder klicke „Alles richtig“, wenn der Satz korrekt ist."
+      : "Ziehe die Wörter per Drag & Drop in die richtige Reihenfolge und prüfe dann.";
+}
+function arraysEqual(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+function normalizeTokenForCompare(token) {
+  return String(token).trim().replace(/[.,!?;:]+$/g, "").toLowerCase();
+}
+function arraysEqualLoose(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (normalizeTokenForCompare(a[i]) !== normalizeTokenForCompare(b[i])) return false;
+  }
+  return true;
+}
+function extractSentenceSegments(correct, parts) {
+  const mittelfeld = parts.map(p => p.text).join(" ");
+  const mfStart = correct.indexOf(mittelfeld);
+  if (mfStart !== -1) {
+    return {
+      prefix: correct.substring(0, mfStart),
+      suffix: correct.substring(mfStart + mittelfeld.length)
+    };
+  }
+  const firstPartIdx = correct.indexOf(parts[0].text);
+  const lastPart = parts[parts.length - 1];
+  const lastPartIdx = correct.indexOf(lastPart.text);
+  if (firstPartIdx === -1 || lastPartIdx === -1) return null;
+  return {
+    prefix: correct.substring(0, firstPartIdx),
+    suffix: correct.substring(lastPartIdx + lastPart.text.length)
+  };
+}
+function buildInvertedPrefix(prefix) {
+  const words = prefix.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return null;
+  const verb = words[words.length - 1];
+  const subject = words.slice(0, -1).join(" ");
+  return `${verb} ${subject}`.trim();
+}
+function isAdvancedAnswerCorrect() {
+  if (arraysEqualLoose(currentWords, correctWords)) return true;
+  const segments = extractSentenceSegments(current.correct, current.parts);
+  if (!segments) return false;
+  const invertedPrefix = buildInvertedPrefix(segments.prefix);
+  if (!invertedPrefix) return false;
+  for (let i = 0; i < current.parts.length; i++) {
+    const moved = current.parts[i].text.trim();
+    const rest = current.parts.filter((_, idx) => idx !== i).map(p => p.text.trim()).join(" ");
+    const altCore = [moved, invertedPrefix, rest].filter(Boolean).join(" ");
+    const altSentence = `${altCore}${segments.suffix || ""}`;
+    const altWords = altSentence.split(/\s+/).filter(Boolean);
+    if (arraysEqualLoose(currentWords, altWords)) return true;
+  }
+  return false;
+}
+function clearDropPreview() {
+  dropPreviewIndex = -1;
+  const gap = document.getElementById("drag-gap");
+  if (gap) gap.remove();
+  const head = document.getElementById("drag-head");
+  if (head) head.classList.remove("active");
+  const tail = document.getElementById("drag-tail");
+  if (tail) tail.classList.remove("active");
+}
+function setDropPreview(index) {
+  const boundedIndex = Math.max(0, Math.min(index, currentWords.length));
+  if (dropPreviewIndex === boundedIndex) return;
+  dropPreviewIndex = boundedIndex;
+  const card = document.getElementById("sentenceCard");
+  if (!card) return;
+  const oldGap = document.getElementById("drag-gap");
+  if (oldGap) oldGap.remove();
+  const gap = document.createElement("span");
+  gap.id = "drag-gap";
+  gap.className = "drag-gap";
+  gap.style.setProperty("--drag-gap", `${dragGapPx}px`);
+  const head = document.getElementById("drag-head");
+  const tail = document.getElementById("drag-tail");
+  if (head) head.classList.toggle("active", boundedIndex === 0);
+  if (tail) tail.classList.toggle("active", boundedIndex === currentWords.length);
+  const target = card.querySelector(`.word[data-idx="${boundedIndex}"]`);
+  if (target) card.insertBefore(gap, target);
+  else if (tail) card.insertBefore(gap, tail);
+  else card.appendChild(gap);
+}
+function moveDraggedWord(toIndex) {
+  if (dragIndex < 0) return;
+  const fromIndex = dragIndex;
+  let insertAt = Math.max(0, Math.min(toIndex, currentWords.length));
+  const moved = currentWords[fromIndex];
+  currentWords.splice(fromIndex, 1);
+  if (insertAt > fromIndex) insertAt--;
+  insertAt = Math.max(0, Math.min(insertAt, currentWords.length));
+  currentWords.splice(insertAt, 0, moved);
+  dragIndex = insertAt;
+  renderAdvancedWords();
+}
+function getDropIndexFromWordEvent(e, idx, el) {
+  const rect = el.getBoundingClientRect();
+  const beforeHalf = (e.clientX - rect.left) < rect.width / 2;
+  return idx + (beforeHalf ? 0 : 1);
+}
+function renderAdvancedWords() {
+  const card = document.getElementById("sentenceCard");
+  card.innerHTML = "";
+  card.ondragover = e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+  };
+  card.ondragleave = e => {
+    if (!card.contains(e.relatedTarget)) clearDropPreview();
+  };
+  card.ondrop = e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+    const targetIndex = dropPreviewIndex >= 0 ? dropPreviewIndex : currentWords.length;
+    moveDraggedWord(targetIndex);
+    clearDropPreview();
+  };
+  const head = document.createElement("span");
+  head.id = "drag-head";
+  head.className = "word drop-head";
+  head.textContent = "An Anfang";
+  head.addEventListener("dragover", e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+    setDropPreview(0);
+  });
+  head.addEventListener("drop", e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    moveDraggedWord(0);
+    clearDropPreview();
+  });
+  card.appendChild(head);
+  currentWords.forEach((w, i) => {
+    const span = document.createElement("span");
+    span.className = "word draggable";
+    span.textContent = w;
+    span.draggable = true;
+    span.dataset.idx = i;
+    span.addEventListener("dragstart", () => {
+      if (checked) return;
+      dragIndex = i;
+      dragGapPx = Math.max(44, Math.ceil(span.getBoundingClientRect().width));
+      span.classList.add("dragging");
+      card.classList.add("drag-active");
+    });
+    span.addEventListener("dragend", () => {
+      dragIndex = -1;
+      span.classList.remove("dragging");
+      card.classList.remove("drag-active");
+      clearDropPreview();
+    });
+    span.addEventListener("dragover", e => {
+      if (checked || dragIndex < 0) return;
+      e.preventDefault();
+      setDropPreview(getDropIndexFromWordEvent(e, i, span));
+    });
+    span.addEventListener("drop", e => {
+      if (checked || dragIndex < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDropPreview(getDropIndexFromWordEvent(e, i, span));
+      const targetIndex = dropPreviewIndex >= 0 ? dropPreviewIndex : i;
+      moveDraggedWord(targetIndex);
+      clearDropPreview();
+    });
+    card.appendChild(span);
+  });
+  const tail = document.createElement("span");
+  tail.id = "drag-tail";
+  tail.className = "word drop-tail";
+  tail.textContent = "Ans Ende";
+  tail.addEventListener("dragover", e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+    setDropPreview(currentWords.length);
+  });
+  tail.addEventListener("drop", e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    moveDraggedWord(currentWords.length);
+    clearDropPreview();
+  });
+  card.appendChild(tail);
+}
+function checkAdvancedAnswer() {
+  if (checked) return;
+  checked = true;
+  total++;
+  const isRight = isAdvancedAnswerCorrect();
+  registerResult(isRight);
+  document.querySelectorAll('#sentenceCard .word[data-idx]').forEach((el, i) => {
+    if (isRight) el.classList.add("correct-hit");
+    else if (normalizeTokenForCompare(currentWords[i]) !== normalizeTokenForCompare(correctWords[i])) el.classList.add("wrong-pick");
+    else el.classList.add("neutral-checked");
+  });
+  const verdict = document.getElementById("verdict");
+  verdict.textContent = isRight ? "✓ Richtig! Reihenfolge stimmt." : "✗ Noch nicht korrekt. Reihenfolge prüfen.";
+  verdict.className = "verdict " + (isRight ? "ok" : "fail");
+  document.getElementById("correctSentence").textContent = current.correct;
+  let bd = document.getElementById("breakdown");
+  bd.innerHTML = "";
+  current.parts.forEach(p => {
+    let tag = document.createElement("span");
+    tag.className = `tag tag-${p.role}`;
+    tag.textContent = `${p.role}=${p.text}`;
+    bd.appendChild(tag);
+  });
+  document.getElementById("feedback").classList.add("show");
+  document.getElementById("checkBtn").style.display = "none";
+  document.getElementById("allCorrectBtn").style.display = "none";
+  document.getElementById("nextBtn").style.display = "";
+  updateScoreBar();
+}
+function registerResult(isRight) {
+  if (isRight) {
+    score++;
+    streak++;
+    if (streak > best) best = streak;
+    wrongCounts[currentIdx] = Math.max(0, (wrongCounts[currentIdx] || 0) - 1);
+  } else {
+    streak = 0;
+    wrongCounts[currentIdx] = (wrongCounts[currentIdx] || 0) + 1;
+  }
+  reviewLog.unshift({
+    sentence: current.correct,
+    expected: isCorrectSentence ? "korrekt" : `${current.swap[0]}↔${current.swap[1]}`,
+    isCorrect: isRight,
+    time: new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
+  });
+  if (reviewLog.length > 1000) reviewLog.length = 1000;
+  saveState();
+}
 
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -403,7 +818,7 @@ function shuffle(arr) {
 }
 
 function resetPool() {
-  pool = shuffle([...Array(SENTENCES.length).keys()]);
+  pool = shuffle(getActiveIndices());
 }
 
 function buildSwappedSentence(s) {
@@ -476,8 +891,24 @@ function buildSwappedSentence(s) {
 }
 
 function nextSentence() {
-  if (pool.length === 0) resetPool();
-  let idx = pool.pop();
+  let active = getActiveIndices();
+  if (!active.length && retryIncorrectOnly) {
+    retryIncorrectOnly = false;
+    updateRetryButton();
+    active = getActiveIndices();
+  }
+  if (!active.length) return;
+  if (!shuffleMode) {
+    if (pool.length === 0 || pool.some(i => !active.includes(i))) resetPool();
+    if (pool.length === 0) resetPool();
+    currentIdx = pool.pop();
+  } else {
+    let candidates = active.filter(i => i !== lastIdx);
+    if (!candidates.length) candidates = active;
+    currentIdx = candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  lastIdx = currentIdx;
+  let idx = currentIdx;
   current = SENTENCES[idx];
   selectedIndices.clear();
   checked = false;
@@ -514,22 +945,28 @@ function nextSentence() {
 
   // Split into words
   let allWords = displaySentence.split(/\s+/).filter(w => w.length > 0);
+  currentWords = [...allWords];
+  correctWords = current.correct.split(/\s+/).filter(w => w.length > 0);
 
   // Render
   const card = document.getElementById('sentenceCard');
   card.innerHTML = '';
-  allWords.forEach((w, i) => {
-    let span = document.createElement('span');
-    span.className = 'word';
-    span.textContent = w;
-    span.dataset.idx = i;
-    span.addEventListener('click', () => toggleWord(i, span));
-    card.appendChild(span);
-  });
+  if (mode === "advanced") {
+    renderAdvancedWords();
+  } else {
+    allWords.forEach((w, i) => {
+      let span = document.createElement('span');
+      span.className = 'word';
+      span.textContent = w;
+      span.dataset.idx = i;
+      span.addEventListener('click', () => toggleWord(i, span));
+      card.appendChild(span);
+    });
+  }
 
   document.getElementById('checkBtn').style.display = '';
-  document.getElementById('checkBtn').disabled = true;
-  document.getElementById('allCorrectBtn').style.display = '';
+  document.getElementById('checkBtn').disabled = mode === "simple";
+  document.getElementById('allCorrectBtn').style.display = mode === "simple" ? '' : 'none';
   document.getElementById('nextBtn').style.display = 'none';
   document.getElementById('feedback').classList.remove('show');
 }
@@ -547,6 +984,7 @@ function toggleWord(idx, el) {
 }
 
 function checkAllCorrect() {
+  if (mode !== "simple") return;
   if (checked) return;
   checked = true;
   total++;
@@ -570,13 +1008,7 @@ function checkAllCorrect() {
     });
   }
 
-  if (isRight) {
-    score++;
-    streak++;
-    if (streak > best) best = streak;
-  } else {
-    streak = 0;
-  }
+  registerResult(isRight);
 
   let verdict = document.getElementById('verdict');
   if (isRight) {
@@ -602,12 +1034,14 @@ function checkAllCorrect() {
   document.getElementById('checkBtn').style.display = 'none';
   document.getElementById('allCorrectBtn').style.display = 'none';
   document.getElementById('nextBtn').style.display = '';
-  document.getElementById('scoreDisplay').textContent = `${score} / ${total}`;
-  document.getElementById('streakDisplay').textContent = streak;
-  document.getElementById('bestDisplay').textContent = best;
+  updateScoreBar();
 }
 
 function checkAnswer() {
+  if (mode === "advanced") {
+    checkAdvancedAnswer();
+    return;
+  }
   if (checked) return;
 
   // If user selected words but sentence was actually correct → they're wrong
@@ -627,7 +1061,7 @@ function checkAnswer() {
         el.classList.add('neutral-checked');
       }
     });
-    streak = 0;
+    registerResult(false);
     let verdict = document.getElementById('verdict');
     verdict.textContent = '✗ Der Satz war korrekt! Keine Fehler.';
     verdict.className = 'verdict fail';
@@ -654,13 +1088,7 @@ function checkAnswer() {
       }
     });
 
-    if (allCorrect) {
-      score++;
-      streak++;
-      if (streak > best) best = streak;
-    } else {
-      streak = 0;
-    }
+    registerResult(allCorrect);
 
     let [rA, rB] = current.swap;
     let verdict = document.getElementById('verdict');
@@ -685,15 +1113,64 @@ function checkAnswer() {
   document.getElementById('checkBtn').style.display = 'none';
   document.getElementById('allCorrectBtn').style.display = 'none';
   document.getElementById('nextBtn').style.display = '';
+  updateScoreBar();
+}
 
-  document.getElementById('scoreDisplay').textContent = `${score} / ${total}`;
-  document.getElementById('streakDisplay').textContent = streak;
-  document.getElementById('bestDisplay').textContent = best;
+function bindControls() {
+  document.getElementById("mode-simple-btn").onclick = () => {
+    if (mode === "simple") return;
+    mode = "simple";
+    updateModeUI();
+    saveState();
+    nextSentence();
+  };
+  document.getElementById("mode-advanced-btn").onclick = () => {
+    if (mode === "advanced") return;
+    mode = "advanced";
+    updateModeUI();
+    saveState();
+    nextSentence();
+  };
+  document.getElementById("theme-btn").onclick = () => applyTheme(theme === "light" ? "dark" : "light");
+  document.getElementById("protocol-btn").onclick = () => {
+    protocolVisible = !protocolVisible;
+    document.getElementById("protocol-panel").classList.toggle("visible", protocolVisible);
+    document.getElementById("protocol-btn").textContent = protocolVisible ? "Protokoll schließen" : "Protokoll";
+    if (protocolVisible) renderProtocol();
+  };
+  document.getElementById("retry-btn").onclick = () => {
+    if (!retryIncorrectOnly && getRetryIndices().length === 0) return;
+    retryIncorrectOnly = !retryIncorrectOnly;
+    resetPool();
+    updateRetryButton();
+    nextSentence();
+  };
+  document.getElementById("shuffle-btn").onclick = () => {
+    shuffleMode = !shuffleMode;
+    saveShuffleMode();
+    resetPool();
+    updateShuffleButton();
+    nextSentence();
+  };
 }
 
 // Init
+loadState();
+initTheme();
+initShuffleMode();
+updateModeUI();
+bindControls();
+updateScoreBar();
+updateShuffleButton();
 resetPool();
 nextSentence();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
 </script>
 </body>
 </html>

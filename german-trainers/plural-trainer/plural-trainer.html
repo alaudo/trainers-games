@@ -5,21 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" href="./favicon.svg">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#1a1a2e">
 <title>Deutscher Plural-Trainer</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#1a1a2e;--card:#16213e;--accent:#0f3460;--gold:#e2b714;--green:#00c853;--red:#ff5252;--text:#e0e0e0;--dim:#888}
+:root[data-theme="light"]{--bg:#f4f7fc;--card:#ffffff;--accent:#dde7f8;--gold:#b26a00;--green:#1f9963;--red:#c94848;--text:#172036;--dim:#5f6f90}
 body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center}
 header{width:100%;max-width:700px;padding:16px 20px 8px}
 h1{font-size:1.4em;color:var(--gold);text-align:center;margin-bottom:8px}
 .stats{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:.85em;color:var(--dim)}
 .stats span{white-space:nowrap}
 .stats b{color:var(--text)}
+.stats-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.mini-btn{background:transparent;border:1px solid #556;color:var(--dim);padding:8px 14px;min-height:40px;border-radius:10px;cursor:pointer;font-size:.82em;transition:.2s;touch-action:manipulation}
+.mini-btn:hover{border-color:var(--gold);color:var(--gold)}
 .progress-bar{width:100%;height:6px;background:#0a0a1a;border-radius:3px;margin-top:8px;overflow:hidden}
 .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .3s}
 .filters{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px 20px;max-width:700px}
 .filters button{background:var(--card);border:1px solid #333;color:var(--dim);padding:6px 12px;border-radius:16px;font-size:.8em;cursor:pointer;transition:all .2s}
 .filters button.active{background:var(--accent);color:var(--gold);border-color:var(--gold)}
+.protocol-panel{width:100%;max-width:700px;margin:0 20px 10px;background:var(--card);border-radius:12px;padding:10px 10px 8px;display:none}
+.protocol-panel.visible{display:block}
+.protocol-head{display:flex;justify-content:space-between;align-items:center;font-size:.76em;color:var(--dim);margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.protocol-list{max-height:220px;overflow:auto;border:1px solid var(--accent);border-radius:8px}
+.protocol-row{display:grid;grid-template-columns:minmax(84px,1fr) minmax(84px,1fr) minmax(70px,.8fr) minmax(54px,.55fr) minmax(62px,.6fr);gap:6px;padding:5px 8px;font-size:.74em;border-bottom:1px solid var(--accent);align-items:center}
+.protocol-row:last-child{border-bottom:none}
+.protocol-row.head{position:sticky;top:0;background:var(--card);font-weight:700;color:var(--dim);z-index:1}
+.protocol-row .ok{color:var(--green);font-weight:700}
+.protocol-row .bad{color:var(--red);font-weight:700}
 .card-area{flex:1;display:flex;align-items:center;justify-content:center;width:100%;max-width:700px;padding:20px}
 .card{background:var(--card);border-radius:16px;padding:40px 30px;width:100%;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.4)}
 .prompt{font-size:1.8em;margin-bottom:30px;line-height:1.4}
@@ -41,7 +56,14 @@ h1{font-size:1.4em;color:var(--gold);text-align:center;margin-bottom:8px}
 .feedback .your-answer{color:var(--dim);font-size:.9em}
 .key-hint{color:var(--dim);font-size:.75em;margin-top:16px}
 footer{padding:10px;text-align:center;font-size:.75em;color:#444}
+:root[data-theme="light"] .card{box-shadow:0 8px 26px rgba(26,34,56,.12)}
+:root[data-theme="light"] .opt{border-color:#c8d5ee}
+:root[data-theme="light"] .opt.correct{background:#e9f8ef;color:#0f5f3a;border-color:#99d5b7}
+:root[data-theme="light"] .opt.wrong{background:#fdeeee;color:#7c2020;border-color:#efb8b8}
+:root[data-theme="light"] .progress-bar{background:#e4e9f6}
 @media(min-width:500px){.options{flex-direction:row}.opt{flex:1}}
+@media(max-width:640px){.mini-btn{min-height:44px;padding:10px 14px;font-size:.88em}}
+@media(max-width:400px){.mini-btn{flex:1 1 calc(50% - 10px)}}
 </style>
 </head>
 <body>
@@ -53,9 +75,22 @@ footer{padding:10px;text-align:center;font-size:.75em;color:#444}
 <span>Gemeistert: <b id="st-mastered">0</b></span>
 <span>Genauigkeit: <b id="st-acc">0%</b></span>
 </div>
+<div class="stats-actions">
+  <button class="mini-btn" id="theme-btn">Hell</button>
+  <button class="mini-btn" id="protocol-btn">Protokoll</button>
+  <button class="mini-btn" id="retry-btn">Falsche üben: AUS</button>
+  <button class="mini-btn" id="shuffle-btn">Shuffle: AUS</button>
+</div>
 <div class="progress-bar"><div class="progress-fill" id="pbar"></div></div>
 </header>
 <div class="filters" id="filters"></div>
+<div class="protocol-panel" id="protocol-panel">
+  <div class="protocol-head">
+    <span>Geprüft: <b id="proto-total">0</b> · Noch falsch: <b id="proto-wrong">0</b></span>
+    <span>Filter: <b id="proto-filter">Alle</b></span>
+  </div>
+  <div class="protocol-list" id="protocol-list"></div>
+</div>
 <div class="card-area">
 <div class="card">
 <div class="prompt" id="prompt"></div>
@@ -346,8 +381,8 @@ const WORDS=[
 ["Stadium","das","Stadien","Stadiums","Stadiume","latin","-um → -ien"],
 ["Symposium","das","Symposien","Symposiums","Symposiume","latin","-um → -ien"],
 ["Universum","das","Universen","Universums","Universume","latin","-um → -en"],
-["Atlas","der","Atlanten","Atlasse","Atlasen","latin","Griechisch: unregelmäßig"],
-["Globus","der","Globen","Globusse","Globi","latin","-us → -en"],
+["Atlas","der","Atlanten","Atlasse","Atlasen","latin","Beide Formen gebräuchlich: Atlanten/Atlasse",["Atlanten","Atlasse"]],
+["Globus","der","Globen","Globusse","Globi","latin","Beide Formen gebräuchlich: Globen/Globusse",["Globen","Globusse"]],
 ["Kaktus","der","Kakteen","Kaktusse","Kakti","latin","-us → -een"],
 ["Modus","der","Modi","Modusse","Moden","latin","-us → -i"],
 ["Radius","der","Radien","Radiusse","Radi","latin","-us → -ien"],
@@ -357,14 +392,14 @@ const WORDS=[
 ["Bonus","der","Boni","Bonusse","Bonen","latin","-us → -i"],
 ["Terminus","der","Termini","Terminusse","Terminen","latin","-us → -i"],
 ["Fokus","der","Fokusse","Foki","Foken","latin","-us → -usse (eingedeutscht)"],
-["Index","der","Indizes","Indexe","Indexen","latin","-ex → -izes"],
+["Index","der","Indizes","Indexe","Indices","latin","Beide Formen üblich: Indizes/Indexe (auch fachspr. Indices)",["Indizes","Indexe","Indices"]],
 ["Kodex","der","Kodizes","Kodexe","Kodexen","latin","-ex → -izes"],
 ["Firma","die","Firmen","Firmas","Firmae","latin","-a → -en"],
 ["Villa","die","Villen","Villas","Villae","latin","-a → -en"],
-["Pizza","die","Pizzen","Pizzas","Pizze","latin","-a → -en (eingedeutscht)"],
+["Pizza","die","Pizzen","Pizzas","Pizze","latin","Beide Formen gebräuchlich: Pizzen/Pizzas",["Pizzen","Pizzas"]],
 ["Praxis","die","Praxen","Praxise","Praxisen","latin","-is → -en"],
-["Komma","das","Kommata","Kommas","Kommen","latin","-a → -ata (griechisch)"],
-["Lexikon","das","Lexika","Lexikons","Lexikonen","latin","-on → -a"],
+["Komma","das","Kommata","Kommas","Kommen","latin","Beide Formen korrekt: Kommata/Kommas",["Kommata","Kommas"]],
+["Lexikon","das","Lexika","Lexiken","Lexikons","latin","Beide Formen korrekt: Lexika/Lexiken",["Lexika","Lexiken"]],
 ["Paradoxon","das","Paradoxa","Paradoxons","Paradoxonen","latin","-on → -a"],
 ["Mythos","der","Mythen","Mythose","Mythi","latin","-os → -en"],
 ["Kosmos","der","Kosmen","Kosmose","Kosmi","latin","-os → -en"],
@@ -379,7 +414,6 @@ const WORDS=[
 ["Schema","das","Schemata","Schemas","Schemen","latin","-a → -ata"],
 ["Stigma","das","Stigmata","Stigmas","Stigmen","latin","-a → -ata"],
 ["Dilemma","das","Dilemmata","Dilemmas","Dilemmen","latin","-a → -ata"],
-["Pharma","die","Pharmata","Pharmas","Pharmen","latin","-a → -ata"],
 ["Axiom","das","Axiome","Axioms","Axiomen","latin","-om → -ome"],
 ["Phantom","das","Phantome","Phantoms","Phantomen","latin","-om → -ome"],
 ["Symptom","das","Symptome","Symptoms","Symptomen","latin","-om → -ome"],
@@ -389,9 +423,22 @@ const WORDS=[
 ["Fresko","das","Fresken","Freskos","Freski","latin","-o → -en"],
 ["Cello","das","Celli","Cellos","Cellen","latin","-o → -i (ital.)"],
 ["Tempo","das","Tempi","Tempos","Tempen","latin","-o → -i (Musik)"],
-["Solo","das","Soli","Solos","Solen","latin","-o → -i"],
+["Solo","das","Soli","Solos","Solen","latin","Beide Formen gebräuchlich: Soli/Solos",["Soli","Solos"]],
 ["Risiko","das","Risiken","Risikos","Risiki","latin","-o → -iken"],
 ["Konto","das","Konten","Kontos","Konti","latin","-o → -en"],
+["Agenda","die","Agenden","Agendas","Agendi","latin","Standardplural: Agenden"],
+["Matrix","die","Matrizen","Matrizes","Matrixe","latin","Häufig: Matrizen (auch Matrizes/Matrixe)",["Matrizen","Matrizes","Matrixe"]],
+["Appendix","der","Appendizes","Appendixe","Appendizen","latin","Mehrere Formen möglich: Appendixe/Appendizes",["Appendizes","Appendixe","Appendizen"]],
+["Volumen","das","Volumina","Volumen","Volumens","latin","Beide Formen korrekt: Volumina/Volumen",["Volumina","Volumen"]],
+["Examen","das","Examina","Examen","Examens","latin","Beide Formen korrekt: Examina/Examen",["Examina","Examen"]],
+["Pharmakon","das","Pharmaka","Pharmakons","Pharmaken","latin","Fachplural: Pharmaka"],
+["Ananas","die","Ananas","Ananasse","Ananassen","loan","Mehrere Formen gebräuchlich",["Ananas","Ananasse","Ananassen"]],
+["Spezies","die","Spezies","Spezien","Speziesse","loan","Fachsprache oft: Spezien",["Spezies","Spezien"]],
+["Iris","die","Iriden","Iris","Irisse","latin","Mehrere Formen möglich",["Iriden","Iris","Irisse"]],
+["Kirmes","die","Kirmessen","Kirmes","Kirmesse","loan","Kirmessen verbreitet; regional auch Kirmes",["Kirmessen","Kirmes"]],
+["Saldo","der","Salden","Saldos","Saldi","latin","Alle drei Formen belegt",["Salden","Saldos","Saldi"]],
+["Taxi","das","Taxis","Taxi","Taxen","loan","Taxis standard; auch Taxi (Nullpl.)/Taxen regional",["Taxis","Taxi","Taxen"]],
+["Sphinx","die","Sphingen","Sphinxe","Sphinxes","latin","Mehrere Formen möglich",["Sphingen","Sphinxe"]],
 // === LOANWORDS / -S PLURALS (~70) ===
 ["Auto","das","Autos","Auten","Autoe","loan","-s Plural (Fremdwort)"],
 ["Foto","das","Fotos","Foten","Fotoe","loan","-s Plural"],
@@ -415,7 +462,6 @@ const WORDS=[
 ["Café","das","Cafés","Cafeen","Caféen","loan","-s Plural (franz.)"],
 ["Restaurant","das","Restaurants","Restaurante","Restauranten","loan","-s Plural (franz.)"],
 ["Hotel","das","Hotels","Hotele","Hotelen","loan","-s Plural"],
-["Taxi","das","Taxis","Taxien","Taxie","loan","-s Plural"],
 ["Sofa","das","Sofas","Sofen","Sofae","loan","-s Plural"],
 ["Niveau","das","Niveaus","Niveaue","Niveauen","loan","-s Plural (franz.)"],
 ["Plateau","das","Plateaus","Plateaue","Plateauen","loan","-s Plural (franz.)"],
@@ -920,20 +966,71 @@ const CATEGORIES={
 };
 
 const LS_KEY="plural-trainer-v1";
-let state,currentWord,currentOptions,answered,selectedFilter="all";
+const THEME_KEY="plural-trainer-theme-v1";
+const SHUFFLE_KEY="plural-trainer-shuffle-v1";
+let state,currentWord,currentOptions,currentAccepted,answered,selectedFilter="all";
 let correct=0,total=0;
+let retryIncorrectOnly=false;
+let protocolVisible=false;
+let theme="dark";
+let shuffleMode=false;
+let shuffleQueue=[];
 
 function load(){
-  try{const s=localStorage.getItem(LS_KEY);if(s)return JSON.parse(s)}catch(e){}
-  return{buckets:{},correct:0,total:0};
+  try{
+    const s=localStorage.getItem(LS_KEY);
+    if(s){
+      const parsed=JSON.parse(s);
+      if(!parsed.reviewLog)parsed.reviewLog=[];
+      if(!parsed.wrongWords)parsed.wrongWords={};
+      return parsed;
+    }
+  }catch(e){}
+  return{buckets:{},correct:0,total:0,reviewLog:[],wrongWords:{}};
 }
 function save(){localStorage.setItem(LS_KEY,JSON.stringify(state))}
+function wordKey(w){return w[0]+"|"+w[1]}
+function escHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function saveTheme(){localStorage.setItem(THEME_KEY,theme)}
+function applyTheme(nextTheme){
+  theme=nextTheme==="light"?"light":"dark";
+  document.documentElement.setAttribute("data-theme",theme);
+  const btn=document.getElementById("theme-btn");
+  if(btn)btn.textContent=theme==="light"?"Dunkel":"Hell";
+  saveTheme();
+}
+function initTheme(){
+  let saved=null;
+  try{saved=localStorage.getItem(THEME_KEY)}catch(e){}
+  if(saved==="light"||saved==="dark"){applyTheme(saved);return}
+  const prefersLight=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches;
+  applyTheme(prefersLight?"light":"dark");
+}
+function saveShuffleMode(){localStorage.setItem(SHUFFLE_KEY,shuffleMode?"1":"0")}
+function initShuffleMode(){
+  let saved=null;
+  try{saved=localStorage.getItem(SHUFFLE_KEY)}catch(e){}
+  shuffleMode=saved==="1";
+}
+function resetShuffleQueue(){shuffleQueue=[]}
+function refillShuffleQueue(pool){
+  shuffleQueue=[...pool];
+  for(let i=shuffleQueue.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [shuffleQueue[i],shuffleQueue[j]]=[shuffleQueue[j],shuffleQueue[i]];
+  }
+}
 
 function init(){
   state=load();
   correct=state.correct||0;
   total=state.total||0;
+  initTheme();
+  initShuffleMode();
   buildFilters();
+  bindControls();
+  updateRetryButton();
+  updateShuffleButton();
   nextWord();
 }
 
@@ -944,7 +1041,7 @@ function buildFilters(){
     const b=document.createElement("button");
     b.textContent=v;
     b.className=k===selectedFilter?"active":"";
-    b.onclick=()=>{selectedFilter=k;document.querySelectorAll(".filters button").forEach(x=>x.classList.remove("active"));b.classList.add("active");nextWord()};
+    b.onclick=()=>{selectedFilter=k;resetShuffleQueue();document.querySelectorAll(".filters button").forEach(x=>x.classList.remove("active"));b.classList.add("active");nextWord()};
     f.appendChild(b);
   }
 }
@@ -952,13 +1049,32 @@ function buildFilters(){
 function getPool(){
   return selectedFilter==="all"?WORDS:WORDS.filter(w=>w[5]===selectedFilter);
 }
+function getRetryPool(){
+  const pool=getPool();
+  return pool.filter(w=>(state.wrongWords[wordKey(w)]||0)>0);
+}
 
 function getBucket(key){return state.buckets[key]||0}
 function setBucket(key,v){state.buckets[key]=Math.max(0,Math.min(5,v));save()}
 
 function pickWord(){
-  const pool=getPool();
+  const pool=retryIncorrectOnly?getRetryPool():getPool();
   if(!pool.length)return null;
+  if(shuffleMode){
+    const allowed=new Set(pool.map(wordKey));
+    if(shuffleQueue.length===0)refillShuffleQueue(pool);
+    let candidate=null,guard=0;
+    while(guard<pool.length+10){
+      if(shuffleQueue.length===0)refillShuffleQueue(pool);
+      const next=shuffleQueue.shift();
+      if(!next)break;
+      if(!allowed.has(wordKey(next))){guard++;continue}
+      if(currentWord&&next[0]===currentWord[0]&&pool.length>1){shuffleQueue.push(next);guard++;continue}
+      candidate=next;break;
+    }
+    if(candidate)return candidate;
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
   const r=Math.random();
   let targetBuckets;
   if(r<.5)targetBuckets=[0,1];
@@ -978,8 +1094,17 @@ function nextWord(){
   answered=false;
   document.querySelector(".card").onclick=null;
   currentWord=pickWord();
-  if(!currentWord){document.getElementById("prompt").textContent="Keine Wörter in dieser Kategorie.";document.getElementById("options").innerHTML="";document.getElementById("feedback").innerHTML="";return}
-  const[sing,art,cor,w1,w2,cat,hint]=currentWord;
+  if(!currentWord){
+    if(retryIncorrectOnly){
+      retryIncorrectOnly=false;
+      resetShuffleQueue();
+      updateRetryButton();
+      currentWord=pickWord();
+    }
+    if(!currentWord){document.getElementById("prompt").textContent="Keine Wörter in dieser Kategorie.";document.getElementById("options").innerHTML="";document.getElementById("feedback").innerHTML="";return}
+  }
+  const[sing,art,cor,w1,w2,cat,hint,acceptedRaw]=currentWord;
+  currentAccepted=Array.isArray(acceptedRaw)&&acceptedRaw.length?acceptedRaw:[cor];
   document.getElementById("prompt").innerHTML=`<span class="article">${art}</span> ${sing} <span class="arrow">→</span> <span class="article">die</span> ...`;
   currentOptions=shuffle([cor,w1,w2]);
   const optDiv=document.getElementById("options");
@@ -1000,27 +1125,43 @@ function answer(idx){
   answered=true;
   const[sing,art,cor,w1,w2,cat,hint]=currentWord;
   const chosen=currentOptions[idx];
-  const isCorrect=chosen===cor;
+  const accepted=Array.isArray(currentAccepted)&&currentAccepted.length?currentAccepted:[cor];
+  const isCorrect=accepted.includes(chosen);
   const key=sing+"|"+art;
   total++;state.total=total;
   if(isCorrect){correct++;state.correct=correct;setBucket(key,getBucket(key)+1)}
   else{setBucket(key,getBucket(key)-2)}
+  if(isCorrect)state.wrongWords[key]=Math.max(0,(state.wrongWords[key]||0)-1);
+  else state.wrongWords[key]=(state.wrongWords[key]||0)+1;
+  state.reviewLog.unshift({
+    singular:sing,
+    plural:cor,
+    chosen,
+    isCorrect,
+    filter:cat,
+    time:new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})
+  });
+  if(state.reviewLog.length>1000)state.reviewLog.length=1000;
+  save();
 
   const btns=document.querySelectorAll(".opt");
   btns.forEach((b,i)=>{
     b.classList.add("disabled");
-    if(currentOptions[i]===cor)b.classList.add("correct");
+    if(accepted.includes(currentOptions[i]))b.classList.add("correct");
     if(i===idx)b.classList.add("selected");
     if(i===idx&&!isCorrect)b.classList.add("wrong");
   });
 
   const fb=document.getElementById("feedback");
   if(isCorrect){
-    fb.innerHTML=`<div class="result" style="color:var(--green)">✓ Richtig!</div><div>${art} ${sing} → die <b>${cor}</b></div><div class="hint">${hint}</div>`;
+    const acceptedLine=accepted.length>1?`<div class="your-answer">Auch korrekt: <b>${escHtml(accepted.join(" / "))}</b></div>`:"";
+    fb.innerHTML=`<div class="result" style="color:var(--green)">✓ Richtig!</div><div>${art} ${sing} → die <b>${cor}</b></div>${acceptedLine}<div class="hint">${hint}</div>`;
   }else{
-    fb.innerHTML=`<div class="result" style="color:var(--red)">✗ Falsch!</div><div class="your-answer">Deine Antwort: <b>${chosen}</b></div><div>Richtige Antwort: ${art} ${sing} → die <b>${cor}</b></div><div class="hint">${hint}</div>`;
+    const rightText=accepted.length>1?accepted.join(" / "):cor;
+    fb.innerHTML=`<div class="result" style="color:var(--red)">✗ Falsch!</div><div class="your-answer">Deine Antwort: <b>${escHtml(chosen)}</b></div><div>Richtige Antwort: ${art} ${sing} → die <b>${escHtml(rightText)}</b></div><div class="hint">${hint}</div>`;
   }
   updateStats();
+  if(protocolVisible)renderProtocol();
   const delay=isCorrect?2500:3500;
   const timer=setTimeout(nextWord,delay);
   setTimeout(()=>{document.querySelector(".card").onclick=()=>{clearTimeout(timer);nextWord()}},500);
@@ -1035,6 +1176,59 @@ function updateStats(){
   document.getElementById("st-mastered").textContent=mastered;
   document.getElementById("st-acc").textContent=total?Math.round(correct/total*100)+"%":"0%";
   document.getElementById("pbar").style.width=pool.length?(mastered/pool.length*100)+"%":"0%";
+  updateRetryButton();
+  if(protocolVisible)renderProtocol();
+}
+
+function renderProtocol(){
+  const rows=state.reviewLog;
+  const wrongOpen=Object.values(state.wrongWords).reduce((a,b)=>a+(b>0?1:0),0);
+  document.getElementById("proto-total").textContent=String(rows.length);
+  document.getElementById("proto-wrong").textContent=String(wrongOpen);
+  document.getElementById("proto-filter").textContent=CATEGORIES[selectedFilter]||"Alle";
+  const header='<div class="protocol-row head"><span>Singular</span><span>Plural</span><span>Du</span><span>Status</span><span>Zeit</span></div>';
+  if(!rows.length){
+    document.getElementById("protocol-list").innerHTML=header+'<div class="protocol-row"><span>Noch keine Antworten.</span><span></span><span></span><span></span><span></span></div>';
+    return;
+  }
+  const body=rows.map(r=>{
+    const status=r.isCorrect?'<span class="ok">OK</span>':'<span class="bad">Falsch</span>';
+    return `<div class="protocol-row"><span>${escHtml(r.singular)}</span><span>${escHtml(r.plural)}</span><span>${escHtml(r.chosen)}</span><span>${status}</span><span>${escHtml(r.time)}</span></div>`;
+  }).join("");
+  document.getElementById("protocol-list").innerHTML=header+body;
+}
+function updateRetryButton(){
+  const btn=document.getElementById("retry-btn");
+  const count=getRetryPool().length;
+  btn.textContent=`Falsche üben: ${retryIncorrectOnly?"AN":"AUS"}`;
+  btn.disabled=count===0&&!retryIncorrectOnly;
+  btn.style.opacity=btn.disabled?"0.5":"1";
+}
+function updateShuffleButton(){
+  document.getElementById("shuffle-btn").textContent=`Shuffle: ${shuffleMode?"AN":"AUS"}`;
+}
+function bindControls(){
+  document.getElementById("theme-btn").onclick=()=>applyTheme(theme==="light"?"dark":"light");
+  document.getElementById("protocol-btn").onclick=()=>{
+    protocolVisible=!protocolVisible;
+    document.getElementById("protocol-panel").classList.toggle("visible",protocolVisible);
+    document.getElementById("protocol-btn").textContent=protocolVisible?"Protokoll schließen":"Protokoll";
+    if(protocolVisible)renderProtocol();
+  };
+  document.getElementById("retry-btn").onclick=()=>{
+    if(!retryIncorrectOnly&&getRetryPool().length===0)return;
+    retryIncorrectOnly=!retryIncorrectOnly;
+    resetShuffleQueue();
+    updateRetryButton();
+    nextWord();
+  };
+  document.getElementById("shuffle-btn").onclick=()=>{
+    shuffleMode=!shuffleMode;
+    resetShuffleQueue();
+    saveShuffleMode();
+    updateShuffleButton();
+    nextWord();
+  };
 }
 
 document.addEventListener("keydown",e=>{
@@ -1044,6 +1238,13 @@ document.addEventListener("keydown",e=>{
 });
 
 init();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
 </script>
 </body>
 </html>

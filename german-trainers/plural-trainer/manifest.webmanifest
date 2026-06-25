@@ -1,0 +1,18 @@
+{
+  "name": "Plural-Trainer",
+  "short_name": "Plural",
+  "start_url": "./plural-trainer.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1a2e",
+  "theme_color": "#1a1a2e",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

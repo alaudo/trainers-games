@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" href="./favicon.svg">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0f1117">
 <title>Artikel-Trainer — Der/Die/Das & Fälle</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -13,6 +15,11 @@
 --text:#e2e4f0;--dim:#8890a8;--accent:#6c8cff;--accent2:#4a6adf;
 --green:#34d399;--red:#f87171;--orange:#fbbf24;--blue:#60a5fa;
 --radius:12px;
+}
+:root[data-theme='light']{
+--bg:#f4f7fc;--surface:#ffffff;--surface2:#eef3fb;--border:#d3dbee;
+--text:#1a2238;--dim:#5d6886;--accent:#4f6cff;--accent2:#3f56cf;
+--green:#1f9b68;--red:#cf4a4a;--orange:#d58a00;--blue:#2d71d4;
 }
 body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
 .container{max-width:700px;margin:0 auto;padding:16px}
@@ -26,6 +33,8 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .stats{display:flex;justify-content:center;gap:20px;padding:12px 0;font-size:.82rem;color:var(--dim);flex-wrap:wrap}
 .stats span{white-space:nowrap}
 .stats b{color:var(--text)}
+.stats .theme-btn{margin-left:8px;background:none;border:1px solid var(--border);color:var(--dim);padding:2px 8px;border-radius:10px;font-size:.72rem;cursor:pointer;transition:.2s;vertical-align:middle}
+.stats .theme-btn:hover{border-color:var(--accent);color:var(--accent)}
 
 /* Mode toggle */
 .mode-toggle{display:flex;justify-content:center;gap:0;margin:12px auto;width:fit-content;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border)}
@@ -80,6 +89,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 
 /* Article picker overlay */
 .picker-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#0008;animation:fadeIn .15s}
+:root[data-theme='light'] .picker-overlay{background:#0005}
 .picker{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;max-width:320px;width:90%;animation:popIn .15s}
 .picker h3{text-align:center;font-size:.85rem;color:var(--dim);margin-bottom:10px}
 .picker-section{margin-bottom:10px}
@@ -136,7 +146,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 <span>S&auml;tze: <b id="st-total">0</b></span>
 <span>Gelernt: <b id="st-learned">0</b></span>
 <span>Gemeistert: <b id="st-mastered">0</b></span>
-<span>Genauigkeit: <b id="st-acc">0%</b></span>
+<span>Genauigkeit: <b id="st-acc">0%</b><button class="theme-btn" id="btn-theme" onclick="toggleTheme()">Hell</button></span>
 </div>
 <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
 <div class="mode-toggle">
@@ -181,7 +191,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 // P(full, tokens, hint, category, explanation)
 const P = (full, tokens, hint, cat, expl) => ({full, tokens, hint, cat, expl});
 const W = t => ({type:"word",text:t});
-const A = (form,base,gender,cas,defn) => ({type:"article",form,base,gender,case:cas,defn});
+const A = (form,base,gender,cas,defn,opts={}) => ({type:"article",form,base,gender,case:cas,defn,...opts});
 
 // Category labels
 const CATS = {
@@ -223,7 +233,7 @@ P("Eine Katze schläft auf dem Sofa.",[A("Eine","eine","f","nom","indef"),W("Kat
 
 // ═══ AKKUSATIV ═══
 P("Ich kaufe den Mantel.",[W("Ich"),W("kaufe"),A("den","der","m","acc","def"),W("Mantel.")],"Akkusativ","acc","Mantel (m) = direktes Objekt von 'kaufen' → Akk. Maskulin Akk: der → den."),
-P("Er trinkt einen Kaffee.",[W("Er"),W("trinkt"),A("einen","ein","m","acc","indef"),W("Kaffee.")],"Akkusativ","acc","Kaffee (m) = Objekt von 'trinken' → Akk. Maskulin Akk: ein → einen."),
+P("Er trinkt einen Kaffee.",[W("Er"),W("trinkt"),A("einen","ein","m","acc","indef",{optional:true}),W("Kaffee.")],"Akkusativ","acc","Kaffee (m) ist hier auch als Stoff-/Mengenlesart möglich: 'Er trinkt Kaffee.' und 'Er trinkt einen Kaffee.' sind beide korrekt."),
 P("Sie liest das Buch.",[W("Sie"),W("liest"),A("das","das","n","acc","def"),W("Buch.")],"Akkusativ","acc","Buch (n) = Objekt von 'lesen' → Akk. Neutrum Akk = Nom (das)."),
 P("Wir besuchen die Ausstellung.",[W("Wir"),W("besuchen"),A("die","die","f","acc","def"),W("Ausstellung.")],"Akkusativ","acc","Ausstellung (f) = Objekt von 'besuchen' → Akk. Feminin Akk = Nom (die)."),
 P("Er hat einen neuen Job gefunden.",[W("Er"),W("hat"),A("einen","ein","m","acc","indef"),W("neuen"),W("Job"),W("gefunden.")],"Akkusativ","acc","Job (m) = Objekt von 'finden' → Akk. Maskulin Akk: ein → einen."),
@@ -238,13 +248,13 @@ P("Wir sehen die Berge.",[W("Wir"),W("sehen"),A("die","die","pl","acc","def"),W(
 P("Ich höre die Musik.",[W("Ich"),W("höre"),A("die","die","f","acc","def"),W("Musik.")],"Akkusativ","acc","Musik (f) = Objekt von 'hören' → Akk."),
 P("Er ruft einen Freund an.",[W("Er"),W("ruft"),A("einen","ein","m","acc","indef"),W("Freund"),W("an.")],"Akkusativ","acc","Freund (m) = Objekt von 'anrufen' → Akk. Trennbares Verb."),
 P("Sie kennt den Weg.",[W("Sie"),W("kennt"),A("den","der","m","acc","def"),W("Weg.")],"Akkusativ","acc","Weg (m) = Objekt von 'kennen' → Akk."),
-P("Er bestellt ein Bier.",[W("Er"),W("bestellt"),A("ein","ein","n","acc","indef"),W("Bier.")],"Akkusativ","acc","Bier (n) = Objekt von 'bestellen' → Akk. Neutrum: ein bleibt ein."),
+P("Er bestellt ein Bier.",[W("Er"),W("bestellt"),A("ein","ein","n","acc","indef",{optional:true}),W("Bier.")],"Akkusativ","acc","Auch hier sind beide Lesarten korrekt: 'Er bestellt Bier.' (Stoff-/Mengenlesart) und 'Er bestellt ein Bier.' (eine Einheit)."),
 P("Sie trägt einen roten Mantel.",[W("Sie"),W("trägt"),A("einen","ein","m","acc","indef"),W("roten"),W("Mantel.")],"Akkusativ","acc","Mantel (m) = Objekt von 'tragen' → Akk. Adjektiv 'rot' mit Akk-Endung."),
 P("Sie liebt den Frühling.",[W("Sie"),W("liebt"),A("den","der","m","acc","def"),W("Frühling.")],"Akkusativ","acc","Frühling (m) = Objekt von 'lieben' → Akk."),
 P("Ich habe eine Idee.",[W("Ich"),W("habe"),A("eine","eine","f","acc","indef"),W("Idee.")],"Akkusativ","acc","Idee (f) = Objekt von 'haben' → Akk."),
 P("Für den Bruder kaufe ich ein Geschenk.",[W("Für"),A("den","der","m","acc","def"),W("Bruder"),W("kaufe"),W("ich"),A("ein","ein","n","acc","indef"),W("Geschenk.")],"Akk: für + Akk","acc","Für + Akk (immer). Bruder (m) → den. Geschenk (n) = Objekt → Akk."),
 P("Ich gehe durch den Park.",[W("Ich"),W("gehe"),W("durch"),A("den","der","m","acc","def"),W("Park.")],"Akk: durch + Akk","acc","Durch + Akk (immer). Park ist maskulin."),
-P("Ohne den Schlüssel komme ich nicht rein.",[W("Ohne"),A("den","der","m","acc","def"),W("Schlüssel"),W("komme"),W("ich"),W("nicht"),W("rein.")],"Akk: ohne + Akk","acc","Ohne + Akk (immer). Schlüssel ist maskulin."),
+P("Ohne den Schlüssel komme ich nicht rein.",[W("Ohne"),A("den","der","m","acc","def",{optional:true}),W("Schlüssel"),W("komme"),W("ich"),W("nicht"),W("rein.")],"Akk: ohne + Akk","acc","Nach 'ohne' steht Akkusativ. Hier sind je nach Bedeutung alle Varianten möglich: 'ohne den Schlüssel' (bestimmt), 'ohne einen Schlüssel' (unbestimmt) und 'ohne Schlüssel' (generisch)."),
 P("Er läuft um das Haus.",[W("Er"),W("läuft"),W("um"),A("das","das","n","acc","def"),W("Haus.")],"Akk: um + Akk","acc","Um + Akk (immer). Haus ist Neutrum."),
 P("Sie fährt gegen einen Baum.",[W("Sie"),W("fährt"),W("gegen"),A("einen","ein","m","acc","indef"),W("Baum.")],"Akk: gegen + Akk","acc","Gegen + Akk (immer). Baum ist maskulin."),
 P("Ich esse einen Apfel.",[W("Ich"),W("esse"),A("einen","ein","m","acc","indef"),W("Apfel.")],"Akkusativ","acc","Apfel (m) = Objekt von 'essen' → Akk."),
@@ -411,8 +421,33 @@ let diamondCount = 0;
 let activeFilters = new Set(); // empty = all categories
 
 const STORAGE_KEY = 'artikel-trainer-v2';
+const THEME_STORAGE_KEY = 'artikel-trainer-theme-v1';
 let phraseData = {}; // id -> {correct,wrong,lastSeen,bucket}
 let totalCorrect = 0, totalWrong = 0;
+let theme = 'dark';
+
+function applyTheme(nextTheme) {
+  theme = nextTheme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = document.getElementById('btn-theme');
+  if (btn) btn.textContent = theme === 'light' ? 'Dunkel' : 'Hell';
+  try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch(e) {}
+}
+
+function initTheme() {
+  let savedTheme = null;
+  try { savedTheme = localStorage.getItem(THEME_STORAGE_KEY); } catch(e) {}
+  if (savedTheme === 'light' || savedTheme === 'dark') {
+    applyTheme(savedTheme);
+    return;
+  }
+  const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  applyTheme(prefersLight ? 'light' : 'dark');
+}
+
+function toggleTheme() {
+  applyTheme(theme === 'light' ? 'dark' : 'light');
+}
 
 function loadData() {
   try {
@@ -627,11 +662,12 @@ function checkAnswer() {
   checked = true;
   const phrase = PHRASES[currentIdx];
   const correctSet = new Set(articlePositions.map(a => a.diamondPos));
-  let score = 0, maxScore = articlePositions.length;
+  const requiredArticleCount = articlePositions.filter(a => !a.token.optional).length;
+  let score = 0, maxScore = requiredArticleCount;
   const diamonds = document.querySelectorAll('.diamond');
 
   // For zero-article phrases, maxScore is 0 — score by not selecting anything
-  if (maxScore === 0) {
+  if (articlePositions.length === 0) {
     let wrongClicks = 0;
     diamonds.forEach(d => {
       const i = parseInt(d.dataset.idx);
@@ -644,21 +680,27 @@ function checkAnswer() {
     maxScore = 1;
     score = wrongClicks === 0 ? 1 : 0;
   } else {
+    if (maxScore === 0) {
+      // Phrases with only optional article slots are correct by default.
+      maxScore = 1;
+      score = 1;
+    }
     diamonds.forEach(d => {
       const i = parseInt(d.dataset.idx);
       const st = diamondStates[i];
       const isCorrectPos = correctSet.has(i);
       const artInfo = articlePositions.find(a => a.diamondPos === i);
+      const isOptionalArticle = !!artInfo?.token?.optional;
 
       if (mode === 'easy') {
         if (st.selected && isCorrectPos) {
           d.classList.add('correct');
-          score++;
+          if (!isOptionalArticle) score++;
         } else if (st.selected && !isCorrectPos) {
           d.classList.add('wrong-pos');
           score--;
         }
-        if (!st.selected && isCorrectPos) {
+        if (!st.selected && isCorrectPos && !isOptionalArticle) {
           d.classList.add('missed');
           d.dataset.correct = artInfo.token.form;
           score--;
@@ -669,17 +711,18 @@ function checkAnswer() {
           if (isValidArticle(st.chosenArticle, artInfo.token)) {
             d.classList.add('correct');
             d.dataset.chosen = st.chosenArticle;
-            score++;
+            if (!isOptionalArticle) score++;
           } else {
             d.classList.add('wrong-article');
             d.dataset.chosen = st.chosenArticle + ' \u2192 ' + artInfo.token.form;
-            score += 0.5;
+            if (isOptionalArticle) score -= 0.5;
+            else score += 0.5;
           }
         } else if ((st.selected || st.chosenArticle) && !isCorrectPos) {
           d.classList.add('wrong-pos');
           score--;
         }
-        if (!st.chosenArticle && !st.selected && isCorrectPos) {
+        if (!st.chosenArticle && !st.selected && isCorrectPos && !isOptionalArticle) {
           d.classList.add('missed');
           d.dataset.correct = artInfo.token.form;
           score--;
@@ -842,10 +885,18 @@ document.addEventListener('keydown', e => {
 });
 
 // ─── INIT ───
+initTheme();
 loadData();
 buildFilterBar();
 updateStats();
 nextPhrase();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
 </script>
 </body>
 </html>
