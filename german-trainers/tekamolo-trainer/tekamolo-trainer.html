@@ -28,11 +28,16 @@ header h1{font-size:1.8rem;letter-spacing:2px}
 header p{color:var(--muted);font-size:.85rem;margin-top:4px}
 .score-bar{display:flex;gap:20px;justify-content:center;padding:8px;font-size:.95rem;color:var(--muted)}
 .score-bar span{display:flex;align-items:center;gap:4px}
-.mode-toggle{display:flex;justify-content:center;gap:0;margin:2px 0 8px}
-.mode-btn{padding:9px 18px;border:1px solid #556;background:transparent;color:var(--muted);cursor:pointer;font-size:.84em;min-height:40px;touch-action:manipulation}
-.mode-btn:first-child{border-radius:10px 0 0 10px}
-.mode-btn:last-child{border-radius:0 10px 10px 0;border-left:none}
-.mode-btn.active{background:var(--accent);color:var(--text);border-color:var(--accent)}
+.mode-toggle{
+display:flex;justify-content:center;gap:0;margin:2px auto 8px;width:fit-content;
+border-radius:12px;overflow:hidden;border:1px solid #556
+}
+.mode-btn{
+padding:9px 22px;border:none;background:var(--card);color:var(--muted);
+cursor:pointer;font-size:.84em;font-weight:600;min-height:40px;transition:.2s;touch-action:manipulation
+}
+.mode-btn:hover{color:var(--text)}
+.mode-btn.active{background:var(--accent);color:#fff}
 .stats-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
 .mini-btn{background:transparent;border:1px solid #556;color:var(--muted);padding:8px 14px;min-height:40px;border-radius:10px;cursor:pointer;font-size:.82em;transition:.2s;touch-action:manipulation}
 .mini-btn:hover{border-color:var(--orange);color:var(--orange)}
@@ -60,7 +65,7 @@ position:relative;
 .word.missed{background:var(--red);border-color:var(--red);color:#fff}
 .word.wrong-pick{background:var(--orange);border-color:var(--orange);color:#fff}
 .word.neutral-checked{opacity:.7}
-.word.draggable{cursor:grab}
+.word.draggable{cursor:grab;touch-action:none}
 .word.dragging{opacity:.5;transform:scale(.96)}
 .drag-gap{
 display:inline-flex;min-height:44px;width:var(--drag-gap,48px);flex:0 0 auto;
@@ -128,6 +133,7 @@ footer{text-align:center;padding:16px;color:var(--muted);font-size:.8rem}
   <button class="mini-btn" id="protocol-btn">Protokoll</button>
   <button class="mini-btn" id="retry-btn">Falsche üben: AUS</button>
   <button class="mini-btn" id="shuffle-btn">Shuffle: AUS</button>
+  <button class="mini-btn" id="drag-unit-btn">Ziehen: Wörter</button>
 </div>
 <div class="protocol-panel" id="protocol-panel">
   <div class="protocol-head">
@@ -450,12 +456,45 @@ const SENTENCES = [
 {correct:"Ich versuche, jeden Tag wegen meiner Gesundheit aktiv im Freien zu sein.",parts:[{text:"jeden Tag",role:"Te"},{text:"wegen meiner Gesundheit",role:"Ka"},{text:"aktiv",role:"Mo"},{text:"im Freien",role:"Lo"}],swap:["Ka","Lo"]},
 {correct:"Sie hat versprochen, am Wochenende mit mir zusammen ins Museum zu gehen.",parts:[{text:"am Wochenende",role:"Te"},{text:"mit mir zusammen",role:"Mo"},{text:"ins Museum",role:"Lo"}],swap:["Te","Lo"]},
 {correct:"Er hat es geschafft, trotz der Müdigkeit konzentriert im Labor zu arbeiten.",parts:[{text:"trotz der Müdigkeit",role:"Ka"},{text:"konzentriert",role:"Mo"},{text:"im Labor",role:"Lo"}],swap:["Ka","Mo"]},
+
+// === Complex Hauptsatz/Nebensatz/Umstellung cases ===
+{correct:"Weil die Bahn streikt, fahre ich morgen wegen des Termins mit dem Fahrrad ins Büro.",parts:[{text:"morgen",role:"Te"},{text:"wegen des Termins",role:"Ka"},{text:"mit dem Fahrrad",role:"Mo"},{text:"ins Büro",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Obwohl es stark regnet, arbeitet sie heute aus Pflichtgefühl sehr konzentriert im Homeoffice.",parts:[{text:"heute",role:"Te"},{text:"aus Pflichtgefühl",role:"Ka"},{text:"sehr konzentriert",role:"Mo"},{text:"im Homeoffice",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Wenn der Chef nachfragt, erkläre ich später wegen der Zahlen ruhig im Meeting alles.",parts:[{text:"später",role:"Te"},{text:"wegen der Zahlen",role:"Ka"},{text:"ruhig",role:"Mo"},{text:"im Meeting",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"Nachdem wir angekommen sind, haben wir gestern aus Neugier gemeinsam im alten Viertel recherchiert.",parts:[{text:"gestern",role:"Te"},{text:"aus Neugier",role:"Ka"},{text:"gemeinsam",role:"Mo"},{text:"im alten Viertel",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Falls die Daten fehlen, überprüft er gleich wegen der Abgabe gründlich im System jeden Eintrag.",parts:[{text:"gleich",role:"Te"},{text:"wegen der Abgabe",role:"Ka"},{text:"gründlich",role:"Mo"},{text:"im System",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Da die Kinder schlafen, spricht sie heute Abend aus Rücksicht ganz leise im Flur.",parts:[{text:"heute Abend",role:"Te"},{text:"aus Rücksicht",role:"Ka"},{text:"ganz leise",role:"Mo"},{text:"im Flur",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Sobald der Unterricht endet, fährt er danach wegen des Trainings direkt zur Halle.",parts:[{text:"danach",role:"Te"},{text:"wegen des Trainings",role:"Ka"},{text:"direkt",role:"Mo"},{text:"zur Halle",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Wenn ich Zeit habe, lese ich am Wochenende aus Interesse ausführlich in der Bibliothek.",parts:[{text:"am Wochenende",role:"Te"},{text:"aus Interesse",role:"Ka"},{text:"ausführlich",role:"Mo"},{text:"in der Bibliothek",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Bevor der Film beginnt, kaufen wir vorher wegen des Andrangs schnell im Foyer Snacks.",parts:[{text:"vorher",role:"Te"},{text:"wegen des Andrangs",role:"Ka"},{text:"schnell",role:"Mo"},{text:"im Foyer",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"Da der Server ausfällt, arbeitet das Team heute aus Not komplett im Krisenraum.",parts:[{text:"heute",role:"Te"},{text:"aus Not",role:"Ka"},{text:"komplett",role:"Mo"},{text:"im Krisenraum",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Obwohl die Aufgabe schwer ist, löst er sie morgen wegen der Prüfung methodisch am Schreibtisch.",parts:[{text:"morgen",role:"Te"},{text:"wegen der Prüfung",role:"Ka"},{text:"methodisch",role:"Mo"},{text:"am Schreibtisch",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Wenn niemand widerspricht, präsentieren wir später aus Überzeugung offen im Plenum unseren Plan.",parts:[{text:"später",role:"Te"},{text:"aus Überzeugung",role:"Ka"},{text:"offen",role:"Mo"},{text:"im Plenum",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Heute arbeitet sie wegen des Audits besonders sorgfältig im Labor.",parts:[{text:"heute",role:"Te"},{text:"wegen des Audits",role:"Ka"},{text:"besonders sorgfältig",role:"Mo"},{text:"im Labor",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Morgen fährt er aus beruflichen Gründen früh nach Köln.",parts:[{text:"morgen",role:"Te"},{text:"aus beruflichen Gründen",role:"Ka"},{text:"früh",role:"Mo"},{text:"nach Köln",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"Wegen der Baustelle kommt sie heute leider zu spät.",parts:[{text:"heute",role:"Te"},{text:"wegen der Baustelle",role:"Ka"},{text:"leider",role:"Mo"},{text:"zu spät",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Aus Sicherheitsgründen kontrollieren wir abends besonders genau am Eingang die Ausweise.",parts:[{text:"abends",role:"Te"},{text:"aus Sicherheitsgründen",role:"Ka"},{text:"besonders genau",role:"Mo"},{text:"am Eingang",role:"Lo"}],swap:["Ka","Lo"]},
+{correct:"Im Büro arbeitet er heute wegen der Frist sehr strukturiert an der Präsentation.",parts:[{text:"heute",role:"Te"},{text:"wegen der Frist",role:"Ka"},{text:"sehr strukturiert",role:"Mo"},{text:"an der Präsentation",role:"Lo"}],swap:["Te","Ka"]},
+{correct:"In der Werkstatt repariert sie morgen aus Zeitdruck erstaunlich ruhig den Motor.",parts:[{text:"morgen",role:"Te"},{text:"aus Zeitdruck",role:"Ka"},{text:"erstaunlich ruhig",role:"Mo"},{text:"den Motor",role:"Lo"}],swap:["Mo","Lo"]},
+{correct:"Nach dem Vortrag beantwortet er später aus Höflichkeit geduldig im Foyer die Fragen.",parts:[{text:"später",role:"Te"},{text:"aus Höflichkeit",role:"Ka"},{text:"geduldig",role:"Mo"},{text:"im Foyer",role:"Lo"}],swap:["Te","Lo"]},
+{correct:"Zum Schluss erklären wir morgen wegen der Gäste extra langsam im Kurs die Regeln.",parts:[{text:"morgen",role:"Te"},{text:"wegen der Gäste",role:"Ka"},{text:"extra langsam",role:"Mo"},{text:"im Kurs",role:"Lo"}],swap:["Ka","Mo"]},
+{correct:"Bis Mitternacht arbeitet sie heute aus Ehrgeiz konzentriert im Atelier.",parts:[{text:"heute",role:"Te"},{text:"aus Ehrgeiz",role:"Ka"},{text:"konzentriert",role:"Mo"},{text:"im Atelier",role:"Lo"}],swap:["Te","Mo"]},
+{correct:"Während der Pause besprechen wir gleich wegen des Kunden kurz im Flur die Zahlen.",parts:[{text:"gleich",role:"Te"},{text:"wegen des Kunden",role:"Ka"},{text:"kurz",role:"Mo"},{text:"im Flur",role:"Lo"}],swap:["Te","Ka"]},
 ];
+
+function stripPeriodsFromText(text) {
+  return String(text).replace(/\./g, "").replace(/\s+/g, " ").trim();
+}
+for (const s of SENTENCES) {
+  s.correct = stripPeriodsFromText(s.correct);
+  s.parts = s.parts.map(p => ({ ...p, text: stripPeriodsFromText(p.text) }));
+}
 
 // Game state
 const LS_KEY = "tekamolo-trainer-v2";
 const THEME_KEY = "tekamolo-trainer-theme-v1";
 const SHUFFLE_KEY = "tekamolo-trainer-shuffle-v1";
+const DRAG_UNIT_KEY = "tekamolo-trainer-drag-unit-v1";
 let pool = [];
 let current = null;
 let currentIdx = -1;
@@ -474,9 +513,15 @@ let wrongCounts = {};
 let reviewLog = [];
 let currentWords = [];
 let correctWords = [];
+let currentClauseParts = [];
+let currentPrefixWords = [];
+let currentSuffixWords = [];
 let dragIndex = -1;
 let dropPreviewIndex = -1;
 let dragGapPx = 22;
+let pointerDragId = null;
+let pointerDragWord = null;
+let dragUnit = "word";
 
 function saveState() {
   localStorage.setItem(LS_KEY, JSON.stringify({ score, total, streak, best, wrongCounts, reviewLog, mode }));
@@ -500,6 +545,12 @@ function initShuffleMode() {
   let saved = null;
   try { saved = localStorage.getItem(SHUFFLE_KEY); } catch (e) {}
   shuffleMode = saved === "1";
+}
+function saveDragUnit() { localStorage.setItem(DRAG_UNIT_KEY, dragUnit); }
+function initDragUnit() {
+  let saved = null;
+  try { saved = localStorage.getItem(DRAG_UNIT_KEY); } catch (e) {}
+  dragUnit = saved === "group" ? "group" : "word";
 }
 function saveTheme() { localStorage.setItem(THEME_KEY, theme); }
 function applyTheme(nextTheme) {
@@ -536,6 +587,11 @@ function updateRetryButton() {
 function updateShuffleButton() {
   document.getElementById("shuffle-btn").textContent = `Shuffle: ${shuffleMode ? "AN" : "AUS"}`;
 }
+function updateDragUnitButton() {
+  const btn = document.getElementById("drag-unit-btn");
+  if (!btn) return;
+  btn.textContent = `Ziehen: ${dragUnit === "group" ? "Gruppen" : "Wörter"}`;
+}
 function renderProtocol() {
   const rows = reviewLog;
   const wrongOpen = Object.values(wrongCounts).reduce((a, b) => a + (b > 0 ? 1 : 0), 0);
@@ -565,10 +621,14 @@ function updateModeUI() {
   const advancedBtn = document.getElementById("mode-advanced-btn");
   simpleBtn.classList.toggle("active", mode === "simple");
   advancedBtn.classList.toggle("active", mode === "advanced");
+  const dragUnitBtn = document.getElementById("drag-unit-btn");
+  if (dragUnitBtn) dragUnitBtn.style.display = mode === "advanced" ? "" : "none";
   document.getElementById("instruction").textContent =
     mode === "simple"
       ? "Tippe alle Wörter an, die an der falschen Stelle stehen — oder klicke „Alles richtig“, wenn der Satz korrekt ist."
-      : "Ziehe die Wörter per Drag & Drop in die richtige Reihenfolge und prüfe dann.";
+      : dragUnit === "group"
+        ? "Ziehe die Te/Ka/Mo/Lo-Gruppen per Drag & Drop in die richtige Reihenfolge und prüfe dann."
+        : "Ziehe die Wörter per Drag & Drop in die richtige Reihenfolge und prüfe dann.";
 }
 function arraysEqual(a, b) {
   if (a.length !== b.length) return false;
@@ -584,6 +644,15 @@ function arraysEqualLoose(a, b) {
     if (normalizeTokenForCompare(a[i]) !== normalizeTokenForCompare(b[i])) return false;
   }
   return true;
+}
+function splitSegmentWordsKeepPunctuation(segment) {
+  const raw = String(segment || "").trim().split(/\s+/).filter(Boolean);
+  const merged = [];
+  for (const token of raw) {
+    if (/^[.,!?;:]+$/.test(token) && merged.length) merged[merged.length - 1] += token;
+    else merged.push(token);
+  }
+  return merged;
 }
 function extractSentenceSegments(correct, parts) {
   const mittelfeld = parts.map(p => p.text).join(" ");
@@ -635,8 +704,12 @@ function clearDropPreview() {
   const tail = document.getElementById("drag-tail");
   if (tail) tail.classList.remove("active");
 }
+function getAdvancedDragLength() {
+  return dragUnit === "group" ? currentClauseParts.length : currentWords.length;
+}
 function setDropPreview(index) {
-  const boundedIndex = Math.max(0, Math.min(index, currentWords.length));
+  const maxIndex = getAdvancedDragLength();
+  const boundedIndex = Math.max(0, Math.min(index, maxIndex));
   if (dropPreviewIndex === boundedIndex) return;
   dropPreviewIndex = boundedIndex;
   const card = document.getElementById("sentenceCard");
@@ -650,7 +723,7 @@ function setDropPreview(index) {
   const head = document.getElementById("drag-head");
   const tail = document.getElementById("drag-tail");
   if (head) head.classList.toggle("active", boundedIndex === 0);
-  if (tail) tail.classList.toggle("active", boundedIndex === currentWords.length);
+  if (tail) tail.classList.toggle("active", boundedIndex === maxIndex);
   const target = card.querySelector(`.word[data-idx="${boundedIndex}"]`);
   if (target) card.insertBefore(gap, target);
   else if (tail) card.insertBefore(gap, tail);
@@ -666,12 +739,88 @@ function moveDraggedWord(toIndex) {
   insertAt = Math.max(0, Math.min(insertAt, currentWords.length));
   currentWords.splice(insertAt, 0, moved);
   dragIndex = insertAt;
-  renderAdvancedWords();
+  renderAdvancedByUnit();
+}
+function moveDraggedGroup(toIndex) {
+  if (dragIndex < 0) return;
+  const fromIndex = dragIndex;
+  let insertAt = Math.max(0, Math.min(toIndex, currentClauseParts.length));
+  const moved = currentClauseParts[fromIndex];
+  currentClauseParts.splice(fromIndex, 1);
+  if (insertAt > fromIndex) insertAt--;
+  insertAt = Math.max(0, Math.min(insertAt, currentClauseParts.length));
+  currentClauseParts.splice(insertAt, 0, moved);
+  dragIndex = insertAt;
+  rebuildCurrentWordsFromGroups();
+  renderAdvancedByUnit();
 }
 function getDropIndexFromWordEvent(e, idx, el) {
   const rect = el.getBoundingClientRect();
   const beforeHalf = (e.clientX - rect.left) < rect.width / 2;
   return idx + (beforeHalf ? 0 : 1);
+}
+function getDropIndexFromPoint(clientX, idx, el) {
+  const rect = el.getBoundingClientRect();
+  const beforeHalf = (clientX - rect.left) < rect.width / 2;
+  return idx + (beforeHalf ? 0 : 1);
+}
+function setDropPreviewFromPoint(clientX, clientY) {
+  const card = document.getElementById("sentenceCard");
+  if (!card) return;
+  const target = document.elementFromPoint(clientX, clientY);
+  if (!target) return;
+  if (!target.closest("#sentenceCard")) {
+    clearDropPreview();
+    return;
+  }
+  const head = target.closest("#drag-head");
+  if (head) {
+    setDropPreview(0);
+    return;
+  }
+  const tail = target.closest("#drag-tail");
+  if (tail) {
+    setDropPreview(getAdvancedDragLength());
+    return;
+  }
+  const word = target.closest(".word[data-idx]");
+  if (word) {
+    const idx = Number(word.dataset.idx || -1);
+    if (idx >= 0) setDropPreview(getDropIndexFromPoint(clientX, idx, word));
+  }
+}
+function beginPointerDrag(pointerId, idx, span, card) {
+  pointerDragId = pointerId;
+  pointerDragWord = span;
+  dragIndex = idx;
+  dragGapPx = Math.max(44, Math.ceil(span.getBoundingClientRect().width));
+  span.classList.add("dragging");
+  card.classList.add("drag-active");
+}
+function finishPointerDrag(clientX, clientY, cancel = false) {
+  if (pointerDragId === null) return;
+  if (!cancel && dragIndex >= 0) {
+    setDropPreviewFromPoint(clientX, clientY);
+    const targetIndex = dropPreviewIndex >= 0 ? dropPreviewIndex : dragIndex;
+    if (dragUnit === "group") moveDraggedGroup(targetIndex);
+    else moveDraggedWord(targetIndex);
+  }
+  if (pointerDragWord) pointerDragWord.classList.remove("dragging");
+  pointerDragWord = null;
+  pointerDragId = null;
+  dragIndex = -1;
+  const card = document.getElementById("sentenceCard");
+  if (card) card.classList.remove("drag-active");
+  clearDropPreview();
+}
+function rebuildCurrentWordsFromGroups() {
+  const groupedWords = [];
+  currentClauseParts.forEach(p => groupedWords.push(...splitSegmentWordsKeepPunctuation(p.text)));
+  currentWords = [...currentPrefixWords, ...groupedWords, ...currentSuffixWords];
+}
+function renderAdvancedByUnit() {
+  if (dragUnit === "group") renderAdvancedGroups();
+  else renderAdvancedWords();
 }
 function renderAdvancedWords() {
   const card = document.getElementById("sentenceCard");
@@ -740,6 +889,28 @@ function renderAdvancedWords() {
       moveDraggedWord(targetIndex);
       clearDropPreview();
     });
+    span.addEventListener("pointerdown", e => {
+      if (checked || e.pointerType === "mouse" || pointerDragId !== null) return;
+      beginPointerDrag(e.pointerId, i, span, card);
+      span.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    span.addEventListener("pointermove", e => {
+      if (checked || e.pointerId !== pointerDragId) return;
+      setDropPreviewFromPoint(e.clientX, e.clientY);
+      e.preventDefault();
+    });
+    span.addEventListener("pointerup", e => {
+      if (e.pointerId !== pointerDragId) return;
+      finishPointerDrag(e.clientX, e.clientY);
+      if (span.hasPointerCapture(e.pointerId)) span.releasePointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    span.addEventListener("pointercancel", e => {
+      if (e.pointerId !== pointerDragId) return;
+      finishPointerDrag(e.clientX, e.clientY, true);
+      if (span.hasPointerCapture(e.pointerId)) span.releasePointerCapture(e.pointerId);
+    });
     card.appendChild(span);
   });
   const tail = document.createElement("span");
@@ -760,6 +931,127 @@ function renderAdvancedWords() {
   });
   card.appendChild(tail);
 }
+function renderAdvancedGroups() {
+  const card = document.getElementById("sentenceCard");
+  card.innerHTML = "";
+  currentPrefixWords.forEach(w => {
+    const fixed = document.createElement("span");
+    fixed.className = "word";
+    fixed.textContent = w;
+    card.appendChild(fixed);
+  });
+  card.ondragover = e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+  };
+  card.ondragleave = e => {
+    if (!card.contains(e.relatedTarget)) clearDropPreview();
+  };
+  card.ondrop = e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+    const targetIndex = dropPreviewIndex >= 0 ? dropPreviewIndex : currentClauseParts.length;
+    moveDraggedGroup(targetIndex);
+    clearDropPreview();
+  };
+  const head = document.createElement("span");
+  head.id = "drag-head";
+  head.className = "word drop-head";
+  head.textContent = "An Anfang";
+  head.addEventListener("dragover", e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+    setDropPreview(0);
+  });
+  head.addEventListener("drop", e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    moveDraggedGroup(0);
+    clearDropPreview();
+  });
+  card.appendChild(head);
+  currentClauseParts.forEach((p, i) => {
+    const span = document.createElement("span");
+    span.className = "word draggable";
+    span.textContent = p.text;
+    span.draggable = true;
+    span.dataset.idx = i;
+    span.addEventListener("dragstart", () => {
+      if (checked) return;
+      dragIndex = i;
+      dragGapPx = Math.max(44, Math.ceil(span.getBoundingClientRect().width));
+      span.classList.add("dragging");
+      card.classList.add("drag-active");
+    });
+    span.addEventListener("dragend", () => {
+      dragIndex = -1;
+      span.classList.remove("dragging");
+      card.classList.remove("drag-active");
+      clearDropPreview();
+    });
+    span.addEventListener("dragover", e => {
+      if (checked || dragIndex < 0) return;
+      e.preventDefault();
+      setDropPreview(getDropIndexFromWordEvent(e, i, span));
+    });
+    span.addEventListener("drop", e => {
+      if (checked || dragIndex < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDropPreview(getDropIndexFromWordEvent(e, i, span));
+      const targetIndex = dropPreviewIndex >= 0 ? dropPreviewIndex : i;
+      moveDraggedGroup(targetIndex);
+      clearDropPreview();
+    });
+    span.addEventListener("pointerdown", e => {
+      if (checked || e.pointerType === "mouse" || pointerDragId !== null) return;
+      beginPointerDrag(e.pointerId, i, span, card);
+      span.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    span.addEventListener("pointermove", e => {
+      if (checked || e.pointerId !== pointerDragId) return;
+      setDropPreviewFromPoint(e.clientX, e.clientY);
+      e.preventDefault();
+    });
+    span.addEventListener("pointerup", e => {
+      if (e.pointerId !== pointerDragId) return;
+      finishPointerDrag(e.clientX, e.clientY);
+      if (span.hasPointerCapture(e.pointerId)) span.releasePointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    span.addEventListener("pointercancel", e => {
+      if (e.pointerId !== pointerDragId) return;
+      finishPointerDrag(e.clientX, e.clientY, true);
+      if (span.hasPointerCapture(e.pointerId)) span.releasePointerCapture(e.pointerId);
+    });
+    card.appendChild(span);
+  });
+  const tail = document.createElement("span");
+  tail.id = "drag-tail";
+  tail.className = "word drop-tail";
+  tail.textContent = "Ans Ende";
+  tail.addEventListener("dragover", e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+    setDropPreview(currentClauseParts.length);
+  });
+  tail.addEventListener("drop", e => {
+    if (checked || dragIndex < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    moveDraggedGroup(currentClauseParts.length);
+    clearDropPreview();
+  });
+  card.appendChild(tail);
+  currentSuffixWords.forEach(w => {
+    const fixed = document.createElement("span");
+    fixed.className = "word";
+    fixed.textContent = w;
+    card.appendChild(fixed);
+  });
+}
 function checkAdvancedAnswer() {
   if (checked) return;
   checked = true;
@@ -768,6 +1060,12 @@ function checkAdvancedAnswer() {
   registerResult(isRight);
   document.querySelectorAll('#sentenceCard .word[data-idx]').forEach((el, i) => {
     if (isRight) el.classList.add("correct-hit");
+    else if (dragUnit === "group") {
+      const expected = current.parts[i] ? current.parts[i].text : "";
+      const actual = currentClauseParts[i] ? currentClauseParts[i].text : "";
+      if (normalizeTokenForCompare(actual) !== normalizeTokenForCompare(expected)) el.classList.add("wrong-pick");
+      else el.classList.add("neutral-checked");
+    }
     else if (normalizeTokenForCompare(currentWords[i]) !== normalizeTokenForCompare(correctWords[i])) el.classList.add("wrong-pick");
     else el.classList.add("neutral-checked");
   });
@@ -916,20 +1214,27 @@ function nextSentence() {
   // 20% chance: show the correct sentence (no swap)
   isCorrectSentence = Math.random() < 0.2;
 
-  let displaySentence, result;
+  let displaySentence, result, displayPrefix = "", displaySuffix = "";
   if (isCorrectSentence) {
     displaySentence = current.correct;
     swappedWords = []; // nothing is wrong
     result = current.parts;
+    const seg = extractSentenceSegments(current.correct, current.parts);
+    if (seg) {
+      displayPrefix = seg.prefix;
+      displaySuffix = seg.suffix;
+    }
   } else {
     let built = buildSwappedSentence(current);
     displaySentence = built.swappedSentence;
     result = built.result;
+    displayPrefix = built.prefix;
+    displaySuffix = built.suffix;
 
     // Determine which words are part of the swapped roles
     let [roleA, roleB] = current.swap;
     swappedWords = [];
-    let prefixWords = built.prefix.trim() ? built.prefix.trim().split(/\s+/) : [];
+    let prefixWords = splitSegmentWordsKeepPunctuation(built.prefix);
     let prefixLen = prefixWords.length;
     let mfWordIdx = prefixLen;
     for (let p of result) {
@@ -944,15 +1249,19 @@ function nextSentence() {
   }
 
   // Split into words
-  let allWords = displaySentence.split(/\s+/).filter(w => w.length > 0);
+  let allWords = splitSegmentWordsKeepPunctuation(displaySentence);
+  correctWords = splitSegmentWordsKeepPunctuation(current.correct);
+  currentClauseParts = result.map(p => ({ ...p }));
+  currentPrefixWords = splitSegmentWordsKeepPunctuation(displayPrefix);
+  currentSuffixWords = splitSegmentWordsKeepPunctuation(displaySuffix);
   currentWords = [...allWords];
-  correctWords = current.correct.split(/\s+/).filter(w => w.length > 0);
+  if (currentPrefixWords.length || currentSuffixWords.length) rebuildCurrentWordsFromGroups();
 
   // Render
   const card = document.getElementById('sentenceCard');
   card.innerHTML = '';
   if (mode === "advanced") {
-    renderAdvancedWords();
+    renderAdvancedByUnit();
   } else {
     allWords.forEach((w, i) => {
       let span = document.createElement('span');
@@ -1152,16 +1461,25 @@ function bindControls() {
     updateShuffleButton();
     nextSentence();
   };
+  document.getElementById("drag-unit-btn").onclick = () => {
+    dragUnit = dragUnit === "word" ? "group" : "word";
+    saveDragUnit();
+    updateDragUnitButton();
+    updateModeUI();
+    if (mode === "advanced" && current) renderAdvancedByUnit();
+  };
 }
 
 // Init
 loadState();
 initTheme();
 initShuffleMode();
+initDragUnit();
 updateModeUI();
 bindControls();
 updateScoreBar();
 updateShuffleButton();
+updateDragUnitButton();
 resetPool();
 nextSentence();
 </script>
