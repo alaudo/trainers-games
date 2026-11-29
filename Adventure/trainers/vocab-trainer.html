@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- PageManager.js -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adventure — vocabulary trainer</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f4f6fb;--card:#ffffff;--ink:#1c2333;--muted:#667085;--line:#dfe3ee;--accent:#2563eb;--accent-ink:#ffffff;--ok:#14733a;--okbg:#e5f6ec;--bad:#b42318;--badbg:#fdecea;--near:#9a5b00;--nearbg:#fff3dc;--chip:#eaf0ff;--warn:#fff8e1}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1320;--card:#171f30;--ink:#e8ecf6;--muted:#9aa6bd;--line:#2a3550;--accent:#7aa2ff;--accent-ink:#0b1020;--ok:#6ee7a0;--okbg:#12281c;--bad:#ff9a90;--badbg:#341a18;--near:#ffc266;--nearbg:#33270f;--chip:#212c47;--warn:#2d2711}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+#app{max-width:880px;margin:0 auto;padding:12px 14px 60px}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.1rem;margin:18px 0 8px}
+h3{font-size:1rem;margin:14px 0 6px}
+.top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:6px 0 10px}
+.sub{color:var(--muted);font-size:.88rem}
+.banner{background:var(--warn);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.9rem}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label{font-size:.9rem;color:var(--muted)}
+select,input[type=text],textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px;max-width:100%}
+input[type=text]{min-width:8ch}
+textarea{width:100%}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+button.bad{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+button.near{background:var(--nearbg);color:var(--near);border-color:var(--near)}
+button:disabled{opacity:.55;cursor:default}
+button.link{border:none;background:none;color:var(--accent);padding:2px 4px;text-decoration:underline}
+.chip{display:inline-block;padding:1px 9px;border-radius:999px;background:var(--chip);font-size:.78rem;margin-right:4px;white-space:nowrap}
+.chip.gap,.chip.open{background:var(--badbg);color:var(--bad)}
+.chip.shaky,.chip.learning{background:var(--nearbg);color:var(--near)}
+.chip.solid,.chip.known{background:var(--okbg);color:var(--ok)}
+.chip.tentative{background:var(--chip);color:var(--muted)}
+.big{font-size:1.9rem;font-weight:600;line-height:1.25}
+.gloss{font-size:1.15rem}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.sentence{font-size:1.15rem;line-height:2}
+.sentence select,.sentence input{font-size:1.05rem}
+.fb{border-radius:10px;padding:10px 12px;margin-top:10px;border:1px solid var(--line)}
+.fb.ok{background:var(--okbg);border-color:var(--ok)}
+.fb.near{background:var(--nearbg);border-color:var(--near)}
+.fb.bad{background:var(--badbg);border-color:var(--bad)}
+.progress{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}
+.progress>div{height:100%;background:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.recent{font-family:ui-monospace,Consolas,monospace;letter-spacing:1px}
+details{margin:6px 0}
+summary{cursor:pointer}
+.ex{display:inline-block;margin:2px 0}
+.footer{margin-top:24px;color:var(--muted);font-size:.8rem}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:.8rem;background:var(--card)}
+@media (max-width:520px){.big{font-size:1.5rem}#app{padding:8px 10px 50px}}
+
+</style>
+</head>
+<body>
+<div id="app"><noscript>This trainer needs JavaScript.</noscript></div>
+<script>
+'use strict';
+window.A = (function () {
+  const A = {};
+
+  A.add = function (el, c) {
+    if (c === null || c === undefined || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { A.add(el, x); }); return; }
+    el.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+  };
+
+  // Tiny DOM builder. Never uses innerHTML, so deck content cannot inject markup.
+  A.h = function (tag, attrs) {
+    const el = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        const v = attrs[k];
+        if (v === null || v === undefined || v === false) return;
+        if (k === 'class') el.className = v;
+        else if (k === 'text') el.textContent = v;
+        else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+        else if (k === 'value') el.value = v;
+        else if (k === 'checked' || k === 'disabled' || k === 'selected') el[k] = true;
+        else el.setAttribute(k, v === true ? '' : v);
+      });
+    }
+    for (let i = 2; i < arguments.length; i++) A.add(el, arguments[i]);
+    return el;
+  };
+
+  A.clear = function (el) { while (el.firstChild) el.removeChild(el.firstChild); return el; };
+
+  A.chip = function (text, cls) { return A.h('span', { class: 'chip ' + (cls || '') }, text); };
+
+  A.shuffle = function (arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  };
+
+  A.today = function () {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  A.addDays = function (iso, n) {
+    const p = iso.split('-').map(Number);
+    const d = new Date(p[0], p[1] - 1, p[2] + n);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+
+  // Normalisation for answer checking. Lenient (default): accents, n-tilde, umlauts, inverted marks and punctuation are ignored.
+  A.norm = function (s, strict) {
+    s = String(s === null || s === undefined ? '' : s).normalize('NFC').toLowerCase();
+    s = s.replace(/[¿¡?!.,;:"“”'’«»()…\[\]]/g, ' ');
+    if (!strict) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return s.replace(/\s+/g, ' ').trim();
+  };
+
+  A.lev = function (a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    let prev = [], cur = [];
+    for (let j = 0; j <= b.length; j++) prev[j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  };
+
+  // status: ok | near (typo tolerated) | bad | empty ; accentOnly=true when only accents/n-tilde differ (strict mode)
+  A.check = function (answer, accepted, o) {
+    o = o || {};
+    const strict = !!o.strict;
+    const typo = o.typo !== false;
+    const a = A.norm(answer, strict);
+    if (!a) return { status: 'empty' };
+    const acc = accepted.map(function (x) { return A.norm(x, strict); });
+    const i = acc.indexOf(a);
+    if (i >= 0) return { status: 'ok', matched: accepted[i] };
+    const la = A.norm(answer, false);
+    const lacc = accepted.map(function (x) { return A.norm(x, false); });
+    if (strict && lacc.indexOf(la) >= 0) return { status: 'bad', accentOnly: true, matched: accepted[lacc.indexOf(la)] };
+    if (typo) {
+      let best = 1e9, bi = 0;
+      lacc.forEach(function (x, k) { const d = A.lev(la, x); if (d < best) { best = d; bi = k; } });
+      const len = lacc[bi].length;
+      const allow = len <= 4 ? 0 : (len <= 9 ? 1 : 2);
+      if (best <= allow) return { status: 'near', matched: accepted[bi] };
+    }
+    return { status: 'bad', matched: accepted[0] };
+  };
+
+  // Returns [textBefore, control, textAfter] for a sentence that contains ___
+  A.cloze = function (text, ctl) {
+    const i = text.indexOf('___');
+    if (i < 0) return [text, ' ', ctl];
+    return [text.slice(0, i), ctl, text.slice(i + 3)];
+  };
+
+  A.store = function (key) {
+    return {
+      get: function () { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } },
+      set: function (v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } },
+      del: function () { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } }
+    };
+  };
+
+  A.download = function (name, obj) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = A.h('a', { href: url, download: name });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+  };
+
+  A.copy = function (text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else {
+      const t = A.h('textarea', { value: text });
+      document.body.appendChild(t); t.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(t); done(ok);
+    }
+  };
+
+  A.speak = function (text, lang) {
+    if (!('speechSynthesis' in window)) return false;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    const want = lang.toLowerCase();
+    const voices = speechSynthesis.getVoices().filter(function (v) { return v.lang && v.lang.replace('_', '-').toLowerCase().indexOf(want.slice(0, 2)) === 0; });
+    const exact = voices.filter(function (v) { return v.lang.replace('_', '-').toLowerCase() === want; })[0];
+    if (exact || voices[0]) u.voice = exact || voices[0];
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    return true;
+  };
+  A.ttsLang = function (variety) { return variety === 'spain' ? 'es-ES' : 'es-MX'; };
+
+  A.pickFile = function (cb) {
+    const inp = A.h('input', { type: 'file', accept: '.json,application/json' });
+    inp.addEventListener('change', function () {
+      const f = inp.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = function () { let d; try { d = JSON.parse(r.result); } catch (e) { cb(e); return; } cb(null, d); };
+      r.readAsText(f);
+    });
+    inp.click();
+  };
+
+  A.dropFiles = function (cb) {
+    window.addEventListener('dragover', function (e) { e.preventDefault(); });
+    window.addEventListener('drop', function (e) {
+      e.preventDefault();
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = function () { let d; try { d = JSON.parse(r.result); } catch (err) { cb(err); return; } cb(null, d); };
+      r.readAsText(f);
+    });
+  };
+
+  A.tabs = function (items, current, onSelect) {
+    return A.h('div', { class: 'tabs', role: 'tablist' }, items.map(function (t) {
+      return A.h('button', { class: 'tab', role: 'tab', 'aria-selected': String(t.id === current), onclick: function () { onSelect(t.id); } }, t.label);
+    }));
+  };
+
+  A.progressBar = function (done, total) {
+    const pct = total ? Math.round(100 * done / total) : 0;
+    return A.h('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100' },
+      A.h('div', { style: 'width:' + pct + '%' }));
+  };
+
+  A.exportObj = function (deck, kind, session, results) {
+    return {
+      schema: 'adventure-trainer-results/1',
+      player: deck.player, lang: deck.lang, deck: kind, deck_built: deck.built, sample: !!deck.sample,
+      exported: new Date().toISOString(), session: session, results: results
+    };
+  };
+
+  A.escapeRe = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+
+  return A;
+})();
+
+</script>
+<script>
+const EMBEDDED_DECK = {"schema": "adventure-vocab-deck/1", "sample": true, "note": "SAMPLE deck for design review. Built by hand from the vocabulary of the three simulated games of the synthetic learner sim-ru-b1 (Adventure/Players/sim-ru-b1/es/vocabulary.md). Exercise sentences are authored, not copied from the learner.", "player": "sim-ru-b1", "lang": "es", "variety": "latam-neutral", "built": "2026-11-15", "glosses": ["en", "ru", "de"], "games": {"G1": "convenience-store-twist", "G2": "escape-room", "G3": "detective-interviews"}, "items": [{"id": "v-la-cesta", "lemma": "la cesta", "pos": "noun", "gender": "f", "gloss": {"en": "basket", "ru": "корзина", "de": "Korb"}, "gap": "productive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G1", "turn": 1, "how": "unknown", "you_wrote": "Voy a tomar una [basket]"}, "contexts": [{"es": "Tomas una cesta de la pila junto a la entrada.", "src": "GM narration, G1 T01"}], "exercises": [{"type": "cloze-dropdown", "text": "Pongo la salsa y el pan en la ___ antes de ir a la caja.", "answer": "cesta", "options": ["cesta", "tapa", "rueda", "vitrina"]}, {"type": "cloze-type", "text": "Tomas una ___ de la pila junto a la entrada.", "accepted": ["cesta", "canasta"]}]}, {"id": "v-en-efectivo", "lemma": "en efectivo", "pos": "phrase", "gloss": {"en": "in cash", "ru": "наличными", "de": "bar"}, "gap": "productive", "status": "open", "times_missed": 1, "first_seen": {"game": "G1", "turn": 9, "how": "unknown", "you_wrote": "I only have twenty euros in cash"}, "contexts": [{"es": "Hoy solo se puede pagar en efectivo: el terminal está averiado.", "src": "sign at the shop door, G1 T00"}], "exercises": [{"type": "cloze-dropdown", "text": "El terminal no funciona: hoy solo se puede pagar ___.", "answer": "en efectivo", "options": ["en efectivo", "con tarjeta", "por correo", "a plazos"]}, {"type": "cloze-type", "text": "No tengo tarjeta. ¿Puedo pagar ___?", "accepted": ["en efectivo", "al contado"]}]}, {"id": "v-funcionar", "lemma": "funcionar", "pos": "verb", "gloss": {"en": "to work (a device)", "ru": "работать (о технике)", "de": "funktionieren"}, "gap": "productive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G1", "turn": 9, "how": "unknown", "you_wrote": "the terminal is not [working]"}, "contexts": [{"es": "En esta casa los celulares no funcionan.", "src": "Don Aurelio, G2 T01"}], "cloze_forms": ["funciona", "funcionan"], "exercises": [{"type": "cloze-dropdown", "text": "El terminal de la tarjeta no ___ hoy.", "answer": "funciona", "options": ["funciona", "trabaja", "maneja", "juega"]}, {"type": "cloze-type", "text": "Mi celular no ___ aquí; no hay señal.", "accepted": ["funciona"]}]}, {"id": "v-pagar-con-el-celular", "lemma": "pagar con el celular", "pos": "phrase", "gloss": {"en": "to pay by phone", "ru": "платить телефоном", "de": "mit dem Handy bezahlen"}, "gap": "productive", "status": "open", "times_missed": 1, "first_seen": {"game": "G1", "turn": 9, "how": "unknown", "you_wrote": "Can I [pay with my phone]"}, "contexts": [{"es": "Don Manuel acepta que el cliente pague con el celular.", "src": "authored"}], "variety_note": "celular (Latin America) · móvil (Spain)", "exercises": [{"type": "cloze-dropdown", "text": "Don Manuel acepta que el cliente pague ___ el celular.", "answer": "con", "options": ["con", "en", "por", "de"]}, {"type": "cloze-type", "text": "¿Puedo pagar con el ___?", "accepted": ["celular", "móvil", "teléfono"]}]}, {"id": "v-la-tienda", "lemma": "la tienda", "pos": "noun", "gender": "f", "gloss": {"en": "shop", "ru": "магазин", "de": "Laden"}, "gap": "productive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G1", "turn": 1, "how": "error", "you_wrote": "el tienda cierra tambien"}, "contexts": [{"es": "La tienda cierra a las diez y Rosa nunca se queda ni un minuto más.", "src": "GM narration, G1 T01"}], "exercises": [{"type": "cloze-dropdown", "text": "___ tienda cierra a las diez.", "answer": "La", "options": ["La", "El", "Lo", "Un"]}, {"type": "cloze-type", "text": "Rosa trabaja en la caja de la ___ Aurora.", "accepted": ["tienda"]}]}, {"id": "v-la-lechuga", "lemma": "la lechuga", "pos": "noun", "gender": "f", "gloss": {"en": "lettuce", "ru": "салат (латук)", "de": "Kopfsalat"}, "gap": "productive", "status": "open", "times_missed": 1, "first_seen": {"game": "G1", "turn": 5, "how": "error", "you_wrote": "un lechuga"}, "contexts": [{"es": "Para la ensalada necesito una lechuga y tres tomates.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "Necesito ___ lechuga y tres tomates.", "answer": "una", "options": ["una", "un", "unos", "uno"]}, {"type": "cloze-type", "text": "Para la ensalada compro tres tomates y una ___.", "accepted": ["lechuga"]}]}, {"id": "v-el-problema", "lemma": "el problema", "pos": "noun", "gender": "m", "gloss": {"en": "problem", "ru": "проблема", "de": "Problem"}, "gap": "productive", "status": "open", "times_missed": 1, "first_seen": {"game": "G1", "turn": 10, "how": "error", "you_wrote": "la problema"}, "contexts": [{"es": "Tengo un problema: el terminal no funciona.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "Tengo ___ problema con la tarjeta.", "answer": "un", "options": ["un", "una", "unos", "unas"]}, {"type": "cloze-type", "text": "Tengo un ___: el terminal no funciona.", "accepted": ["problema"]}]}, {"id": "v-la-gente", "lemma": "la gente", "pos": "noun", "gender": "f", "gloss": {"en": "people", "ru": "люди", "de": "Leute"}, "gap": "productive", "status": "open", "times_missed": 1, "first_seen": {"game": "G1", "turn": 8, "how": "error", "you_wrote": "mucho gente"}, "contexts": [{"es": "Va a venir mucha gente a la fiesta.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "Va a venir ___ gente a la fiesta.", "answer": "mucha", "options": ["mucha", "mucho", "muchos", "muchas"]}, {"type": "cloze-type", "text": "En la tienda no había ___.", "accepted": ["gente"]}]}, {"id": "v-en-realidad", "lemma": "en realidad", "pos": "adverb phrase", "gloss": {"en": "actually, in fact", "ru": "на самом деле", "de": "tatsächlich"}, "gap": "productive", "status": "open", "times_missed": 1, "first_seen": {"game": "G1", "turn": 11, "how": "error", "you_wrote": "actualmente me ha cobrado dos ochenta"}, "false_friend": "actualmente = currently (≠ actually)", "contexts": [{"es": "Parecía barato, pero en realidad me cobró tres euros más.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "Dani dijo que costaba dos euros, pero ___ me cobró tres.", "answer": "en realidad", "options": ["en realidad", "actualmente", "antiguamente", "recientemente"]}, {"type": "cloze-type", "text": "Parecía barato, pero ___ me cobró tres euros más.", "accepted": ["en realidad", "de hecho"]}]}, {"id": "v-el-reloj", "lemma": "el reloj", "pos": "noun", "gender": "m", "gloss": {"en": "clock, watch", "ru": "часы", "de": "Uhr"}, "gap": "productive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G2", "turn": 1, "how": "error", "you_wrote": "La reloj esta en la esquina"}, "contexts": [{"es": "Un reloj de pie muy alto marca las doce menos cinco.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "___ reloj de pie marca las doce menos cinco.", "answer": "El", "options": ["El", "La", "Los", "Las"]}, {"type": "cloze-type", "text": "Levanto la tapa del ___ de bolsillo.", "accepted": ["reloj"]}]}, {"id": "v-tirar-de", "lemma": "tirar de", "pos": "verb + preposition", "gloss": {"en": "to pull", "ru": "тянуть, тащить", "de": "ziehen (an etwas)"}, "gap": "receptive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G2", "turn": 3, "how": "lookup", "you_wrote": "?(tirar de)"}, "contexts": [{"es": "Tira de la cuerda, no la empujes.", "src": "?-answer, G2 E03.1"}], "cloze_forms": ["tirar", "tira", "tiro"], "exercises": [{"type": "cloze-dropdown", "text": "Para abrirla, tienes que ___ de la compuerta.", "answer": "tirar", "options": ["tirar", "empujar", "girar", "tocar"]}, {"type": "cloze-type", "text": "Tienes que ___ de la puerta para abrirla.", "accepted": ["tirar"]}]}, {"id": "v-la-tapa", "lemma": "la tapa", "pos": "noun", "gender": "f", "gloss": {"en": "lid, cover", "ru": "крышка", "de": "Deckel"}, "gap": "productive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G2", "turn": 6, "how": "unknown", "you_wrote": "Abro la [крышка] del reloj de bolsillo"}, "contexts": [{"es": "Levanto la tapa del reloj de bolsillo y veo un número.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "Levanto la ___ del reloj de bolsillo y veo un número.", "answer": "tapa", "options": ["tapa", "rueda", "repisa", "vitrina"]}, {"type": "cloze-type", "text": "Abre la ___ de la caja con cuidado.", "accepted": ["tapa"]}]}, {"id": "v-la-repisa", "lemma": "la repisa", "pos": "noun", "gender": "f", "gloss": {"en": "shelf, ledge", "ru": "полка", "de": "Regal"}, "gap": "receptive", "status": "open", "times_missed": 1, "first_seen": {"game": "G2", "turn": 10, "how": "lookup", "you_wrote": "?(repisa)"}, "contexts": [{"es": "Detrás de la compuerta solo ves una repisa de madera, vacía.", "src": "GM narration, G2 T03"}], "exercises": [{"type": "cloze-dropdown", "text": "La compuerta tiene detrás una ___ de madera, vacía.", "answer": "repisa", "options": ["repisa", "rueda", "tarjeta", "llave"]}, {"type": "cloze-type", "text": "Pongo el libro en la ___ de la pared.", "accepted": ["repisa", "estantería"]}]}, {"id": "v-de-izquierda-a-derecha", "lemma": "de izquierda a derecha", "pos": "phrase", "gloss": {"en": "from left to right", "ru": "слева направо", "de": "von links nach rechts"}, "gap": "productive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G2", "turn": 10, "how": "unknown", "you_wrote": "léelo [from left to right]"}, "contexts": [{"es": "Lee los símbolos del panel de izquierda a derecha, por favor.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "Lee el panel de izquierda ___ derecha.", "answer": "a", "options": ["a", "hasta", "en", "por"]}, {"type": "cloze-type", "text": "Lee los símbolos del panel ___, por favor.", "accepted": ["de izquierda a derecha"], "hint": "normal reading direction"}]}, {"id": "v-la-vitrina", "lemma": "la vitrina", "pos": "noun", "gender": "f", "gloss": {"en": "display case", "ru": "витрина", "de": "Vitrine"}, "gap": "receptive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G3", "turn": 2, "how": "lookup", "you_wrote": "?(la vitrina)"}, "contexts": [{"es": "El cuadro estaba dentro de una vitrina cerrada con llave.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "El cuadro estaba dentro de una ___ cerrada con llave.", "answer": "vitrina", "options": ["vitrina", "rueda", "cesta", "tapa"]}, {"type": "cloze-type", "text": "Nadie tocó la ___ donde estaba el collar.", "accepted": ["vitrina"]}]}, {"id": "v-la-coartada", "lemma": "la coartada", "pos": "noun", "gender": "f", "gloss": {"en": "alibi", "ru": "алиби", "de": "Alibi"}, "gap": "receptive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G3", "turn": 4, "how": "lookup", "you_wrote": "?(coartada)"}, "contexts": [{"es": "¿Dónde estaba usted a las nueve? Necesito conocer su coartada.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "¿Dónde estaba usted a las nueve? Necesito conocer su ___.", "answer": "coartada", "options": ["coartada", "cerradura", "repisa", "huella"]}, {"type": "cloze-type", "text": "El guardia tiene una buena ___: estaba con el chef.", "accepted": ["coartada"]}]}, {"id": "v-hace-un-rato", "lemma": "hace un rato", "pos": "phrase (time)", "gloss": {"en": "a while ago", "ru": "некоторое время назад", "de": "vor einer Weile"}, "gap": "receptive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G3", "turn": 4, "how": "lookup", "you_wrote": "?(hace un rato)"}, "contexts": [{"es": "Marcos salió hace un rato y todavía no ha vuelto.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "Marcos salió ___ y todavía no ha vuelto.", "answer": "hace un rato", "options": ["hace un rato", "dentro de un rato", "desde un rato", "para un rato"]}, {"type": "cloze-type", "text": "No lo vi ahora: salió ___.", "accepted": ["hace un rato"]}]}, {"id": "v-el-testigo", "lemma": "el testigo", "pos": "noun", "gender": "m/f", "gloss": {"en": "witness", "ru": "свидетель", "de": "Zeuge"}, "gap": "productive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G3", "turn": 5, "how": "unknown", "you_wrote": "Hay algun [witness] que lo vio?"}, "contexts": [{"es": "¿Hay algún testigo que lo viera?", "src": "authored"}], "note": "testigo is common-gender: el testigo / la testigo", "exercises": [{"type": "cloze-dropdown", "text": "¿Hay algún ___ que vio al guardia?", "answer": "testigo", "options": ["testigo", "huella", "coartada", "vitrina"]}, {"type": "cloze-type", "text": "Ningún ___ vio salir al ladrón.", "accepted": ["testigo"]}]}, {"id": "v-la-huella", "lemma": "la huella (dactilar)", "pos": "noun", "gender": "f", "gloss": {"en": "fingerprint", "ru": "отпечаток пальца", "de": "Fingerabdruck"}, "gap": "productive", "status": "open", "times_missed": 1, "first_seen": {"game": "G3", "turn": 7, "how": "unknown", "you_wrote": "busco [fingerprints] en el cristal"}, "contexts": [{"es": "Marcos busca una huella dactilar en el cristal.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "Marcos busca una ___ dactilar en el cristal.", "answer": "huella", "options": ["huella", "coartada", "vitrina", "cerradura"]}, {"type": "cloze-type", "text": "En el cristal no había ninguna ___.", "accepted": ["huella"]}]}, {"id": "v-exactamente", "lemma": "exactamente", "pos": "adverb", "gloss": {"en": "exactly", "ru": "точно", "de": "genau"}, "gap": "productive", "status": "open", "times_missed": 1, "first_seen": {"game": "G3", "turn": 9, "how": "unknown", "you_wrote": "Fue [точно] a las diez menos veinte"}, "contexts": [{"es": "No fue a las diez más o menos: fue exactamente a las diez menos veinte.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "No fue a las diez más o menos: fue ___ a las diez menos veinte.", "answer": "exactamente", "options": ["exactamente", "aproximadamente", "casi", "quizás"]}, {"type": "cloze-type", "text": "Fue ___ a las diez menos veinte, ni un minuto más.", "accepted": ["exactamente"]}]}, {"id": "v-a-eso-de", "lemma": "a eso de", "pos": "phrase (time)", "gloss": {"en": "at about, around (time)", "ru": "около, примерно", "de": "gegen, ungefähr"}, "gap": "receptive", "status": "learning", "times_missed": 1, "first_seen": {"game": "G3", "turn": 10, "how": "lookup", "you_wrote": "?(a eso de)"}, "contexts": [{"es": "Vi al guardia a eso de las nueve y media.", "src": "authored"}], "exercises": [{"type": "cloze-dropdown", "text": "Vi al guardia ___ las nueve y media.", "answer": "a eso de", "options": ["a eso de", "desde hace", "hasta que", "en vez de"]}, {"type": "cloze-type", "text": "Llegué ___ las diez, más o menos.", "accepted": ["a eso de"]}]}, {"id": "v-mentir", "lemma": "mentir (mintió)", "pos": "verb (e→ie / e→i)", "gloss": {"en": "to lie (tell a lie)", "ru": "лгать", "de": "lügen"}, "gap": "productive", "status": "open", "times_missed": 1, "first_seen": {"game": "G3", "turn": 13, "how": "unknown", "you_wrote": "así que Aurelio [lied]"}, "contexts": [{"es": "Ayer el guardia mintió sobre la hora.", "src": "authored"}], "cloze_forms": ["mintió", "miente"], "exercises": [{"type": "cloze-dropdown", "text": "Ayer el guardia ___ sobre la hora.", "answer": "mintió", "options": ["mintió", "mentió", "mentiró", "mentó"]}, {"type": "cloze-type", "text": "Ayer el guardia ___ sobre la hora. (mentir, pretérito)", "accepted": ["mintió"]}]}]};
+</script>
+<script>
+'use strict';
+(function () {
+  const h = A.h;
+  const root = document.getElementById('app');
+  const INTERVALS = [0, 1, 3, 7, 14, 30];
+  const LANG_NAME = { en: 'EN', ru: 'RU', de: 'DE' };
+
+  let deck, S, P, HIST, store, view, session, filters;
+
+  function validDeck(d) {
+    return d && typeof d.schema === 'string' && d.schema.indexOf('adventure-vocab-deck') === 0 && Array.isArray(d.items);
+  }
+
+  function loadDeck(d) {
+    deck = d;
+    deck.glosses = deck.glosses || ['en'];
+    store = A.store('adv-vocab:' + (d.player || 'x') + ':' + (d.lang || 'es'));
+    const saved = store.get() || {};
+    S = Object.assign({ gloss: 'en', strict: false, typo: true, tts: false, size: 12, mode: 'cards', due: false }, saved.settings || {});
+    P = saved.progress || {};
+    HIST = saved.history || [];
+    filters = { game: 'all', status: 'all', gap: 'all' };
+    view = 'practice';
+    endSession();
+    render();
+  }
+
+  function save() { store.set({ settings: S, progress: P, history: HIST.slice(-500) }); }
+
+  function getp(it) { return P[it.id] || { box: 0, due: null, ok: 0, bad: 0, seen: 0 }; }
+  function isDue(it) { const p = getp(it); return !p.due || p.due <= A.today(); }
+
+  function stripArt(s) { return s.replace(/^(el|la|los|las|un|una)\s+/i, ''); }
+
+  function filterItems() {
+    return deck.items.filter(function (it) {
+      return (filters.game === 'all' || (it.first_seen && it.first_seen.game === filters.game)) &&
+        (filters.status === 'all' || it.status === filters.status) &&
+        (filters.gap === 'all' || it.gap === filters.gap);
+    });
+  }
+
+  function glossEls(it, all) {
+    const langs = (all || S.gloss === 'all') ? deck.glosses : [S.gloss];
+    if (langs.length === 1) return h('div', { class: 'gloss' }, it.gloss[langs[0]] || it.gloss.en || '');
+    return h('div', { class: 'gloss' }, langs.map(function (l) {
+      return h('div', {}, A.chip(LANG_NAME[l] || l), it.gloss[l] || '');
+    }));
+  }
+
+  function glossShort(it) {
+    return (S.gloss === 'all' ? deck.glosses : [S.gloss]).map(function (l) { return it.gloss[l]; }).filter(Boolean).join(' · ');
+  }
+
+  function blankIn(ctx, it) {
+    const forms = [stripArt(it.lemma).replace(/\s*\(.*\)$/, '')].concat(it.cloze_forms || []);
+    for (let i = 0; i < forms.length; i++) {
+      const re = new RegExp('(^|[^\\p{L}])(' + A.escapeRe(forms[i]) + ')(?![\\p{L}])', 'iu');
+      if (re.test(ctx)) return ctx.replace(re, '$1___');
+    }
+    return null;
+  }
+
+  function speakBtn(text) {
+    return h('button', { class: 'link', title: 'Listen', 'aria-label': 'Listen', onclick: function () { A.speak(text, A.ttsLang(deck.variety)); } }, '🔊');
+  }
+
+  function gameName(key) { return (deck.games && deck.games[key]) || key; }
+
+  // ---------- main render ----------
+  function render() {
+    A.clear(root);
+    root.appendChild(h('div', { class: 'top' },
+      h('div', {}, h('h1', {}, 'Vocabulary trainer'),
+        h('div', { class: 'sub' }, [deck.player, deck.lang, deck.variety, deck.items.length + ' words', 'deck built ' + (deck.built || '?')].filter(Boolean).join(' · '))),
+      h('div', { class: 'row' },
+        h('button', { onclick: pickDeck }, 'Load deck…'))));
+    if (deck.sample) root.appendChild(h('div', { class: 'banner' }, h('b', {}, 'Sample deck. '), deck.note || 'Design-review sample.'));
+    root.appendChild(A.tabs([
+      { id: 'practice', label: 'Practice' }, { id: 'list', label: 'Word list' }, { id: 'settings', label: 'Settings & data' }
+    ], view, function (id) { view = id; render(); }));
+    const main = h('div');
+    root.appendChild(main);
+    if (view === 'practice') { session ? sessionView(main) : startPanel(main); }
+    else if (view === 'list') listView(main);
+    else settingsView(main);
+    root.appendChild(h('div', { class: 'footer' }, 'Adventure vocabulary trainer · progress is stored only in this browser (localStorage). Export your results and drop the JSON into your player folder.'));
+  }
+
+  function pickDeck() {
+    A.pickFile(function (err, d) {
+      if (err || !validDeck(d)) { alert('Not a valid vocabulary deck (expected schema adventure-vocab-deck/1).'); return; }
+      loadDeck(d);
+    });
+  }
+
+  function select(opts, val, onchange) {
+    return h('select', { onchange: function (e) { onchange(e.target.value); } },
+      opts.map(function (o) { return h('option', { value: o[0], selected: String(o[0]) === String(val) }, o[1]); }));
+  }
+
+  function filterRow(rerender) {
+    const games = [['all', 'All games']].concat(Object.keys(deck.games || {}).map(function (k) { return [k, k + ' · ' + deck.games[k]]; }));
+    return h('div', { class: 'grid' },
+      h('div', {}, h('label', {}, 'Game'), h('br'), select(games, filters.game, function (v) { filters.game = v; rerender(); })),
+      h('div', {}, h('label', {}, 'Status'), h('br'), select([['all', 'All'], ['open', 'open'], ['learning', 'learning'], ['known', 'known']], filters.status, function (v) { filters.status = v; rerender(); })),
+      h('div', {}, h('label', {}, 'Gap type'), h('br'), select([['all', 'All'], ['productive', 'productive (I could not say it)'], ['receptive', 'receptive (I did not understand it)']], filters.gap, function (v) { filters.gap = v; rerender(); })));
+  }
+
+  // ---------- start panel ----------
+  function startPanel(main) {
+    const items = filterItems();
+    const due = items.filter(isDue).length;
+    const modes = [['cards', 'Flashcards'], ['dropdown', 'Gap-fill: choose'], ['typing', 'Gap-fill: type'], ['mixed', 'Mixed']];
+    main.appendChild(h('div', { class: 'card' },
+      h('h2', {}, 'Start a session'),
+      h('div', { class: 'row' }, modes.map(function (m) {
+        return h('label', { class: 'row' }, h('input', { type: 'radio', name: 'mode', checked: S.mode === m[0], onchange: function () { S.mode = m[0]; save(); } }), m[1]);
+      })),
+      h('p', { class: 'small muted' }, 'Flashcards: words you could not say are shown as a meaning → you produce the Spanish; words you did not understand are shown in Spanish → you give the meaning. Gap-fill uses sentences with the word blanked out.'),
+      filterRow(render),
+      h('div', { class: 'row', style: 'margin-top:10px' },
+        h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.due, onchange: function (e) { S.due = e.target.checked; save(); render(); } }), 'Due words only'),
+        h('label', {}, 'Session size ', select([[6, '6'], [12, '12'], [20, '20'], [0, 'all']], S.size, function (v) { S.size = Number(v); save(); }))),
+      h('p', {}, items.length + ' words match · ' + due + ' due today'),
+      h('button', { class: 'primary', onclick: function () { startSession(); } }, 'Start')));
+    main.appendChild(h('div', { class: 'card small muted' },
+      h('b', {}, 'How progress works: '), 'each word sits in a Leitner box (1 = new/missed … 5). Correct → one box up and the next review is pushed out (1, 3, 7, 14, 30 days); wrong → back to box 1. ',
+      'This is a separate evidence channel from the game: it never marks a word “known” in your profile by itself.'));
+  }
+
+  // ---------- session ----------
+  function endSession() { if (session && session.kh) document.removeEventListener('keydown', session.kh); session = null; }
+
+  function buildTasks(items, mode) {
+    const tasks = [];
+    items.forEach(function (it) {
+      const dd = (it.exercises || []).filter(function (e) { return e.type === 'cloze-dropdown'; });
+      const ty = (it.exercises || []).filter(function (e) { return e.type === 'cloze-type'; });
+      const p = getp(it);
+      const kinds = [];
+      if (mode === 'cards') kinds.push('card');
+      else if (mode === 'dropdown') { if (dd.length) kinds.push('dropdown'); }
+      else if (mode === 'typing') { if (ty.length) kinds.push('typing'); }
+      else {
+        const pool = ['card'].concat(dd.length ? ['dropdown'] : [], ty.length ? ['typing'] : []);
+        kinds.push(pool[p.seen % pool.length]);
+      }
+      kinds.forEach(function (k) {
+        if (k === 'card') tasks.push({ item: it, kind: 'card' });
+        else if (k === 'dropdown') tasks.push({ item: it, kind: 'dropdown', ex: dd[p.seen % dd.length] });
+        else tasks.push({ item: it, kind: 'typing', ex: ty[p.seen % ty.length] });
+      });
+    });
+    return tasks;
+  }
+
+  function startSession(only) {
+    let items = only || filterItems();
+    if (!only && S.due) items = items.filter(isDue);
+    items = items.slice().sort(function (a, b) {
+      const pa = getp(a), pb = getp(b);
+      return (isDue(b) - isDue(a)) || (pa.box - pb.box) || ((b.times_missed || 0) - (a.times_missed || 0)) || a.lemma.localeCompare(b.lemma);
+    });
+    if (!only && S.size) items = items.slice(0, S.size);
+    const tasks = A.shuffle(buildTasks(items, S.mode));
+    if (!tasks.length) { alert('No matching words (or no exercises of this type). Change the filters or the mode.'); return; }
+    session = { tasks: tasks, i: 0, results: [], started: new Date().toISOString(), mode: S.mode, kh: null };
+    render();
+  }
+
+  function setKeys(fn) {
+    if (session.kh) document.removeEventListener('keydown', session.kh);
+    session.kh = function (e) { if (view === 'practice') fn(e); };
+    document.addEventListener('keydown', session.kh);
+  }
+  function inField(e) { return /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || ''); }
+
+  function record(it, kind, status, answer, t0) {
+    const p = P[it.id] || (P[it.id] = { box: 0, due: null, ok: 0, bad: 0, seen: 0 });
+    p.seen++; p.last = A.today();
+    if (status === 'ok') { p.ok++; p.box = Math.min(5, p.box + 1); p.due = A.addDays(A.today(), INTERVALS[p.box]); }
+    else if (status === 'near') { p.ok++; p.box = Math.max(1, p.box); p.due = A.addDays(A.today(), 1); }
+    else { p.bad++; p.box = 1; p.due = A.today(); }
+    const row = { item: it.id, lemma: it.lemma, mode: kind, correct: status !== 'bad', near: status === 'near', answer: answer, ms: Date.now() - t0 };
+    session.results.push(row);
+    HIST.push(Object.assign({ t: new Date().toISOString() }, row));
+    save();
+  }
+
+  function sessionView(main) {
+    if (session.i >= session.tasks.length) { summaryView(main); return; }
+    const t = session.tasks[session.i];
+    main.appendChild(h('div', { class: 'row', style: 'justify-content:space-between' },
+      h('div', { class: 'small muted' }, 'Task ' + (session.i + 1) + ' / ' + session.tasks.length),
+      h('button', { class: 'link', onclick: function () { endSession(); render(); } }, 'Quit session')));
+    main.appendChild(A.progressBar(session.i, session.tasks.length));
+    if (t.kind === 'card') cardTask(main, t);
+    else clozeTask(main, t, t.kind === 'typing');
+  }
+
+  function nextTask() { session.i++; render(); }
+
+  function metaChips(it) {
+    const p = getp(it);
+    return h('div', { class: 'small' },
+      A.chip(it.gap, it.gap), A.chip(it.status, it.status), A.chip('box ' + p.box),
+      it.gender ? A.chip(it.pos + ' · ' + it.gender) : A.chip(it.pos));
+  }
+
+  function detailsBlock(it) {
+    const fs = it.first_seen || {};
+    return h('div', { class: 'small muted' },
+      (it.contexts || []).map(function (c) { return h('div', {}, '“' + c.es + '”', c.src ? ' (' + c.src + ')' : ''); }),
+      fs.game ? h('div', {}, 'First missed: ' + fs.game + ' · ' + gameName(fs.game) + ' · turn ' + fs.turn + ' · ' + fs.how + (fs.you_wrote ? ' · you wrote: ' + fs.you_wrote : '')) : null,
+      it.variety_note ? h('div', {}, 'Variety: ' + it.variety_note) : null,
+      it.false_friend ? h('div', {}, 'False friend: ' + it.false_friend) : null,
+      it.note ? h('div', {}, it.note) : null);
+  }
+
+  // ---------- flashcard ----------
+  function cardTask(main, t) {
+    const it = t.item, receptive = it.gap === 'receptive', t0 = Date.now();
+    let revealed = false, typed = '';
+    const ctx0 = (it.contexts && it.contexts[0]) ? it.contexts[0].es : null;
+    const input = receptive ? null : h('input', { type: 'text', placeholder: 'Type it in Spanish (optional)', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', style: 'margin-top:8px;width:100%' });
+    const back = h('div', { style: 'display:none' });
+    const grades = h('div', { class: 'row', style: 'display:none;margin-top:10px' });
+    const revealBtn = h('button', { class: 'primary', onclick: reveal }, 'Reveal (space)');
+    const front = h('div', {});
+
+    if (receptive) {
+      front.appendChild(h('div', { class: 'small muted' }, 'What does this mean?'));
+      front.appendChild(h('div', { class: 'big' }, it.lemma, ' ', speakBtn(it.lemma)));
+      if (ctx0) front.appendChild(h('div', { class: 'muted', style: 'margin-top:6px' }, '“' + ctx0 + '”'));
+    } else {
+      front.appendChild(h('div', { class: 'small muted' }, 'How do you say this in Spanish?'));
+      front.appendChild(glossEls(it));
+      const blanked = ctx0 ? blankIn(ctx0, it) : null;
+      if (blanked) front.appendChild(h('div', { class: 'muted', style: 'margin-top:6px' }, '“' + blanked + '”'));
+      front.appendChild(input);
+    }
+
+    function grade(status) {
+      record(it, 'card', status, receptive ? '' : typed, t0);
+      nextTask();
+    }
+
+    function reveal() {
+      if (revealed) return;
+      revealed = true;
+      typed = input ? input.value : '';
+      revealBtn.style.display = 'none';
+      if (input) input.disabled = true;
+      let verdict = null;
+      if (input && typed.trim()) {
+        const r = A.check(typed, [it.lemma, stripArt(it.lemma).replace(/\s*\(.*\)$/, '')].concat(it.cloze_forms || []), { strict: S.strict, typo: S.typo });
+        verdict = h('div', { class: 'fb ' + (r.status === 'ok' ? 'ok' : r.status === 'near' ? 'near' : 'bad') },
+          r.status === 'ok' ? '✓ Your answer matches.' : r.status === 'near' ? '≈ Almost: check the spelling.' : (r.accentOnly ? '✗ Accent marks missing (strict accents is on).' : '✗ Not the same as the stored answer.'));
+      }
+      back.appendChild(h('div', { class: 'big' }, it.lemma, ' ', speakBtn(it.lemma)));
+      back.appendChild(metaChips(it));
+      if (verdict) back.appendChild(verdict);
+      back.appendChild(h('div', { style: 'margin:8px 0' }, glossEls(it, true)));
+      back.appendChild(detailsBlock(it));
+      back.style.display = '';
+      grades.style.display = '';
+      grades.appendChild(h('button', { class: 'bad', onclick: function () { grade('bad'); } }, '✗ Didn’t know (1)'));
+      grades.appendChild(h('button', { class: 'near', onclick: function () { grade('near'); } }, '≈ Almost (2)'));
+      grades.appendChild(h('button', { class: 'ok', onclick: function () { grade('ok'); } }, '✓ Knew it (3)'));
+      if (S.tts) A.speak(it.lemma, A.ttsLang(deck.variety));
+    }
+
+    if (input) input.addEventListener('keydown', function (e) { if (e.key === 'Enter') reveal(); });
+    setKeys(function (e) {
+      if (!revealed) { if (!inField(e) && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal(); } }
+      else if (!inField(e)) {
+        if (e.key === '1') grade('bad'); else if (e.key === '2') grade('near'); else if (e.key === '3') grade('ok');
+      }
+    });
+    main.appendChild(h('div', { class: 'card' }, metaChips(it), front, h('div', { style: 'margin-top:10px' }, revealBtn), back, grades));
+    if (input) input.focus();
+  }
+
+  // ---------- gap-fill ----------
+  function clozeTask(main, t, typing) {
+    const it = t.item, ex = t.ex, t0 = Date.now();
+    let done = false;
+    const answers = typing ? (ex.accepted || [ex.answer]) : [ex.answer];
+    let ctl;
+    if (typing) ctl = h('input', { type: 'text', size: Math.max(7, answers[0].length + 2), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+    else ctl = h('select', {}, h('option', { value: '' }, '…'), A.shuffle(ex.options.slice()).map(function (o) { return h('option', { value: o }, o); }));
+    const fb = h('div');
+    const checkBtn = h('button', { class: 'primary', onclick: check }, 'Check');
+
+    function check() {
+      if (done) return;
+      const v = ctl.value;
+      if (!String(v).trim()) return;
+      done = true; ctl.disabled = true; checkBtn.style.display = 'none';
+      let status, extra = null;
+      if (typing) {
+        const r = A.check(v, answers, { strict: S.strict, typo: S.typo });
+        status = r.status === 'empty' ? 'bad' : r.status;
+        if (r.accentOnly) extra = 'Accent marks missing (strict accents is on).';
+        else if (status === 'ok' && !S.strict && A.norm(v, true) !== A.norm(r.matched, true)) extra = 'With accents: ' + r.matched;
+        if (status === 'near') extra = 'Check the spelling: ' + r.matched;
+      } else status = v === ex.answer ? 'ok' : 'bad';
+      record(it, typing ? 'cloze-type' : 'cloze-dropdown', status, v, t0);
+      const full = ex.text.replace('___', answers[0]);
+      fb.appendChild(h('div', { class: 'fb ' + status },
+        h('b', {}, status === 'ok' ? '✓ Correct' : status === 'near' ? '≈ Almost' : '✗ Not quite'),
+        status === 'bad' ? h('div', {}, 'Answer: ' + (answers.length > 1 ? answers.join(' / ') : answers[0])) : null,
+        extra ? h('div', { class: 'small' }, extra) : null,
+        h('div', { style: 'margin-top:6px' }, full, ' ', speakBtn(full)),
+        h('div', { class: 'small', style: 'margin-top:6px' }, h('b', {}, it.lemma), ' = ', glossShort(it))));
+      fb.appendChild(h('div', { style: 'margin-top:10px' }, h('button', { class: 'primary', onclick: nextTask }, 'Next (Enter)')));
+      if (S.tts) A.speak(full, A.ttsLang(deck.variety));
+    }
+
+    ctl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+    setKeys(function (e) { if (done && !inField(e) && e.key === 'Enter') { e.preventDefault(); nextTask(); } });
+    main.appendChild(h('div', { class: 'card' },
+      metaChips(it),
+      h('div', { class: 'small muted' }, typing ? 'Type the missing word or phrase.' : 'Choose the word or phrase that fits.'),
+      h('div', { class: 'sentence' }, A.cloze(ex.text, ctl)),
+      h('div', { class: 'small muted' }, 'Meaning: ' + glossShort(it) + (ex.hint ? ' · hint: ' + ex.hint : '')),
+      h('div', { style: 'margin-top:8px' }, checkBtn), fb));
+    ctl.focus();
+  }
+
+  // ---------- summary ----------
+  function summaryView(main) {
+    const r = session.results;
+    const ok = r.filter(function (x) { return x.correct && !x.near; }).length;
+    const near = r.filter(function (x) { return x.near; }).length;
+    const bad = r.filter(function (x) { return !x.correct; });
+    const sessionInfo = { mode: session.mode, started: session.started, ended: new Date().toISOString(), size: r.length };
+    main.appendChild(h('div', { class: 'card' },
+      h('h2', {}, 'Session complete'),
+      h('p', { class: 'big' }, (ok + near) + ' / ' + r.length + ' correct'),
+      h('p', { class: 'muted' }, ok + ' correct · ' + near + ' almost · ' + bad.length + ' missed'),
+      bad.length ? h('div', {}, h('h3', {}, 'To review'), bad.map(function (x) {
+        const it = deck.items.filter(function (i) { return i.id === x.item; })[0];
+        return h('div', {}, h('b', {}, x.lemma), ' — ', it ? glossShort(it) : '');
+      })) : h('p', {}, 'Nothing missed. 🎉'),
+      h('div', { class: 'row', style: 'margin-top:12px' },
+        h('button', { class: 'primary', onclick: function () { A.download('vocab-results-' + A.today() + '.json', A.exportObj(deck, 'vocab', sessionInfo, r)); } }, 'Export results (JSON)'),
+        h('button', { onclick: function (e) { const b = e.target; A.copy(JSON.stringify(A.exportObj(deck, 'vocab', sessionInfo, r), null, 2), function (okc) { b.textContent = okc ? 'Copied ✓' : 'Copy failed'; }); } }, 'Copy JSON'),
+        bad.length ? h('button', { onclick: function () {
+          const ids = {}; bad.forEach(function (x) { ids[x.item] = true; });
+          const keep = deck.items.filter(function (i) { return ids[i.id]; });
+          endSession(); startSession(keep);
+        } }, 'Practice the misses') : null,
+        h('button', { onclick: function () { endSession(); render(); } }, 'Back'))));
+  }
+
+  // ---------- word list ----------
+  function listView(main) {
+    const items = filterItems();
+    main.appendChild(h('div', { class: 'card' }, filterRow(render)));
+    main.appendChild(h('div', { class: 'card', style: 'overflow-x:auto' },
+      h('table', {},
+        h('thead', {}, h('tr', {}, ['Word', 'Meaning', 'Gap', 'Status', 'Box', 'Due', '✓/✗'].map(function (c) { return h('th', {}, c); }))),
+        h('tbody', {}, items.map(function (it) {
+          const p = getp(it);
+          return h('tr', {},
+            h('td', {}, h('details', {}, h('summary', {}, h('b', {}, it.lemma)), detailsBlock(it)), speakBtn(it.lemma)),
+            h('td', {}, glossShort(it)), h('td', {}, A.chip(it.gap, it.gap)), h('td', {}, A.chip(it.status, it.status)),
+            h('td', {}, String(p.box)), h('td', {}, p.due ? (p.due <= A.today() ? 'due' : p.due) : 'new'), h('td', {}, p.ok + '/' + p.bad));
+        })))));
+  }
+
+  // ---------- settings ----------
+  function settingsView(main) {
+    main.appendChild(h('div', { class: 'card' },
+      h('h2', {}, 'Settings'),
+      h('div', { class: 'grid' },
+        h('div', {}, h('label', {}, 'Meaning language'), h('br'),
+          select([['en', 'English'], ['ru', 'Русский'], ['de', 'Deutsch'], ['all', 'All three']], S.gloss, function (v) { S.gloss = v; save(); })),
+        h('div', {}, h('label', {}, 'Session size'), h('br'), select([[6, '6'], [12, '12'], [20, '20'], [0, 'all']], S.size, function (v) { S.size = Number(v); save(); }))),
+      h('p', {}, h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.strict, onchange: function (e) { S.strict = e.target.checked; save(); } }), 'Strict accents (missing accents, ñ and ¿¡ count as mistakes in typed answers)')),
+      h('p', {}, h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.typo, onchange: function (e) { S.typo = e.target.checked; save(); } }), 'Typo tolerance (one wrong letter in words of 5+ letters is “almost”)')),
+      h('p', {}, h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.tts, onchange: function (e) { S.tts = e.target.checked; save(); } }), 'Read answers aloud (browser speech, voice: ' + A.ttsLang(deck.variety) + ')'))));
+    main.appendChild(h('div', { class: 'card' },
+      h('h2', {}, 'Data'),
+      h('div', { class: 'row' },
+        h('button', { onclick: pickDeck }, 'Load deck file…'),
+        h('button', { onclick: function () { loadDeck(EMBEDDED_DECK); } }, 'Reload embedded sample deck'),
+        h('button', { onclick: function () { A.download('vocab-results-all-' + A.today() + '.json', A.exportObj(deck, 'vocab', { mode: 'history', size: HIST.length }, HIST)); } }, 'Export all stored results'),
+        h('button', { class: 'bad', onclick: function () { if (confirm('Delete all progress for this deck in this browser?')) { store.del(); loadDeck(deck); } } }, 'Reset progress')),
+      h('p', { class: 'small muted' }, 'You can also drag a deck .json file onto this page. Decks are produced from your player folder after a game; this one is a hand-built sample.')));
+  }
+
+  A.dropFiles(function (err, d) {
+    if (err || !validDeck(d)) { alert('Not a valid vocabulary deck.'); return; }
+    loadDeck(d);
+  });
+  loadDeck(EMBEDDED_DECK);
+})();
+
+</script>
+</body>
+</html>
