@@ -1,0 +1,265 @@
+{
+  "schema": "adventure-vocab-deck/1",
+  "sample": true,
+  "note": "SAMPLE deck for design review. Built by hand from the vocabulary of the three simulated games of the synthetic learner sim-ru-b1 (Adventure/Players/sim-ru-b1/es/vocabulary.md). Exercise sentences are authored, not copied from the learner.",
+  "player": "sim-ru-b1",
+  "lang": "es",
+  "variety": "latam-neutral",
+  "built": "2026-11-15",
+  "glosses": ["en", "ru", "de"],
+  "games": {
+    "G1": "convenience-store-twist",
+    "G2": "escape-room",
+    "G3": "detective-interviews"
+  },
+  "items": [
+    {
+      "id": "v-la-cesta", "lemma": "la cesta", "pos": "noun", "gender": "f",
+      "gloss": {"en": "basket", "ru": "корзина", "de": "Korb"},
+      "gap": "productive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G1", "turn": 1, "how": "unknown", "you_wrote": "Voy a tomar una [basket]"},
+      "contexts": [{"es": "Tomas una cesta de la pila junto a la entrada.", "src": "GM narration, G1 T01"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Pongo la salsa y el pan en la ___ antes de ir a la caja.", "answer": "cesta", "options": ["cesta", "tapa", "rueda", "vitrina"]},
+        {"type": "cloze-type", "text": "Tomas una ___ de la pila junto a la entrada.", "accepted": ["cesta", "canasta"]}
+      ]
+    },
+    {
+      "id": "v-en-efectivo", "lemma": "en efectivo", "pos": "phrase",
+      "gloss": {"en": "in cash", "ru": "наличными", "de": "bar"},
+      "gap": "productive", "status": "open", "times_missed": 1,
+      "first_seen": {"game": "G1", "turn": 9, "how": "unknown", "you_wrote": "I only have twenty euros in cash"},
+      "contexts": [{"es": "Hoy solo se puede pagar en efectivo: el terminal está averiado.", "src": "sign at the shop door, G1 T00"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "El terminal no funciona: hoy solo se puede pagar ___.", "answer": "en efectivo", "options": ["en efectivo", "con tarjeta", "por correo", "a plazos"]},
+        {"type": "cloze-type", "text": "No tengo tarjeta. ¿Puedo pagar ___?", "accepted": ["en efectivo", "al contado"]}
+      ]
+    },
+    {
+      "id": "v-funcionar", "lemma": "funcionar", "pos": "verb",
+      "gloss": {"en": "to work (a device)", "ru": "работать (о технике)", "de": "funktionieren"},
+      "gap": "productive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G1", "turn": 9, "how": "unknown", "you_wrote": "the terminal is not [working]"},
+      "contexts": [{"es": "En esta casa los celulares no funcionan.", "src": "Don Aurelio, G2 T01"}],
+      "cloze_forms": ["funciona", "funcionan"],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "El terminal de la tarjeta no ___ hoy.", "answer": "funciona", "options": ["funciona", "trabaja", "maneja", "juega"]},
+        {"type": "cloze-type", "text": "Mi celular no ___ aquí; no hay señal.", "accepted": ["funciona"]}
+      ]
+    },
+    {
+      "id": "v-pagar-con-el-celular", "lemma": "pagar con el celular", "pos": "phrase",
+      "gloss": {"en": "to pay by phone", "ru": "платить телефоном", "de": "mit dem Handy bezahlen"},
+      "gap": "productive", "status": "open", "times_missed": 1,
+      "first_seen": {"game": "G1", "turn": 9, "how": "unknown", "you_wrote": "Can I [pay with my phone]"},
+      "contexts": [{"es": "Don Manuel acepta que el cliente pague con el celular.", "src": "authored"}],
+      "variety_note": "celular (Latin America) · móvil (Spain)",
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Don Manuel acepta que el cliente pague ___ el celular.", "answer": "con", "options": ["con", "en", "por", "de"]},
+        {"type": "cloze-type", "text": "¿Puedo pagar con el ___?", "accepted": ["celular", "móvil", "teléfono"]}
+      ]
+    },
+    {
+      "id": "v-la-tienda", "lemma": "la tienda", "pos": "noun", "gender": "f",
+      "gloss": {"en": "shop", "ru": "магазин", "de": "Laden"},
+      "gap": "productive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G1", "turn": 1, "how": "error", "you_wrote": "el tienda cierra tambien"},
+      "contexts": [{"es": "La tienda cierra a las diez y Rosa nunca se queda ni un minuto más.", "src": "GM narration, G1 T01"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "___ tienda cierra a las diez.", "answer": "La", "options": ["La", "El", "Lo", "Un"]},
+        {"type": "cloze-type", "text": "Rosa trabaja en la caja de la ___ Aurora.", "accepted": ["tienda"]}
+      ]
+    },
+    {
+      "id": "v-la-lechuga", "lemma": "la lechuga", "pos": "noun", "gender": "f",
+      "gloss": {"en": "lettuce", "ru": "салат (латук)", "de": "Kopfsalat"},
+      "gap": "productive", "status": "open", "times_missed": 1,
+      "first_seen": {"game": "G1", "turn": 5, "how": "error", "you_wrote": "un lechuga"},
+      "contexts": [{"es": "Para la ensalada necesito una lechuga y tres tomates.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Necesito ___ lechuga y tres tomates.", "answer": "una", "options": ["una", "un", "unos", "uno"]},
+        {"type": "cloze-type", "text": "Para la ensalada compro tres tomates y una ___.", "accepted": ["lechuga"]}
+      ]
+    },
+    {
+      "id": "v-el-problema", "lemma": "el problema", "pos": "noun", "gender": "m",
+      "gloss": {"en": "problem", "ru": "проблема", "de": "Problem"},
+      "gap": "productive", "status": "open", "times_missed": 1,
+      "first_seen": {"game": "G1", "turn": 10, "how": "error", "you_wrote": "la problema"},
+      "contexts": [{"es": "Tengo un problema: el terminal no funciona.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Tengo ___ problema con la tarjeta.", "answer": "un", "options": ["un", "una", "unos", "unas"]},
+        {"type": "cloze-type", "text": "Tengo un ___: el terminal no funciona.", "accepted": ["problema"]}
+      ]
+    },
+    {
+      "id": "v-la-gente", "lemma": "la gente", "pos": "noun", "gender": "f",
+      "gloss": {"en": "people", "ru": "люди", "de": "Leute"},
+      "gap": "productive", "status": "open", "times_missed": 1,
+      "first_seen": {"game": "G1", "turn": 8, "how": "error", "you_wrote": "mucho gente"},
+      "contexts": [{"es": "Va a venir mucha gente a la fiesta.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Va a venir ___ gente a la fiesta.", "answer": "mucha", "options": ["mucha", "mucho", "muchos", "muchas"]},
+        {"type": "cloze-type", "text": "En la tienda no había ___.", "accepted": ["gente"]}
+      ]
+    },
+    {
+      "id": "v-en-realidad", "lemma": "en realidad", "pos": "adverb phrase",
+      "gloss": {"en": "actually, in fact", "ru": "на самом деле", "de": "tatsächlich"},
+      "gap": "productive", "status": "open", "times_missed": 1,
+      "first_seen": {"game": "G1", "turn": 11, "how": "error", "you_wrote": "actualmente me ha cobrado dos ochenta"},
+      "false_friend": "actualmente = currently (≠ actually)",
+      "contexts": [{"es": "Parecía barato, pero en realidad me cobró tres euros más.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Dani dijo que costaba dos euros, pero ___ me cobró tres.", "answer": "en realidad", "options": ["en realidad", "actualmente", "antiguamente", "recientemente"]},
+        {"type": "cloze-type", "text": "Parecía barato, pero ___ me cobró tres euros más.", "accepted": ["en realidad", "de hecho"]}
+      ]
+    },
+    {
+      "id": "v-el-reloj", "lemma": "el reloj", "pos": "noun", "gender": "m",
+      "gloss": {"en": "clock, watch", "ru": "часы", "de": "Uhr"},
+      "gap": "productive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G2", "turn": 1, "how": "error", "you_wrote": "La reloj esta en la esquina"},
+      "contexts": [{"es": "Un reloj de pie muy alto marca las doce menos cinco.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "___ reloj de pie marca las doce menos cinco.", "answer": "El", "options": ["El", "La", "Los", "Las"]},
+        {"type": "cloze-type", "text": "Levanto la tapa del ___ de bolsillo.", "accepted": ["reloj"]}
+      ]
+    },
+    {
+      "id": "v-tirar-de", "lemma": "tirar de", "pos": "verb + preposition",
+      "gloss": {"en": "to pull", "ru": "тянуть, тащить", "de": "ziehen (an etwas)"},
+      "gap": "receptive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G2", "turn": 3, "how": "lookup", "you_wrote": "?(tirar de)"},
+      "contexts": [{"es": "Tira de la cuerda, no la empujes.", "src": "?-answer, G2 E03.1"}],
+      "cloze_forms": ["tirar", "tira", "tiro"],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Para abrirla, tienes que ___ de la compuerta.", "answer": "tirar", "options": ["tirar", "empujar", "girar", "tocar"]},
+        {"type": "cloze-type", "text": "Tienes que ___ de la puerta para abrirla.", "accepted": ["tirar"]}
+      ]
+    },
+    {
+      "id": "v-la-tapa", "lemma": "la tapa", "pos": "noun", "gender": "f",
+      "gloss": {"en": "lid, cover", "ru": "крышка", "de": "Deckel"},
+      "gap": "productive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G2", "turn": 6, "how": "unknown", "you_wrote": "Abro la [крышка] del reloj de bolsillo"},
+      "contexts": [{"es": "Levanto la tapa del reloj de bolsillo y veo un número.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Levanto la ___ del reloj de bolsillo y veo un número.", "answer": "tapa", "options": ["tapa", "rueda", "repisa", "vitrina"]},
+        {"type": "cloze-type", "text": "Abre la ___ de la caja con cuidado.", "accepted": ["tapa"]}
+      ]
+    },
+    {
+      "id": "v-la-repisa", "lemma": "la repisa", "pos": "noun", "gender": "f",
+      "gloss": {"en": "shelf, ledge", "ru": "полка", "de": "Regal"},
+      "gap": "receptive", "status": "open", "times_missed": 1,
+      "first_seen": {"game": "G2", "turn": 10, "how": "lookup", "you_wrote": "?(repisa)"},
+      "contexts": [{"es": "Detrás de la compuerta solo ves una repisa de madera, vacía.", "src": "GM narration, G2 T03"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "La compuerta tiene detrás una ___ de madera, vacía.", "answer": "repisa", "options": ["repisa", "rueda", "tarjeta", "llave"]},
+        {"type": "cloze-type", "text": "Pongo el libro en la ___ de la pared.", "accepted": ["repisa", "estantería"]}
+      ]
+    },
+    {
+      "id": "v-de-izquierda-a-derecha", "lemma": "de izquierda a derecha", "pos": "phrase",
+      "gloss": {"en": "from left to right", "ru": "слева направо", "de": "von links nach rechts"},
+      "gap": "productive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G2", "turn": 10, "how": "unknown", "you_wrote": "léelo [from left to right]"},
+      "contexts": [{"es": "Lee los símbolos del panel de izquierda a derecha, por favor.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Lee el panel de izquierda ___ derecha.", "answer": "a", "options": ["a", "hasta", "en", "por"]},
+        {"type": "cloze-type", "text": "Lee los símbolos del panel ___, por favor.", "accepted": ["de izquierda a derecha"], "hint": "normal reading direction"}
+      ]
+    },
+    {
+      "id": "v-la-vitrina", "lemma": "la vitrina", "pos": "noun", "gender": "f",
+      "gloss": {"en": "display case", "ru": "витрина", "de": "Vitrine"},
+      "gap": "receptive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G3", "turn": 2, "how": "lookup", "you_wrote": "?(la vitrina)"},
+      "contexts": [{"es": "El cuadro estaba dentro de una vitrina cerrada con llave.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "El cuadro estaba dentro de una ___ cerrada con llave.", "answer": "vitrina", "options": ["vitrina", "rueda", "cesta", "tapa"]},
+        {"type": "cloze-type", "text": "Nadie tocó la ___ donde estaba el collar.", "accepted": ["vitrina"]}
+      ]
+    },
+    {
+      "id": "v-la-coartada", "lemma": "la coartada", "pos": "noun", "gender": "f",
+      "gloss": {"en": "alibi", "ru": "алиби", "de": "Alibi"},
+      "gap": "receptive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G3", "turn": 4, "how": "lookup", "you_wrote": "?(coartada)"},
+      "contexts": [{"es": "¿Dónde estaba usted a las nueve? Necesito conocer su coartada.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "¿Dónde estaba usted a las nueve? Necesito conocer su ___.", "answer": "coartada", "options": ["coartada", "cerradura", "repisa", "huella"]},
+        {"type": "cloze-type", "text": "El guardia tiene una buena ___: estaba con el chef.", "accepted": ["coartada"]}
+      ]
+    },
+    {
+      "id": "v-hace-un-rato", "lemma": "hace un rato", "pos": "phrase (time)",
+      "gloss": {"en": "a while ago", "ru": "некоторое время назад", "de": "vor einer Weile"},
+      "gap": "receptive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G3", "turn": 4, "how": "lookup", "you_wrote": "?(hace un rato)"},
+      "contexts": [{"es": "Marcos salió hace un rato y todavía no ha vuelto.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Marcos salió ___ y todavía no ha vuelto.", "answer": "hace un rato", "options": ["hace un rato", "dentro de un rato", "desde un rato", "para un rato"]},
+        {"type": "cloze-type", "text": "No lo vi ahora: salió ___.", "accepted": ["hace un rato"]}
+      ]
+    },
+    {
+      "id": "v-el-testigo", "lemma": "el testigo", "pos": "noun", "gender": "m/f",
+      "gloss": {"en": "witness", "ru": "свидетель", "de": "Zeuge"},
+      "gap": "productive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G3", "turn": 5, "how": "unknown", "you_wrote": "Hay algun [witness] que lo vio?"},
+      "contexts": [{"es": "¿Hay algún testigo que lo viera?", "src": "authored"}],
+      "note": "testigo is common-gender: el testigo / la testigo",
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "¿Hay algún ___ que vio al guardia?", "answer": "testigo", "options": ["testigo", "huella", "coartada", "vitrina"]},
+        {"type": "cloze-type", "text": "Ningún ___ vio salir al ladrón.", "accepted": ["testigo"]}
+      ]
+    },
+    {
+      "id": "v-la-huella", "lemma": "la huella (dactilar)", "pos": "noun", "gender": "f",
+      "gloss": {"en": "fingerprint", "ru": "отпечаток пальца", "de": "Fingerabdruck"},
+      "gap": "productive", "status": "open", "times_missed": 1,
+      "first_seen": {"game": "G3", "turn": 7, "how": "unknown", "you_wrote": "busco [fingerprints] en el cristal"},
+      "contexts": [{"es": "Marcos busca una huella dactilar en el cristal.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Marcos busca una ___ dactilar en el cristal.", "answer": "huella", "options": ["huella", "coartada", "vitrina", "cerradura"]},
+        {"type": "cloze-type", "text": "En el cristal no había ninguna ___.", "accepted": ["huella"]}
+      ]
+    },
+    {
+      "id": "v-exactamente", "lemma": "exactamente", "pos": "adverb",
+      "gloss": {"en": "exactly", "ru": "точно", "de": "genau"},
+      "gap": "productive", "status": "open", "times_missed": 1,
+      "first_seen": {"game": "G3", "turn": 9, "how": "unknown", "you_wrote": "Fue [точно] a las diez menos veinte"},
+      "contexts": [{"es": "No fue a las diez más o menos: fue exactamente a las diez menos veinte.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "No fue a las diez más o menos: fue ___ a las diez menos veinte.", "answer": "exactamente", "options": ["exactamente", "aproximadamente", "casi", "quizás"]},
+        {"type": "cloze-type", "text": "Fue ___ a las diez menos veinte, ni un minuto más.", "accepted": ["exactamente"]}
+      ]
+    },
+    {
+      "id": "v-a-eso-de", "lemma": "a eso de", "pos": "phrase (time)",
+      "gloss": {"en": "at about, around (time)", "ru": "около, примерно", "de": "gegen, ungefähr"},
+      "gap": "receptive", "status": "learning", "times_missed": 1,
+      "first_seen": {"game": "G3", "turn": 10, "how": "lookup", "you_wrote": "?(a eso de)"},
+      "contexts": [{"es": "Vi al guardia a eso de las nueve y media.", "src": "authored"}],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Vi al guardia ___ las nueve y media.", "answer": "a eso de", "options": ["a eso de", "desde hace", "hasta que", "en vez de"]},
+        {"type": "cloze-type", "text": "Llegué ___ las diez, más o menos.", "accepted": ["a eso de"]}
+      ]
+    },
+    {
+      "id": "v-mentir", "lemma": "mentir (mintió)", "pos": "verb (e→ie / e→i)",
+      "gloss": {"en": "to lie (tell a lie)", "ru": "лгать", "de": "lügen"},
+      "gap": "productive", "status": "open", "times_missed": 1,
+      "first_seen": {"game": "G3", "turn": 13, "how": "unknown", "you_wrote": "así que Aurelio [lied]"},
+      "contexts": [{"es": "Ayer el guardia mintió sobre la hora.", "src": "authored"}],
+      "cloze_forms": ["mintió", "miente"],
+      "exercises": [
+        {"type": "cloze-dropdown", "text": "Ayer el guardia ___ sobre la hora.", "answer": "mintió", "options": ["mintió", "mentió", "mentiró", "mentó"]},
+        {"type": "cloze-type", "text": "Ayer el guardia ___ sobre la hora. (mentir, pretérito)", "accepted": ["mintió"]}
+      ]
+    }
+  ]
+}

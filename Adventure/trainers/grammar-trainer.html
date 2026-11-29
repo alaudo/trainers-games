@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- PageManager.js -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adventure — grammar trainer</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f4f6fb;--card:#ffffff;--ink:#1c2333;--muted:#667085;--line:#dfe3ee;--accent:#2563eb;--accent-ink:#ffffff;--ok:#14733a;--okbg:#e5f6ec;--bad:#b42318;--badbg:#fdecea;--near:#9a5b00;--nearbg:#fff3dc;--chip:#eaf0ff;--warn:#fff8e1}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1320;--card:#171f30;--ink:#e8ecf6;--muted:#9aa6bd;--line:#2a3550;--accent:#7aa2ff;--accent-ink:#0b1020;--ok:#6ee7a0;--okbg:#12281c;--bad:#ff9a90;--badbg:#341a18;--near:#ffc266;--nearbg:#33270f;--chip:#212c47;--warn:#2d2711}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+#app{max-width:880px;margin:0 auto;padding:12px 14px 60px}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.1rem;margin:18px 0 8px}
+h3{font-size:1rem;margin:14px 0 6px}
+.top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:6px 0 10px}
+.sub{color:var(--muted);font-size:.88rem}
+.banner{background:var(--warn);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.9rem}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label{font-size:.9rem;color:var(--muted)}
+select,input[type=text],textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px;max-width:100%}
+input[type=text]{min-width:8ch}
+textarea{width:100%}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+button.bad{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+button.near{background:var(--nearbg);color:var(--near);border-color:var(--near)}
+button:disabled{opacity:.55;cursor:default}
+button.link{border:none;background:none;color:var(--accent);padding:2px 4px;text-decoration:underline}
+.chip{display:inline-block;padding:1px 9px;border-radius:999px;background:var(--chip);font-size:.78rem;margin-right:4px;white-space:nowrap}
+.chip.gap,.chip.open{background:var(--badbg);color:var(--bad)}
+.chip.shaky,.chip.learning{background:var(--nearbg);color:var(--near)}
+.chip.solid,.chip.known{background:var(--okbg);color:var(--ok)}
+.chip.tentative{background:var(--chip);color:var(--muted)}
+.big{font-size:1.9rem;font-weight:600;line-height:1.25}
+.gloss{font-size:1.15rem}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.sentence{font-size:1.15rem;line-height:2}
+.sentence select,.sentence input{font-size:1.05rem}
+.fb{border-radius:10px;padding:10px 12px;margin-top:10px;border:1px solid var(--line)}
+.fb.ok{background:var(--okbg);border-color:var(--ok)}
+.fb.near{background:var(--nearbg);border-color:var(--near)}
+.fb.bad{background:var(--badbg);border-color:var(--bad)}
+.progress{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}
+.progress>div{height:100%;background:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.recent{font-family:ui-monospace,Consolas,monospace;letter-spacing:1px}
+details{margin:6px 0}
+summary{cursor:pointer}
+.ex{display:inline-block;margin:2px 0}
+.footer{margin-top:24px;color:var(--muted);font-size:.8rem}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:.8rem;background:var(--card)}
+@media (max-width:520px){.big{font-size:1.5rem}#app{padding:8px 10px 50px}}
+
+</style>
+</head>
+<body>
+<div id="app"><noscript>This trainer needs JavaScript.</noscript></div>
+<script>
+'use strict';
+window.A = (function () {
+  const A = {};
+
+  A.add = function (el, c) {
+    if (c === null || c === undefined || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { A.add(el, x); }); return; }
+    el.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+  };
+
+  // Tiny DOM builder. Never uses innerHTML, so deck content cannot inject markup.
+  A.h = function (tag, attrs) {
+    const el = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        const v = attrs[k];
+        if (v === null || v === undefined || v === false) return;
+        if (k === 'class') el.className = v;
+        else if (k === 'text') el.textContent = v;
+        else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+        else if (k === 'value') el.value = v;
+        else if (k === 'checked' || k === 'disabled' || k === 'selected') el[k] = true;
+        else el.setAttribute(k, v === true ? '' : v);
+      });
+    }
+    for (let i = 2; i < arguments.length; i++) A.add(el, arguments[i]);
+    return el;
+  };
+
+  A.clear = function (el) { while (el.firstChild) el.removeChild(el.firstChild); return el; };
+
+  A.chip = function (text, cls) { return A.h('span', { class: 'chip ' + (cls || '') }, text); };
+
+  A.shuffle = function (arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  };
+
+  A.today = function () {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  A.addDays = function (iso, n) {
+    const p = iso.split('-').map(Number);
+    const d = new Date(p[0], p[1] - 1, p[2] + n);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+
+  // Normalisation for answer checking. Lenient (default): accents, n-tilde, umlauts, inverted marks and punctuation are ignored.
+  A.norm = function (s, strict) {
+    s = String(s === null || s === undefined ? '' : s).normalize('NFC').toLowerCase();
+    s = s.replace(/[¿¡?!.,;:"“”'’«»()…\[\]]/g, ' ');
+    if (!strict) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return s.replace(/\s+/g, ' ').trim();
+  };
+
+  A.lev = function (a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    let prev = [], cur = [];
+    for (let j = 0; j <= b.length; j++) prev[j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  };
+
+  // status: ok | near (typo tolerated) | bad | empty ; accentOnly=true when only accents/n-tilde differ (strict mode)
+  A.check = function (answer, accepted, o) {
+    o = o || {};
+    const strict = !!o.strict;
+    const typo = o.typo !== false;
+    const a = A.norm(answer, strict);
+    if (!a) return { status: 'empty' };
+    const acc = accepted.map(function (x) { return A.norm(x, strict); });
+    const i = acc.indexOf(a);
+    if (i >= 0) return { status: 'ok', matched: accepted[i] };
+    const la = A.norm(answer, false);
+    const lacc = accepted.map(function (x) { return A.norm(x, false); });
+    if (strict && lacc.indexOf(la) >= 0) return { status: 'bad', accentOnly: true, matched: accepted[lacc.indexOf(la)] };
+    if (typo) {
+      let best = 1e9, bi = 0;
+      lacc.forEach(function (x, k) { const d = A.lev(la, x); if (d < best) { best = d; bi = k; } });
+      const len = lacc[bi].length;
+      const allow = len <= 4 ? 0 : (len <= 9 ? 1 : 2);
+      if (best <= allow) return { status: 'near', matched: accepted[bi] };
+    }
+    return { status: 'bad', matched: accepted[0] };
+  };
+
+  // Returns [textBefore, control, textAfter] for a sentence that contains ___
+  A.cloze = function (text, ctl) {
+    const i = text.indexOf('___');
+    if (i < 0) return [text, ' ', ctl];
+    return [text.slice(0, i), ctl, text.slice(i + 3)];
+  };
+
+  A.store = function (key) {
+    return {
+      get: function () { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } },
+      set: function (v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } },
+      del: function () { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } }
+    };
+  };
+
+  A.download = function (name, obj) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = A.h('a', { href: url, download: name });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+  };
+
+  A.copy = function (text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else {
+      const t = A.h('textarea', { value: text });
+      document.body.appendChild(t); t.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(t); done(ok);
+    }
+  };
+
+  A.speak = function (text, lang) {
+    if (!('speechSynthesis' in window)) return false;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    const want = lang.toLowerCase();
+    const voices = speechSynthesis.getVoices().filter(function (v) { return v.lang && v.lang.replace('_', '-').toLowerCase().indexOf(want.slice(0, 2)) === 0; });
+    const exact = voices.filter(function (v) { return v.lang.replace('_', '-').toLowerCase() === want; })[0];
+    if (exact || voices[0]) u.voice = exact || voices[0];
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    return true;
+  };
+  A.ttsLang = function (variety) { return variety === 'spain' ? 'es-ES' : 'es-MX'; };
+
+  A.pickFile = function (cb) {
+    const inp = A.h('input', { type: 'file', accept: '.json,application/json' });
+    inp.addEventListener('change', function () {
+      const f = inp.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = function () { let d; try { d = JSON.parse(r.result); } catch (e) { cb(e); return; } cb(null, d); };
+      r.readAsText(f);
+    });
+    inp.click();
+  };
+
+  A.dropFiles = function (cb) {
+    window.addEventListener('dragover', function (e) { e.preventDefault(); });
+    window.addEventListener('drop', function (e) {
+      e.preventDefault();
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = function () { let d; try { d = JSON.parse(r.result); } catch (err) { cb(err); return; } cb(null, d); };
+      r.readAsText(f);
+    });
+  };
+
+  A.tabs = function (items, current, onSelect) {
+    return A.h('div', { class: 'tabs', role: 'tablist' }, items.map(function (t) {
+      return A.h('button', { class: 'tab', role: 'tab', 'aria-selected': String(t.id === current), onclick: function () { onSelect(t.id); } }, t.label);
+    }));
+  };
+
+  A.progressBar = function (done, total) {
+    const pct = total ? Math.round(100 * done / total) : 0;
+    return A.h('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100' },
+      A.h('div', { style: 'width:' + pct + '%' }));
+  };
+
+  A.exportObj = function (deck, kind, session, results) {
+    return {
+      schema: 'adventure-trainer-results/1',
+      player: deck.player, lang: deck.lang, deck: kind, deck_built: deck.built, sample: !!deck.sample,
+      exported: new Date().toISOString(), session: session, results: results
+    };
+  };
+
+  A.escapeRe = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+
+  return A;
+})();
+
+</script>
+<script>
+const EMBEDDED_DECK = {"schema": "adventure-grammar-deck/1", "sample": true, "note": "SAMPLE deck for design review. Built by hand from the grammar profile and the logged errors of the synthetic learner sim-ru-b1 (Adventure/Players/sim-ru-b1/es/grammar.md). Rule texts and exercises are authored; 'fix' exercises with origin 'own_error' are the learner's real (simulated) mistakes.", "player": "sim-ru-b1", "lang": "es", "variety": "latam-neutral", "built": "2026-11-15", "explain_langs": ["es", "en"], "games": {"G1": "convenience-store-twist", "G2": "escape-room", "G3": "detective-interviews"}, "items": [{"id": "ES-IMP-NEG", "element": "Negative imperative", "level": "A2", "status": "gap", "est_level": "<A1", "recent": "✗✓✗", "counts": {"ok": 1, "err": 2, "avoided": 0}, "card": {"rule": {"es": "El imperativo negativo usa las formas del presente de subjuntivo: no hables, no comas, no vayas, no presiones; con usted: no hable, no toque. Los pronombres van delante del verbo: no lo toques.", "en": "The negative imperative uses present-subjunctive forms: no hables, no comas, no vayas, no presiones; with usted: no hable, no toque. Pronouns go before the verb: no lo toques."}, "examples": [{"es": "No presiones ese botón, Lucía.", "en": "Don't press that button, Lucía."}, {"es": "Señor, no toque la vitrina, por favor.", "en": "Sir, please don't touch the display case."}], "l1": {"code": "—", "note": "No catalogue entry yet. In Russian the negative imperative keeps the ordinary imperative form (не нажимай); Spanish switches to the subjunctive forms."}}, "own_errors": [{"wrote": "No presiona otro botón", "fix": ["No presiones otro botón"], "game": "G2", "turn": 7}, {"wrote": "no hablas tan fuerte", "fix": ["no hables tan fuerte"], "game": "G2", "turn": 11}], "exercises": [{"type": "fix", "prompt": "No presiona otro botón, Lucía.", "accepted": ["No presiones otro botón, Lucía."], "origin": "own_error", "note": {"es": "Con tú, el imperativo negativo es el subjuntivo: presionar → no presiones.", "en": "With tú, the negative imperative is the subjunctive: presionar → no presiones."}}, {"type": "fix", "prompt": "Lucía, no hablas tan fuerte.", "accepted": ["Lucía, no hables tan fuerte."], "origin": "own_error", "note": {"es": "hablar → no hables (no hablas es un presente, no una orden).", "en": "hablar → no hables (no hablas is a present-tense statement, not a command)."}}, {"type": "gap-dropdown", "text": "No ___ el botón del gato, Lucía.", "options": ["presiones", "presionas", "presiona", "presionar"], "answer": "presiones", "note": {"es": "Orden negativa con tú: no + subjuntivo (-ar → -es).", "en": "Negative command with tú: no + subjunctive (-ar → -es)."}}, {"type": "gap-dropdown", "text": "Señor, no ___ la vitrina, por favor.", "options": ["toque", "toca", "tocas", "tocar"], "answer": "toque", "note": {"es": "Con usted: no + subjuntivo (-ar → -e).", "en": "With usted: no + subjunctive (-ar → -e)."}}, {"type": "gap-type", "text": "No ___ eso (tocar, tú): es frágil.", "accepted": ["toques"], "note": {"es": "tocar → no toques (c → qu antes de e).", "en": "tocar → no toques (c → qu before e)."}}]}, {"id": "ES-IMP-CLIT", "element": "Imperative with clitic pronouns", "level": "B1", "status": "gap", "est_level": "A1", "recent": "✗✗✓", "counts": {"ok": 1, "err": 2, "avoided": 0}, "card": {"rule": {"es": "En el imperativo afirmativo los pronombres se pegan al verbo y se escriben juntos: da + me + lo → dámelo (tú), démelo (usted). Se añade tilde para conservar la sílaba fuerte. En el negativo van delante: no me lo des.", "en": "In the affirmative imperative, pronouns attach to the verb and are written as one word: da + me + lo → dámelo (tú), démelo (usted). An accent mark keeps the stress in place. In the negative they go before the verb: no me lo des."}, "examples": [{"es": "Dámela, por favor.", "en": "Give it to me, please. (la = la tarjeta)"}, {"es": "Léelo de izquierda a derecha.", "en": "Read it from left to right."}, {"es": "No me lo digas.", "en": "Don't tell me."}], "l1": {"code": "ru-E13a", "note": "Russian has no clitics: «дай мне это» keeps the words separate. In Spanish me + lo must be glued to the verb."}}, "own_errors": [{"wrote": "Dame lo, por favor.", "fix": ["Dámelo, por favor.", "Démelo, por favor."], "game": "G1", "turn": 12}, {"wrote": "Dame lo", "fix": ["Dámelo"], "game": "G2", "turn": 9}], "exercises": [{"type": "fix", "prompt": "Dame lo, por favor.", "accepted": ["Dámelo, por favor.", "Démelo, por favor."], "origin": "own_error", "note": {"es": "Pronombres pegados: dame + lo → dámelo. Con la cajera (usted): démelo.", "en": "Glue the pronouns: dame + lo → dámelo. To the cashier (usted): démelo."}}, {"type": "gap-dropdown", "text": "¿Tienes la tarjeta? ___, por favor.", "options": ["Dámela", "Dame la", "Dála me", "Dameló"], "answer": "Dámela", "note": {"es": "da + me + la → dámela (una sola palabra, con tilde).", "en": "da + me + la → dámela (one word, with accent)."}}, {"type": "gap-type", "text": "Lucía, el panel: ___ (leer + lo) de izquierda a derecha.", "accepted": ["léelo"], "note": {"es": "lee + lo → léelo.", "en": "lee + lo → léelo."}}, {"type": "transform", "prompt": "Make it a command (tú): «Me pasas la tarjeta.»", "accepted": ["Pásamela.", "Pásamela", "¡Pásamela!"], "note": {"es": "pasa + me + la → pásamela.", "en": "pasa + me + la → pásamela."}}]}, {"id": "ES-SUBJ-PRES", "element": "Present subjunctive after wish/influence", "level": "B1", "status": "tentative", "est_level": "—", "recent": "✗✗", "counts": {"ok": 0, "err": 2, "avoided": 0}, "card": {"rule": {"es": "Con querer, esperar, pedir, preferir + que (y un sujeto distinto) el verbo va en subjuntivo: Quiero que vengas, Quiero que usted llame. Si el sujeto es el mismo, se usa el infinitivo: Quiero llamar.", "en": "After querer, esperar, pedir, preferir + que (with a different subject) the verb is subjunctive: Quiero que vengas, Quiero que usted llame. With the same subject use the infinitive: Quiero llamar."}, "examples": [{"es": "Quiero que me digas qué hay en tu habitación.", "en": "I want you to tell me what is in your room."}, {"es": "Espero que Lucía pueda oírme.", "en": "I hope Lucía can hear me."}, {"es": "Quiero abrir la puerta.", "en": "I want to open the door. (same subject: infinitive)"}], "l1": {"code": "ru-E8a / ru-E8c (+)", "note": "Positive transfer: «хочу, чтобы ты пришёл» already uses a special verb form after a wish. Spanish: quiero que vengas."}}, "own_errors": [{"wrote": "Quiero que usted llama al dueño", "fix": ["Quiero que usted llame al dueño"], "game": "G1", "turn": 10}, {"wrote": "Quiero que me dices qué hay en tu habitación", "fix": ["Quiero que me digas qué hay en tu habitación"], "game": "G2", "turn": 3}], "exercises": [{"type": "fix", "prompt": "Quiero que usted llama al dueño.", "accepted": ["Quiero que usted llame al dueño."], "origin": "own_error", "note": {"es": "querer que + sujeto distinto → subjuntivo: llamar → llame.", "en": "querer que + different subject → subjunctive: llamar → llame."}}, {"type": "fix", "prompt": "Quiero que me dices qué hay en tu habitación.", "accepted": ["Quiero que me digas qué hay en tu habitación."], "origin": "own_error", "note": {"es": "decir → digas (subjuntivo irregular).", "en": "decir → digas (irregular subjunctive)."}}, {"type": "gap-dropdown", "text": "Quiero que tú ___ la silla.", "options": ["muevas", "mueves", "mover", "moverás"], "answer": "muevas", "note": {"es": "mover (o→ue) → muevas.", "en": "mover (o→ue) → muevas."}}, {"type": "gap-type", "text": "Espero que Lucía ___ (poder) oírme.", "accepted": ["pueda"], "note": {"es": "poder → pueda.", "en": "poder → pueda."}}, {"type": "gap-dropdown", "text": "Quiero ___ la puerta. (yo quiero, yo abro)", "options": ["abrir", "que abro", "que abra", "abriendo"], "answer": "abrir", "note": {"es": "Mismo sujeto → infinitivo, sin que.", "en": "Same subject → infinitive, no que."}}]}, {"id": "ES-PRETIMP-CONTR", "element": "Preterite vs imperfect in narration", "level": "B1", "status": "shaky", "est_level": "A2", "recent": "✗✗✓✗✓✓", "counts": {"ok": 3, "err": 3, "avoided": 0}, "card": {"rule": {"es": "Pretérito = acción terminada que hace avanzar la historia: entré, vi, abrí. Imperfecto = fondo, descripción, estado o acción en curso: estaba, hacía frío, mientras presionaba. Ejemplo: «Cuando entré, la puerta estaba abierta».", "en": "Preterite = a completed event that moves the story on: entré, vi, abrí. Imperfect = background, description, state or action in progress: estaba, hacía frío, mientras presionaba. Example: «Cuando entré, la puerta estaba abierta»."}, "examples": [{"es": "Cuando llegué, la puerta estaba abierta.", "en": "When I arrived, the door was open."}, {"es": "Mientras Lucía presionaba los botones, yo leía la tarjeta.", "en": "While Lucía was pressing the buttons, I was reading the card."}], "l1": {"code": "ru-E7a", "note": "Russian imperfective ≠ Spanish imperfect: a bounded or finished event is a preterite even when Russian uses the imperfective."}}, "own_errors": [{"wrote": "En el estante estuvo escrito", "fix": ["En el estante estaba escrito"], "game": "G1", "turn": 14}, {"wrote": "Mientras Lucía presionó", "fix": ["Mientras Lucía presionaba"], "game": "G2", "turn": 14}, {"wrote": "El cristal estuvo intacto", "fix": ["El cristal estaba intacto"], "game": "G3", "turn": 13}], "exercises": [{"type": "fix", "prompt": "El cristal estuvo intacto cuando llegó el guardia.", "accepted": ["El cristal estaba intacto cuando llegó el guardia."], "origin": "own_error", "note": {"es": "El estado en el momento de llegar es fondo → imperfecto.", "en": "The state at the moment of arriving is background → imperfect."}}, {"type": "fix", "prompt": "Cuando llegué, la puerta estuvo abierta.", "accepted": ["Cuando llegué, la puerta estaba abierta."], "origin": "authored", "note": {"es": "Descripción de la escena → estaba.", "en": "Scene description → estaba."}}, {"type": "gap-dropdown", "text": "Cuando entré en la tienda, ___ vacía.", "options": ["estaba", "estuvo", "estuve", "estar"], "answer": "estaba", "note": {"es": "Estado de fondo: estaba.", "en": "Background state: estaba."}}, {"type": "gap-dropdown", "text": "Mientras yo leía la tarjeta, Lucía ___ los botones sin parar.", "options": ["presionaba", "presionó", "presionaría", "presionará"], "answer": "presionaba", "note": {"es": "Acción en curso durante otra: imperfecto.", "en": "Ongoing action during another: imperfect."}}, {"type": "gap-type", "text": "Todos los días Marta ___ (llegar) a las nueve.", "accepted": ["llegaba"], "note": {"es": "Hábito en el pasado → imperfecto.", "en": "Past habit → imperfect."}}]}, {"id": "ES-PRON-CLIT-POS", "element": "Clitic position", "level": "A2", "status": "shaky", "est_level": "A1", "recent": "✗✓✗✗✓✓", "counts": {"ok": 3, "err": 3, "avoided": 0}, "card": {"rule": {"es": "Con un verbo conjugado + infinitivo (o gerundio) el pronombre va antes de los dos verbos o pegado al final del infinitivo; nunca en medio: «Las quiero comprar» / «Quiero comprarlas», no «Quiero las comprar».", "en": "With a conjugated verb + infinitive (or gerund) the pronoun goes before both verbs or attached to the end of the infinitive; never in the middle: «Las quiero comprar» / «Quiero comprarlas», not «Quiero las comprar»."}, "examples": [{"es": "Quiero comprarlas.", "en": "I want to buy them."}, {"es": "Lo voy a marcar ahora.", "en": "I'm going to dial it now."}], "l1": {"code": "ru-E13a", "note": "Russian object pronouns stay free-standing words; Spanish clitics move as a block with the verb."}}, "own_errors": [{"wrote": "quiero las comprar", "fix": ["quiero comprarlas", "las quiero comprar"], "game": "G1", "turn": 3}, {"wrote": "voy a mirar lo", "fix": ["voy a mirarlo", "lo voy a mirar"], "game": "G2", "turn": 4}, {"wrote": "voy a lo marcar", "fix": ["voy a marcarlo", "lo voy a marcar"], "game": "G2", "turn": 13}], "exercises": [{"type": "fix", "prompt": "Quiero las comprar también.", "accepted": ["Quiero comprarlas también.", "Las quiero comprar también."], "origin": "own_error", "note": {"es": "El pronombre se pega al infinitivo o va antes del primer verbo.", "en": "Attach the pronoun to the infinitive or put it before the first verb."}}, {"type": "fix", "prompt": "Voy a lo marcar ahora.", "accepted": ["Voy a marcarlo ahora.", "Lo voy a marcar ahora."], "origin": "own_error", "note": {"es": "ir a + infinitivo: voy a marcarlo / lo voy a marcar.", "en": "ir a + infinitive: voy a marcarlo / lo voy a marcar."}}, {"type": "gap-dropdown", "text": "Las velas son bonitas: voy a ___ para la fiesta.", "options": ["comprarlas", "las comprar", "comprar las", "comprarlos"], "answer": "comprarlas", "note": {"es": "Pegado al infinitivo y con el género correcto (las velas → las).", "en": "Attached to the infinitive with the right gender (las velas → las)."}}, {"type": "transform", "prompt": "Replace the noun with a pronoun: «Quiero comprar las velas.»", "accepted": ["Quiero comprarlas.", "Las quiero comprar."], "note": {"es": "Dos posiciones posibles: quiero comprarlas / las quiero comprar.", "en": "Two possible positions: quiero comprarlas / las quiero comprar."}}]}, {"id": "ES-PRET-IRR", "element": "Frequent irregular preterites", "level": "A2", "status": "shaky", "est_level": "A1", "recent": "✓✗✗~✓✓✓✓✓✓", "counts": {"ok": 7, "err": 2, "avoided": 1}, "card": {"rule": {"es": "Pretéritos irregulares frecuentes: hacer → hice, hizo; decir → dije, dijo; poner → puse, puso; estar → estuve; tener → tuve; venir → vine; poder → pude; ser/ir → fui; ver → vi. Sin tilde en la 1.ª y la 3.ª persona.", "en": "Frequent irregular preterites: hacer → hice, hizo; decir → dije, dijo; poner → puse, puso; estar → estuve; tener → tuve; venir → vine; poder → pude; ser/ir → fui; ver → vi. No accent mark in the 1st and 3rd person."}, "examples": [{"es": "Ayer hice la tarea.", "en": "Yesterday I did the homework."}, {"es": "Lucía puso la tarjeta en la repisa.", "en": "Lucía put the card on the shelf."}], "l1": {"code": "ru-E7", "note": "Learners regularise: hací, ponió, dicio. These stems have to be memorised as a list."}}, "own_errors": [{"wrote": "hací", "fix": ["hice"], "game": "G1", "turn": 14}, {"wrote": "dicio", "fix": ["dijo"], "game": "G1", "turn": 14}, {"wrote": "ponió", "fix": ["puso"], "game": "G2", "turn": 14}], "exercises": [{"type": "fix", "prompt": "Ayer yo hací la tarea.", "accepted": ["Ayer yo hice la tarea."], "origin": "own_error", "note": {"es": "hacer → hice.", "en": "hacer → hice."}}, {"type": "fix", "prompt": "Rosa dicio que la tienda cierra a las diez.", "accepted": ["Rosa dijo que la tienda cierra a las diez."], "origin": "own_error", "note": {"es": "decir → dijo.", "en": "decir → dijo."}}, {"type": "gap-dropdown", "text": "Lucía ___ la tarjeta en la repisa.", "options": ["puso", "ponió", "pusó", "pone"], "answer": "puso", "note": {"es": "poner → puso (sin tilde).", "en": "poner → puso (no accent)."}}, {"type": "gap-type", "text": "Ayer nosotros ___ (ir) al mercado.", "accepted": ["fuimos"], "note": {"es": "ir → fuimos (igual que ser).", "en": "ir → fuimos (same as ser)."}}, {"type": "gap-type", "text": "Anoche yo ___ (tener) mucho miedo.", "accepted": ["tuve"], "note": {"es": "tener → tuve.", "en": "tener → tuve."}}]}, {"id": "ES-GEN-NOUN", "element": "Noun gender and agreement", "level": "A1", "status": "shaky", "est_level": "<A1", "recent": "✗✓✓✗✓✓✗", "counts": {"ok": 4, "err": 3, "avoided": 0}, "card": {"rule": {"es": "Cada sustantivo tiene género y el artículo y el adjetivo concuerdan con él. El género ruso no ayuda: молоко (n) → la leche, магазин (m) → la tienda, салат (m) → la lechuga, часы → el reloj. Aprende el sustantivo con su artículo.", "en": "Every noun has a gender and the article and adjective agree with it. Russian gender does not help: молоко (n) → la leche, магазин (m) → la tienda, салат (m) → la lechuga, часы → el reloj. Learn each noun together with its article."}, "examples": [{"es": "La tienda cierra a las diez.", "en": "The shop closes at ten."}, {"es": "Una lechuga fresca.", "en": "A fresh lettuce."}, {"es": "El reloj de pie.", "en": "The grandfather clock."}], "l1": {"code": "ru-S1a", "note": "Gender is copied from the Russian word, which is often different."}}, "own_errors": [{"wrote": "el tienda", "fix": ["la tienda"], "game": "G1", "turn": 1}, {"wrote": "un lechuga", "fix": ["una lechuga"], "game": "G1", "turn": 5}, {"wrote": "La reloj", "fix": ["El reloj"], "game": "G2", "turn": 1}], "exercises": [{"type": "fix", "prompt": "Quiero un lechuga y tres tomates.", "accepted": ["Quiero una lechuga y tres tomates."], "origin": "own_error", "note": {"es": "lechuga es femenino: una lechuga.", "en": "lechuga is feminine: una lechuga."}}, {"type": "fix", "prompt": "La reloj está en la esquina.", "accepted": ["El reloj está en la esquina."], "origin": "own_error", "note": {"es": "reloj es masculino aunque no termine en -o.", "en": "reloj is masculine even though it doesn't end in -o."}}, {"type": "gap-dropdown", "text": "___ tienda cierra a las diez.", "options": ["La", "El", "Lo", "Un"], "answer": "La", "note": {"es": "tienda es femenino.", "en": "tienda is feminine."}}, {"type": "gap-dropdown", "text": "Necesito ___ leche sin lactosa.", "options": ["una", "un", "unos", "uno"], "answer": "una", "note": {"es": "leche es femenino (молоко es neutro en ruso).", "en": "leche is feminine (молоко is neuter in Russian)."}}, {"type": "gap-type", "text": "Compré una lechuga muy ___ (fresco).", "accepted": ["fresca"], "note": {"es": "El adjetivo concuerda: lechuga → fresca.", "en": "The adjective agrees: lechuga → fresca."}}]}, {"id": "ES-ESTAR-LOC", "element": "estar for location (and hay vs estar)", "level": "A1", "status": "shaky", "est_level": "<A1", "recent": "✓✗✓✗", "counts": {"ok": 2, "err": 2, "avoided": 0}, "card": {"rule": {"es": "Para decir dónde está algo o alguien conocido se usa estar: La caja está al fondo. Para algo nuevo o no determinado se usa hay: Hay una caja al fondo. Ser no ubica objetos (sí eventos: La fiesta es en mi casa).", "en": "To say where a known thing or person is, use estar: La caja está al fondo. For something new or indefinite use hay: Hay una caja al fondo. Ser does not locate objects (but it does locate events: La fiesta es en mi casa)."}, "examples": [{"es": "¿Dónde está la salsa de tomate?", "en": "Where is the tomato sauce?"}, {"es": "En la pared hay una compuerta.", "en": "There is a hatch in the wall."}], "l1": {"code": "ru-E2b / ru-E21", "note": "Russian drops the verb 'to be' in the present, so there is no ser/estar/hay decision to practise."}}, "own_errors": [{"wrote": "la caja es al fondo", "fix": ["la caja está al fondo"], "game": "G1", "turn": 7}, {"wrote": "el gato negro es abajo", "fix": ["el gato negro está abajo"], "game": "G2", "turn": 5}], "exercises": [{"type": "fix", "prompt": "La caja es al fondo de la tienda.", "accepted": ["La caja está al fondo de la tienda."], "origin": "own_error", "note": {"es": "Ubicación de un objeto → estar.", "en": "Location of an object → estar."}}, {"type": "gap-dropdown", "text": "¿Dónde ___ la salsa de tomate?", "options": ["está", "es", "hay", "están"], "answer": "está", "note": {"es": "Cosa conocida + dónde → estar.", "en": "Known thing + where → estar."}}, {"type": "gap-dropdown", "text": "En la pared ___ una compuerta pequeña.", "options": ["hay", "está", "es", "están"], "answer": "hay", "note": {"es": "Cosa nueva (una compuerta) → hay.", "en": "New thing (una compuerta) → hay."}}, {"type": "gap-dropdown", "text": "La fiesta ___ en mi casa.", "options": ["es", "está", "hay", "fue"], "answer": "es", "note": {"es": "Lugar de un evento → ser.", "en": "Location of an event → ser."}}, {"type": "gap-type", "text": "El gato negro ___ abajo, junto al barco. (estar)", "accepted": ["está"], "note": {"es": "estar en presente: está.", "en": "present of estar: está."}}]}, {"id": "ES-REG-USTED", "element": "tú vs usted", "level": "A1", "status": "solid", "est_level": "A1", "recent": "✓✗✓✓✓✗✓✓✓✓✓✓✓", "counts": {"ok": 11, "err": 2, "avoided": 0}, "card": {"rule": {"es": "Con desconocidos, personas mayores o en un servicio (cajera, guardia, testigo) usa usted + verbo en 3.ª persona: ¿Dónde estaba usted? ¿Me da el recibo? No mezcles: «Aquí tiene… dame». Con amigos y jóvenes: tú.", "en": "With strangers, older people or service staff (cashier, guard, witness) use usted + third-person verb: ¿Dónde estaba usted? ¿Me da el recibo? Don't mix: «Aquí tiene… dame». With friends and young people: tú."}, "examples": [{"es": "Perdone, señor, ¿puede decirme la hora?", "en": "Excuse me, sir, can you tell me the time?"}, {"es": "¿Me da el recibo, por favor?", "en": "Could you give me the receipt, please?"}], "l1": {"code": "ru-E16a", "note": "Russian ты/вы maps onto tú/usted, but Spanish usted takes third-person forms, so the verb form must change too."}}, "own_errors": [{"wrote": "dame (to the cashier)", "fix": ["¿me da…? / deme"], "game": "G1", "turn": 12}, {"wrote": "¿Dónde estabas tú a las nueve? (to a witness)", "fix": ["¿Dónde estaba usted a las nueve?"], "game": "G3", "turn": 2}], "exercises": [{"type": "fix", "prompt": "Señora, ¿dónde estabas tú a las nueve?", "accepted": ["Señora, ¿dónde estaba usted a las nueve?", "¿Dónde estaba usted a las nueve, señora?", "Señora, ¿dónde estaba a las nueve?"], "origin": "own_error", "note": {"es": "A un testigo: usted + estaba (3.ª persona).", "en": "To a witness: usted + estaba (third person)."}}, {"type": "gap-dropdown", "text": "Perdone, señor, ¿___ decirme la hora?", "options": ["puede", "puedes", "podéis", "puedo"], "answer": "puede", "note": {"es": "Con usted el verbo va en 3.ª persona: puede.", "en": "With usted the verb is third person: puede."}}, {"type": "gap-dropdown", "text": "A la cajera: ¿___ el recibo, por favor?", "options": ["Me da", "Me das", "Me dame", "Dame"], "answer": "Me da", "note": {"es": "Petición cortés con usted: ¿Me da…?", "en": "Polite request with usted: ¿Me da…?"}}, {"type": "gap-type", "text": "Don Aurelio, ¿___ (usted, poder) darme una pista, por favor?", "accepted": ["puede", "podría"], "note": {"es": "puede o podría (más cortés).", "en": "puede or podría (more polite)."}}]}, {"id": "ES-PREP-PARA", "element": "para: purpose, recipient (vs por)", "level": "A2", "status": "shaky", "est_level": "A1", "recent": "✗✓✓✓", "counts": {"ok": 3, "err": 1, "avoided": 0}, "card": {"rule": {"es": "para = finalidad («¿para qué?»), destinatario («¿para quién?»), plazo. por = causa, cambio o precio, trayecto, duración: «Lo necesito para la pasta de la fiesta»; «Gracias por todo»; «Pagué cinco euros por el libro».", "en": "para = purpose («¿para qué?»), recipient («¿para quién?»), deadline. por = cause, exchange/price, route, duration: «Lo necesito para la pasta de la fiesta»; «Gracias por todo»; «Pagué cinco euros por el libro»."}, "examples": [{"es": "Compré un pastel para el cumpleaños de Marta.", "en": "I bought a cake for Marta's birthday."}, {"es": "Gracias por tu ayuda.", "en": "Thanks for your help."}], "l1": {"code": "ru-E3", "note": "для → para; за, из-за, по → por."}}, "own_errors": [{"wrote": "Lo necesito por la pasta de la fiesta", "fix": ["Lo necesito para la pasta de la fiesta"], "game": "G1", "turn": 4}], "exercises": [{"type": "fix", "prompt": "Lo necesito por la pasta de la fiesta.", "accepted": ["Lo necesito para la pasta de la fiesta."], "origin": "own_error", "note": {"es": "Finalidad (¿para qué?) → para.", "en": "Purpose (para qué?) → para."}}, {"type": "gap-dropdown", "text": "Compré un pastel ___ el cumpleaños de Marta.", "options": ["para", "por", "de", "con"], "answer": "para", "note": {"es": "Destinatario/finalidad → para.", "en": "Recipient/purpose → para."}}, {"type": "gap-dropdown", "text": "Gracias ___ tu ayuda.", "options": ["por", "para", "de", "en"], "answer": "por", "note": {"es": "Causa del agradecimiento → por.", "en": "Cause of thanks → por."}}, {"type": "gap-type", "text": "Pagué dos euros ___ las servilletas.", "accepted": ["por"], "note": {"es": "Precio/cambio → por.", "en": "Price/exchange → por."}}]}, {"id": "ES-COND-SI1", "element": "si + present (real condition)", "level": "A2", "status": "tentative", "est_level": "—", "recent": "✗", "counts": {"ok": 0, "err": 1, "avoided": 0}, "card": {"rule": {"es": "Condición real: si + presente → presente / futuro / imperativo. Nunca futuro después de si: «Si tenemos razón, abriremos la puerta» ✓; «Si tendremos razón» ✗.", "en": "Real condition: si + present → present / future / imperative. Never a future after si: «Si tenemos razón, abriremos la puerta» ✓; «Si tendremos razón» ✗."}, "examples": [{"es": "Si llueve, no vamos al parque.", "en": "If it rains, we won't go to the park."}, {"es": "Si tenemos el código, la puerta se abre.", "en": "If we have the code, the door opens."}], "l1": {"code": "ru-E8d", "note": "Russian uses a future after «если будет…»; Spanish uses the present."}}, "own_errors": [{"wrote": "Si tendremos razón", "fix": ["Si tenemos razón"], "game": "G2", "turn": 12}], "exercises": [{"type": "fix", "prompt": "Si tendremos razón, abriremos la puerta.", "accepted": ["Si tenemos razón, abriremos la puerta."], "origin": "own_error", "note": {"es": "Después de si: presente, no futuro.", "en": "After si: present, not future."}}, {"type": "gap-dropdown", "text": "Si ___ el código correcto, la puerta se abre.", "options": ["tenemos", "tendremos", "tendríamos", "tuviéramos"], "answer": "tenemos", "note": {"es": "si + presente.", "en": "si + present."}}, {"type": "gap-type", "text": "Si mañana ___ (llover), no vamos al parque.", "accepted": ["llueve"], "note": {"es": "llover → llueve.", "en": "llover → llueve."}}]}, {"id": "ES-COND-SI2", "element": "si + imperfect subjunctive → conditional", "level": "B2", "status": "tentative", "est_level": "—", "recent": "✗", "counts": {"ok": 0, "err": 1, "avoided": 0}, "card": {"rule": {"es": "Hipótesis poco probable o irreal en el presente o futuro: si + imperfecto de subjuntivo → condicional. «Si usted tuviera paciencia, nos abriría la puerta.» El condicional nunca va en la cláusula con si.", "en": "Unlikely or unreal hypothesis about the present or future: si + imperfect subjunctive → conditional. «Si usted tuviera paciencia, nos abriría la puerta.» The conditional never goes in the si clause."}, "examples": [{"es": "Si yo tuviera más tiempo, buscaría mejor.", "en": "If I had more time, I would search better."}], "l1": {"code": "ru-E8b", "note": "Russian «если бы … бы …» has бы in both halves; Spanish has the subjunctive in the si clause and the conditional in the main clause."}}, "own_errors": [{"wrote": "si usted tendría paciencia, nos abriría la puerta", "fix": ["si usted tuviera paciencia, nos abriría la puerta"], "game": "G2", "turn": 15}], "exercises": [{"type": "fix", "prompt": "Si usted tendría paciencia, nos abriría la puerta.", "accepted": ["Si usted tuviera paciencia, nos abriría la puerta.", "Si usted tuviese paciencia, nos abriría la puerta."], "origin": "own_error", "note": {"es": "En la cláusula con si: imperfecto de subjuntivo (tuviera).", "en": "In the si clause: imperfect subjunctive (tuviera)."}}, {"type": "gap-dropdown", "text": "Si yo ___ más tiempo, buscaría mejor.", "options": ["tuviera", "tendría", "tengo", "tuve"], "answer": "tuviera", "note": {"es": "si + imperfecto de subjuntivo.", "en": "si + imperfect subjunctive."}}, {"type": "gap-type", "text": "Si ___ (nosotros, saber) el código, saldríamos ya.", "accepted": ["supiéramos", "supiésemos"], "note": {"es": "saber → supiéramos / supiésemos.", "en": "saber → supiéramos / supiésemos."}}]}]};
+</script>
+<script>
+'use strict';
+(function () {
+  const h = A.h;
+  const root = document.getElementById('app');
+  const PRIORITY = { gap: 0, shaky: 1, tentative: 2, solid: 3 };
+  const TYPE_LABEL = { 'fix': 'Fix the sentence', 'gap-dropdown': 'Gap-fill: choose', 'gap-type': 'Gap-fill: type', 'transform': 'Transform' };
+
+  let deck, S, P, HIST, store, view, session, filters;
+
+  function validDeck(d) {
+    return d && typeof d.schema === 'string' && d.schema.indexOf('adventure-grammar-deck') === 0 && Array.isArray(d.items);
+  }
+
+  function loadDeck(d) {
+    deck = d;
+    store = A.store('adv-grammar:' + (d.player || 'x') + ':' + (d.lang || 'es'));
+    const saved = store.get() || {};
+    // Typo tolerance is OFF by default: a wrong ending is exactly the error being practised.
+    S = Object.assign({ expl: 'es', strict: false, typo: false, tts: false, size: 10, type: 'all', own: false }, saved.settings || {});
+    P = saved.progress || {};
+    HIST = saved.history || [];
+    filters = { status: 'all', level: 'all' };
+    view = 'lessons';
+    endSession();
+    render();
+  }
+
+  function save() { store.set({ settings: S, progress: P, history: HIST.slice(-500) }); }
+
+  function pickDeck() {
+    A.pickFile(function (err, d) {
+      if (err || !validDeck(d)) { alert('Not a valid grammar deck (expected schema adventure-grammar-deck/1).'); return; }
+      loadDeck(d);
+    });
+  }
+
+  function select(opts, val, onchange) {
+    return h('select', { onchange: function (e) { onchange(e.target.value); } },
+      opts.map(function (o) { return h('option', { value: o[0], selected: String(o[0]) === String(val) }, o[1]); }));
+  }
+
+  function filterItems() {
+    return deck.items.filter(function (it) {
+      return (filters.status === 'all' || it.status === filters.status) && (filters.level === 'all' || it.level === filters.level);
+    });
+  }
+
+  function levels() {
+    const set = {};
+    deck.items.forEach(function (i) { set[i.level] = true; });
+    return Object.keys(set).sort();
+  }
+
+  function filterRow(rerender) {
+    return h('div', { class: 'grid' },
+      h('div', {}, h('label', {}, 'Status'), h('br'), select([['all', 'All'], ['gap', 'gap'], ['shaky', 'shaky'], ['tentative', 'tentative'], ['solid', 'solid']], filters.status, function (v) { filters.status = v; rerender(); })),
+      h('div', {}, h('label', {}, 'Level of the element'), h('br'), select([['all', 'All']].concat(levels().map(function (l) { return [l, l]; })), filters.level, function (v) { filters.level = v; rerender(); })));
+  }
+
+  function recentEls(s) {
+    return h('span', { class: 'recent' }, (s || '').split('').map(function (c) {
+      return h('span', { style: 'color:var(--' + (c === '✓' ? 'ok' : c === '✗' ? 'bad' : 'near') + ')' }, c);
+    }));
+  }
+
+  function txt(o) { return typeof o === 'string' ? o : (o && (o[S.expl] || o.en || o.es)) || ''; }
+
+  function render() {
+    A.clear(root);
+    root.appendChild(h('div', { class: 'top' },
+      h('div', {}, h('h1', {}, 'Grammar trainer'),
+        h('div', { class: 'sub' }, [deck.player, deck.lang, deck.variety, deck.items.length + ' grammar elements', 'deck built ' + (deck.built || '?')].filter(Boolean).join(' · '))),
+      h('div', { class: 'row' }, h('button', { onclick: pickDeck }, 'Load deck…'))));
+    if (deck.sample) root.appendChild(h('div', { class: 'banner' }, h('b', {}, 'Sample deck. '), deck.note || 'Design-review sample.'));
+    root.appendChild(A.tabs([
+      { id: 'lessons', label: 'Lessons' }, { id: 'practice', label: 'Practice' }, { id: 'settings', label: 'Settings & data' }
+    ], view, function (id) { view = id; render(); }));
+    const main = h('div');
+    root.appendChild(main);
+    if (view === 'lessons') lessonsView(main);
+    else if (view === 'practice') { session ? sessionView(main) : startPanel(main); }
+    else settingsView(main);
+    root.appendChild(h('div', { class: 'footer' }, 'Adventure grammar trainer · progress is stored only in this browser (localStorage). Export your results and drop the JSON into your player folder.'));
+  }
+
+  // ---------- lessons ----------
+  function lessonsView(main) {
+    main.appendChild(h('div', { class: 'card' }, filterRow(render),
+      h('p', { class: 'small muted' }, 'Explanations in: ', select([['es', 'Español'], ['en', 'English']], S.expl, function (v) { S.expl = v; save(); render(); }),
+        ' · Elements are ordered by how much you need them (gap → shaky → tentative → solid). “Recent” = your last results in the game, oldest → newest (✓ correct, ✗ wrong, ~ avoided).')));
+    filterItems().slice().sort(function (a, b) { return PRIORITY[a.status] - PRIORITY[b.status] || a.level.localeCompare(b.level); }).forEach(function (it) {
+      const c = it.card || {};
+      main.appendChild(h('div', { class: 'card' },
+        h('div', { class: 'row', style: 'justify-content:space-between' },
+          h('div', {}, h('b', {}, it.id), ' · ', it.element),
+          h('div', {}, A.chip(it.level), A.chip(it.status, it.status), A.chip('est. ' + it.est_level))),
+        h('div', { class: 'small muted' }, 'Recent: ', recentEls(it.recent), ' · in game ', (it.counts ? it.counts.ok + ' ok / ' + it.counts.err + ' wrong / ' + it.counts.avoided + ' avoided' : '')),
+        h('p', {}, txt(c.rule)),
+        h('div', {}, (c.examples || []).map(function (e) { return h('div', { class: 'ex' }, h('b', {}, e.es), h('span', { class: 'muted' }, '  —  ' + e.en), h('br')); })),
+        c.l1 ? h('p', { class: 'small muted' }, 'Russian interference (' + c.l1.code + '): ' + txt(c.l1.note)) : null,
+        (it.own_errors && it.own_errors.length) ? h('details', {}, h('summary', {}, 'Your mistakes (' + it.own_errors.length + ')'),
+          h('table', {}, h('tbody', {}, it.own_errors.map(function (e) {
+            return h('tr', {}, h('td', {}, '✗ ' + e.wrote), h('td', {}, '✓ ' + e.fix.join(' / ')), h('td', { class: 'muted' }, e.game + ' · T' + e.turn));
+          })))) : null,
+        h('div', { class: 'row', style: 'margin-top:8px' },
+          h('button', { class: 'primary', onclick: function () { startSession([it], { type: 'all', own: false }); } }, 'Practice this (' + (it.exercises || []).length + ')'),
+          h('button', { onclick: function () { startSession([it], { type: 'all', own: true }); } }, 'Fix my mistakes'))));
+    });
+  }
+
+  // ---------- practice ----------
+  function startPanel(main) {
+    const items = filterItems();
+    const n = items.reduce(function (s, it) { return s + (it.exercises || []).filter(typeOk).length; }, 0);
+    main.appendChild(h('div', { class: 'card' },
+      h('h2', {}, 'Start a session'),
+      filterRow(render),
+      h('div', { class: 'grid', style: 'margin-top:10px' },
+        h('div', {}, h('label', {}, 'Exercise type'), h('br'),
+          select([['all', 'All types']].concat(Object.keys(TYPE_LABEL).map(function (k) { return [k, TYPE_LABEL[k]]; })), S.type, function (v) { S.type = v; save(); render(); })),
+        h('div', {}, h('label', {}, 'Session size'), h('br'), select([[5, '5'], [10, '10'], [20, '20'], [0, 'all']], S.size, function (v) { S.size = Number(v); save(); }))),
+      h('p', {}, h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.own, onchange: function (e) { S.own = e.target.checked; save(); render(); } }), 'Only my own mistakes from the games (“Fix the sentence” with your real wrong sentences)')),
+      h('p', {}, n + ' exercises available'),
+      h('button', { class: 'primary', onclick: function () { startSession(filterItems(), { type: S.type, own: S.own }); } }, 'Start')));
+    main.appendChild(h('div', { class: 'card small muted' }, h('b', {}, 'Evidence channel: '),
+      'results here are exported separately and count with half weight in your profile; only correct production in a later game moves an element up a status.'));
+  }
+
+  function typeOk(ex) { return (S.type === 'all' || ex.type === S.type) && (!S.own || ex.origin === 'own_error'); }
+
+  function endSession() { if (session && session.kh) document.removeEventListener('keydown', session.kh); session = null; }
+
+  function startSession(items, opts) {
+    S.type = opts.type; S.own = opts.own; save();
+    const queues = items.slice().sort(function (a, b) { return PRIORITY[a.status] - PRIORITY[b.status]; }).map(function (it) {
+      return A.shuffle((it.exercises || []).filter(typeOk).map(function (ex) { return { item: it, ex: ex }; }));
+    }).filter(function (q) { return q.length; });
+    const tasks = [];
+    while (queues.some(function (q) { return q.length; })) {
+      queues.forEach(function (q) { if (q.length) tasks.push(q.shift()); });
+    }
+    const list = S.size ? tasks.slice(0, S.size) : tasks;
+    if (!list.length) { alert('No exercises match these filters.'); return; }
+    session = { tasks: list, i: 0, results: [], started: new Date().toISOString(), kh: null };
+    view = 'practice';
+    render();
+  }
+
+  function setKeys(fn) {
+    if (session.kh) document.removeEventListener('keydown', session.kh);
+    session.kh = function (e) { if (view === 'practice') fn(e); };
+    document.addEventListener('keydown', session.kh);
+  }
+  function inField(e) { return /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || ''); }
+
+  function record(t, status, answer, t0) {
+    const p = P[t.item.id] || (P[t.item.id] = { seq: '', ok: 0, bad: 0 });
+    const good = status !== 'bad';
+    p.seq = (p.seq + (good ? '✓' : '✗')).slice(-20);
+    if (good) p.ok++; else p.bad++;
+    const row = { item: t.item.id, mode: t.ex.type, origin: t.ex.origin || 'authored', correct: good, near: status === 'near', answer: answer, ms: Date.now() - t0 };
+    session.results.push(row);
+    HIST.push(Object.assign({ t: new Date().toISOString() }, row));
+    save();
+  }
+
+  function sessionView(main) {
+    if (session.i >= session.tasks.length) { summaryView(main); return; }
+    const t = session.tasks[session.i];
+    main.appendChild(h('div', { class: 'row', style: 'justify-content:space-between' },
+      h('div', { class: 'small muted' }, 'Exercise ' + (session.i + 1) + ' / ' + session.tasks.length),
+      h('button', { class: 'link', onclick: function () { endSession(); render(); } }, 'Quit session')));
+    main.appendChild(A.progressBar(session.i, session.tasks.length));
+    exerciseView(main, t);
+  }
+
+  function nextTask() { session.i++; render(); }
+
+  function exerciseView(main, t) {
+    const ex = t.ex, it = t.item, t0 = Date.now();
+    const sentenceType = ex.type === 'fix' || ex.type === 'transform';
+    const gap = ex.type === 'gap-dropdown' || ex.type === 'gap-type';
+    let ctl, done = false;
+    if (ex.type === 'gap-dropdown') ctl = h('select', {}, h('option', { value: '' }, '…'), A.shuffle(ex.options.slice()).map(function (o) { return h('option', { value: o }, o); }));
+    else if (ex.type === 'gap-type') ctl = h('input', { type: 'text', size: Math.max(7, ex.accepted[0].length + 2), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+    else ctl = h('textarea', { rows: '2', spellcheck: 'false', autocapitalize: 'off', value: ex.type === 'fix' ? ex.prompt : '' });
+    const fb = h('div');
+    const checkBtn = h('button', { class: 'primary', onclick: check }, 'Check');
+
+    function check() {
+      if (done) return;
+      const v = ctl.value;
+      if (!String(v).trim()) return;
+      done = true; ctl.disabled = true; checkBtn.style.display = 'none';
+      let status, extra = null;
+      const accepted = ex.accepted || [ex.answer];
+      if (ex.type === 'gap-dropdown') status = v === ex.answer ? 'ok' : 'bad';
+      else {
+        const unchanged = ex.type === 'fix' && A.norm(v, false) === A.norm(ex.prompt, false);
+        const r = unchanged ? { status: 'bad' } : A.check(v, accepted, { strict: S.strict, typo: S.typo && ex.type === 'gap-type' });
+        status = r.status === 'empty' ? 'bad' : r.status;
+        if (unchanged) extra = 'You did not change the sentence.';
+        else if (r.accentOnly) extra = 'Accent marks missing (strict accents is on).';
+        else if (status === 'ok' && !S.strict && A.norm(v, true) !== A.norm(r.matched, true)) extra = 'With accents: ' + r.matched;
+        else if (status === 'near') extra = 'Check the spelling: ' + r.matched;
+      }
+      record(t, status, v, t0);
+      const shown = gap ? ex.text.replace('___', accepted[0]) : accepted[0];
+      fb.appendChild(h('div', { class: 'fb ' + status },
+        h('b', {}, status === 'ok' ? '✓ Correct' : status === 'near' ? '≈ Almost' : '✗ Not quite'),
+        status === 'bad' ? h('div', {}, (gap ? 'Answer: ' + accepted.join(' / ') : 'Possible answers: ' + accepted.join('  |  '))) : null,
+        extra ? h('div', { class: 'small' }, extra) : null,
+        h('div', { style: 'margin-top:6px' }, shown, ' ', h('button', { class: 'link', 'aria-label': 'Listen', onclick: function () { A.speak(shown, A.ttsLang(deck.variety)); } }, '🔊')),
+        ex.note ? h('div', { style: 'margin-top:6px' }, txt(ex.note)) : null,
+        h('details', {}, h('summary', {}, 'Show the rule (' + it.id + ')'), h('div', { class: 'small' }, txt((it.card || {}).rule)))));
+      fb.appendChild(h('div', { style: 'margin-top:10px' }, h('button', { class: 'primary', onclick: nextTask }, 'Next (Enter)')));
+      if (S.tts) A.speak(shown, A.ttsLang(deck.variety));
+    }
+
+    ctl.addEventListener('keydown', function (e) { if (e.key === 'Enter' && ex.type !== 'fix' && ex.type !== 'transform') { e.preventDefault(); check(); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); check(); } });
+    setKeys(function (e) { if (done && !inField(e) && e.key === 'Enter') { e.preventDefault(); nextTask(); } });
+
+    let body;
+    if (ex.type === 'fix') body = [h('div', { class: 'small muted' }, 'Edit the sentence so that it is correct' + (ex.origin === 'own_error' ? ' (this is one of your own mistakes)' : '') + ':'), ctl];
+    else if (ex.type === 'transform') body = [h('div', { class: 'sentence' }, ex.prompt), ctl];
+    else body = [h('div', { class: 'small muted' }, ex.type === 'gap-type' ? 'Type the missing word.' : 'Choose the form that fits.'), h('div', { class: 'sentence' }, A.cloze(ex.text, ctl))];
+    main.appendChild(h('div', { class: 'card' },
+      h('div', { class: 'small' }, A.chip(it.id), A.chip(it.level), A.chip(it.status, it.status), A.chip(TYPE_LABEL[ex.type] || ex.type)),
+      h('div', { class: 'small muted' }, it.element), body,
+      h('div', { style: 'margin-top:8px' }, checkBtn, sentenceType ? h('span', { class: 'small muted' }, '  (Ctrl+Enter)') : null), fb));
+    ctl.focus();
+  }
+
+  function summaryView(main) {
+    const r = session.results;
+    const good = r.filter(function (x) { return x.correct; }).length;
+    const byId = {};
+    r.forEach(function (x) { const o = byId[x.item] || (byId[x.item] = { ok: 0, bad: 0 }); if (x.correct) o.ok++; else o.bad++; });
+    const sessionInfo = { started: session.started, ended: new Date().toISOString(), size: r.length };
+    const missedItems = deck.items.filter(function (i) { return byId[i.id] && byId[i.id].bad; });
+    main.appendChild(h('div', { class: 'card' },
+      h('h2', {}, 'Session complete'),
+      h('p', { class: 'big' }, good + ' / ' + r.length + ' correct'),
+      h('table', {}, h('thead', {}, h('tr', {}, ['Element', '✓', '✗', 'Trainer history'].map(function (c) { return h('th', {}, c); }))),
+        h('tbody', {}, Object.keys(byId).map(function (id) {
+          const it = deck.items.filter(function (i) { return i.id === id; })[0];
+          return h('tr', {}, h('td', {}, id + ' · ' + (it ? it.element : '')), h('td', {}, String(byId[id].ok)), h('td', {}, String(byId[id].bad)), h('td', {}, recentEls((P[id] || {}).seq)));
+        }))),
+      h('div', { class: 'row', style: 'margin-top:12px' },
+        h('button', { class: 'primary', onclick: function () { A.download('grammar-results-' + A.today() + '.json', A.exportObj(deck, 'grammar', sessionInfo, r)); } }, 'Export results (JSON)'),
+        h('button', { onclick: function (e) { const b = e.target; A.copy(JSON.stringify(A.exportObj(deck, 'grammar', sessionInfo, r), null, 2), function (ok) { b.textContent = ok ? 'Copied ✓' : 'Copy failed'; }); } }, 'Copy JSON'),
+        missedItems.length ? h('button', { onclick: function () { const keep = missedItems; endSession(); startSession(keep, { type: 'all', own: false }); } }, 'Practice the elements I missed') : null,
+        h('button', { onclick: function () { endSession(); render(); } }, 'Back'))));
+  }
+
+  function settingsView(main) {
+    main.appendChild(h('div', { class: 'card' },
+      h('h2', {}, 'Settings'),
+      h('div', { class: 'grid' },
+        h('div', {}, h('label', {}, 'Explanation language'), h('br'), select([['es', 'Español'], ['en', 'English']], S.expl, function (v) { S.expl = v; save(); }))),
+      h('p', {}, h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.strict, onchange: function (e) { S.strict = e.target.checked; save(); } }), 'Strict accents (missing accents, ñ and ¿¡ count as mistakes in typed answers)')),
+      h('p', {}, h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.typo, onchange: function (e) { S.typo = e.target.checked; save(); } }), 'Typo tolerance for single-word answers (off by default: a wrong ending is usually the very mistake being practised)')),
+      h('p', {}, h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.tts, onchange: function (e) { S.tts = e.target.checked; save(); } }), 'Read answers aloud (browser speech, voice: ' + A.ttsLang(deck.variety) + ')'))));
+    main.appendChild(h('div', { class: 'card' },
+      h('h2', {}, 'Data'),
+      h('div', { class: 'row' },
+        h('button', { onclick: pickDeck }, 'Load deck file…'),
+        h('button', { onclick: function () { loadDeck(EMBEDDED_DECK); } }, 'Reload embedded sample deck'),
+        h('button', { onclick: function () { A.download('grammar-results-all-' + A.today() + '.json', A.exportObj(deck, 'grammar', { mode: 'history', size: HIST.length }, HIST)); } }, 'Export all stored results'),
+        h('button', { class: 'bad', onclick: function () { if (confirm('Delete all progress for this deck in this browser?')) { store.del(); loadDeck(deck); } } }, 'Reset progress')),
+      h('p', { class: 'small muted' }, 'You can also drag a deck .json file onto this page. Decks are produced from your player folder after a game; this one is a hand-built sample.')));
+  }
+
+  A.dropFiles(function (err, d) {
+    if (err || !validDeck(d)) { alert('Not a valid grammar deck.'); return; }
+    loadDeck(d);
+  });
+  loadDeck(EMBEDDED_DECK);
+})();
+
+</script>
+</body>
+</html>

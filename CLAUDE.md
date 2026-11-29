@@ -104,6 +104,7 @@ A series of detective stories where each mystery teaches a technical subject. Ea
 - **`detective-textbook`** — Create a detective-format didactic book where each chapter is a mystery solvable only through domain knowledge. A Sherlock-Watson pair investigates — Watson reasons incorrectly (student misconceptions), Sherlock explains every step (the teaching moment). Each chapter produces a story, companion study guide, and exercises. Supports LaTeX, diagrams, and code. Uses `plot/subject-map.md` for curriculum planning.
 - **`immersion-reader`** — Build an interactive standalone HTML reader (`<bookname>.html`) for a language-immersion or detective-textbook book. Triggered by asking for a "sneak peek" or "interactive reader."
 - **`book-publish`** — Generate EPUB/FB2 export scripts via Calibre.
+- **`adventure`** — Language-learning text adventure (game master). Entry point for `Adventure/` (core rules, language packs, settings, players, games). Works in Copilot and Claude Code.
 
 ## Writing Guidelines
 

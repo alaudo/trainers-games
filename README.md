@@ -13,7 +13,13 @@ Standalone language trainers (single-file HTML apps with local assets) for Germa
 | Wortschatz Trainer | German | Vocabulary training | [german-trainers/wortschatz/wortschatz.html](german-trainers/wortschatz/wortschatz.html) |
 | Dialog Trainer | Spanish | Dialog/comprehension practice | [spanish-trainers/dialog-trainer/dialog-trainer.html](spanish-trainers/dialog-trainer/dialog-trainer.html) |
 | Dialog Trainer (Standalone) | Spanish | Standalone dialog build | [spanish-trainers/dialog-trainer/dialog-trainer-standalone.html](spanish-trainers/dialog-trainer/dialog-trainer-standalone.html) |
+| Adventure Vocabulary Trainer (sample) | Spanish | Flashcards + gap-fill from the Adventure game (prototype) | [Adventure/trainers/vocab-trainer.html](Adventure/trainers/vocab-trainer.html) |
+| Adventure Grammar Trainer (sample) | Spanish | Lessons, fix-your-mistakes, gap-fill from the Adventure game (prototype) | [Adventure/trainers/grammar-trainer.html](Adventure/trainers/grammar-trainer.html) |
 | Verbos Trainer | Spanish | Spanish verb practice | [spanish-trainers/verbos-trainer/verbos-trainer.html](spanish-trainers/verbos-trainer/verbos-trainer.html) |
+
+## Adventure (language-learning game master)
+
+A text adventure where the AI is the game master and you must use the target language (primarily Spanish) to reach the goal. It tracks your strengths and gaps, logs every turn, and produces annotated sessions, vocabulary/grammar lists and a player profile. Start with the `adventure` skill (`.claude/skills/adventure/SKILL.md`); how to play: [`Adventure/HOW-TO-PLAY.md`](Adventure/HOW-TO-PLAY.md); everything lives in [`Adventure/`](Adventure/README.md). Trainer HTML pages for the generated vocabulary/grammar lists are planned (`Adventure/trainers/`).
 
 ## Run Locally
 

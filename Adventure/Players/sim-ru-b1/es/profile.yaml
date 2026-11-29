@@ -1,0 +1,38 @@
+# Player profile for one language. Copy this folder to Adventure/Players/<name>/<lang>/ for a new player.
+# Settings here are the DEFAULTS for new games; each game copies them into its state.md and may override them.
+player: sim-ru-b1               # Latin-only slug, e.g. alaudo
+language: es                    # target language code
+native_languages: [ru]          # L1(s); used to pick Adventure/languages/l1/<code>-interference.md
+other_languages: [en, de]       # other languages the player knows (matters for [expr], false friends, glosses)
+player_gender: null             # f | m | null (neutral address); used only for gendered NPC address forms
+self_estimate: B1               # player's own estimate at onboarding (a prior only)
+
+overall:                        # updated by the post-session pipeline only
+  productive: B1                # median of the last 3 game levels (G1 B1, G2 B1, G3 B1). G3 = avg of median turn CEFR (2.83 over 14 rated turns) and the highest effective DC passed with no final fail (B1 = 3.0, accuse-reason at dial −2) = 2.92 → B1
+  receptive: "needs support at B1- narration (G3: 9 support messages in 15 turns = 0.6 per turn, auto step-down after T5 and a manual !easier; ≈ 0.42 per turn over three games, 19 of 45); comfortable at A2–A2+ narration; thin evidence"
+  confidence: medium            # 3 games, 43 rated turns (14 + 15 + 14) → medium (rubric §5: high needs > 80 rated turns)
+  updated: 2026-11-15
+
+preferences:
+  guidance: 1                   # 0 don't correct | 1 correct | 2 idiomatic | 3 explain grammar
+  scaffold: off                 # off | words | starters | choices
+  explain_lang: es              # language of explanations; Spanish is capped at B2-C1 complexity
+  translate_lang: en            # translation on request
+  translate_examples: true
+  vocab_glosses: [en, ru, de]   # every new word is glossed in all of these
+  variety: latam-neutral        # latam-neutral | spain | mexico | rioplatense | ...  (per-game override allowed)
+  register_default: mixed       # tu | usted | mixed
+  accents: lenient              # lenient | strict
+  recasts: on
+  announce_difficulty: on
+  length_turns: 35
+  leading: null                 # null = ask at game setup | player | gm | guided
+  content: null                 # always asked per game
+
+games_played: 3
+last_game: 2026-11-15_sim-ru-b1_detective-interviews
+
+games:                          # one entry per finished game (rubric §5: median of the last 3 levels, confidence from rated_turns); G1 and G2 reconstructed from their report.md files
+  - {id: 2026-11-15_sim-ru-b1_convenience-store-twist, date: 2026-11-15, setting: convenience-store-twist, level: B1, rated_turns: 14, support_events: 5, ending: clean}     # report v0.2 note: B1 (avg of median B1- and highest check B1+)
+  - {id: 2026-11-15_sim-ru-b1_escape-room, date: 2026-11-15, setting: escape-room, level: B1, rated_turns: 15, support_events: 5, ending: costly}
+  - {id: 2026-11-15_sim-ru-b1_detective-interviews, date: 2026-11-15, setting: detective-interviews, level: B1, rated_turns: 14, support_events: 9, ending: clean}      # variety spain, guidance 0 → 2, dials −2/−2 for the second half

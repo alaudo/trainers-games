@@ -1,0 +1,34 @@
+# Player profile for one language. Copy this folder to Adventure/Players/<name>/<lang>/ for a new player.
+# Settings here are the DEFAULTS for new games; each game copies them into its state.md and may override them.
+player: <name>                  # Latin-only slug, e.g. alaudo
+language: es                    # target language code
+native_languages: [ru]          # L1(s); used to pick Adventure/languages/l1/<code>-interference.md
+other_languages: [en, de]       # other languages the player knows (matters for [expr], false friends, glosses)
+player_gender: null             # f | m | null (neutral address); used only for gendered NPC address forms
+self_estimate: B1               # player's own estimate at onboarding (a prior only)
+
+overall:                        # updated by the post-session pipeline only
+  productive: null              # e.g. B1
+  receptive: null
+  confidence: low               # low | medium | high
+  updated: null
+
+preferences:
+  guidance: 1                   # 0 don't correct | 1 correct | 2 idiomatic | 3 explain grammar
+  scaffold: off                 # off | words | starters | choices
+  explain_lang: es              # language of explanations; Spanish is capped at B2-C1 complexity
+  translate_lang: en            # translation on request
+  translate_examples: true
+  vocab_glosses: [en, ru, de]   # every new word is glossed in all of these
+  variety: latam-neutral        # latam-neutral | spain | mexico | rioplatense | ...  (per-game override allowed)
+  register_default: mixed       # tu | usted | mixed
+  accents: lenient              # lenient | strict
+  recasts: on
+  announce_difficulty: on
+  length_turns: 35
+  leading: null                 # null = ask at game setup | player | gm | guided
+  content: null                 # always asked per game
+
+games_played: 0
+last_game: null
+games: []                       # appended by the post-session pipeline: {id, date, setting, level, rated_turns, support_events, ending}
