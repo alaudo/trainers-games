@@ -1,0 +1,9 @@
+{
+  "book": "expresiones-trainer",
+  "kind": "trainer",
+  "bookTitle": "Expresiones — Spanish Fixed Expressions Trainer",
+  "title": "Expresiones — Spanish Fixed Expressions Trainer",
+  "description": "Устойчивые выражения и разговорные формы испанского (ТОП-5000): глагольные обороты, перифразы, наречия, связки, идиомы, речевые формулы. Вставьте выражение в нужной форме. Статистика и протокол синхронизируются через Azure Tables.",
+  "home": "trainers",
+  "learns": "Spanish"
+}

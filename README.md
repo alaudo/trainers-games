@@ -16,6 +16,7 @@ Standalone language trainers (single-file HTML apps with local assets) for Germa
 | Adventure Vocabulary Trainer (sample) | Spanish | Flashcards + gap-fill from the Adventure game (prototype) | [Adventure/trainers/vocab-trainer.html](Adventure/trainers/vocab-trainer.html) |
 | Adventure Grammar Trainer (sample) | Spanish | Lessons, fix-your-mistakes, gap-fill from the Adventure game (prototype) | [Adventure/trainers/grammar-trainer.html](Adventure/trainers/grammar-trainer.html) |
 | Verbos Trainer | Spanish | Spanish verb practice | [spanish-trainers/verbos-trainer/verbos-trainer.html](spanish-trainers/verbos-trainer/verbos-trainer.html) |
+| Expresiones Trainer | Spanish | Fixed expressions and colloquial phrases (TOP-5000): insert the right expression in the right form | [spanish-trainers/expresiones-trainer/expresiones-trainer.html](spanish-trainers/expresiones-trainer/expresiones-trainer.html) |
 
 ## Adventure (language-learning game master)
 

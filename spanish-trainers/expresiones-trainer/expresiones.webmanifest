@@ -1,0 +1,11 @@
+{
+  "name": "Expresiones — Spanish Fixed Expressions Trainer",
+  "short_name": "Expresiones",
+  "description": "Устойчивые выражения и разговорные формы испанского",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1117",
+  "theme_color": "#dc2626",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

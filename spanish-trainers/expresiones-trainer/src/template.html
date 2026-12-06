@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#dc2626">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="apple-touch-icon" href="./favicon.svg">
+<link rel="manifest" href="./expresiones.webmanifest">
+<title>Expresiones — Spanish Fixed Expressions Trainer</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>Expresiones</h1>
+<div class="sub" id="hdr-sub">Устойчивые выражения и разговорные формы испанского</div>
+</div>
+<div class="stats">
+<span>Верно: <b id="st-correct">0</b>/<b id="st-total">0</b></span>
+<span>Точность: <b id="st-acc">0%</b></span>
+<span>Серия: <b id="st-streak">0</b></span>
+<span>Лучшая: <b id="st-best">0</b></span>
+<span>Сегодня: <b id="st-today">0</b></span>
+<span>Выучено: <b id="st-learned">0</b></span>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+<div class="toolbar">
+<button class="tool-btn" id="btn-settings" onclick="toggleOverlay('settings')">&#9881; Настройки</button>
+<button class="tool-btn" id="btn-dict" onclick="toggleOverlay('dict')">&#128214; Словарь</button>
+<button class="tool-btn" id="btn-stats" onclick="toggleOverlay('stats')">&#128202; Статистика</button>
+<button class="tool-btn" id="btn-protocol" onclick="toggleOverlay('protocol')">&#128221; Протокол</button>
+<button class="tool-btn" id="btn-theme" onclick="toggleTheme()">&#9790; Тема</button>
+<button class="tool-btn" id="btn-sync" onclick="esyncNow()" style="display:none">&#9729; Sync</button>
+</div>
+<div class="mode-row" id="mode-row"></div>
+<div class="focus-chip" id="focus-chip"></div>
+<div class="drill-card" id="drill-card">
+<div class="drill-tags" id="drill-tags"></div>
+<div id="q-body"></div>
+<div class="input-row" id="input-row">
+<input type="text" class="drill-input" id="drill-input" placeholder="Впишите выражение в нужной форме…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+<button class="btn btn-primary" id="btn-check" onclick="submitTyped()">Проверить</button>
+</div>
+<div class="accent-bar" id="accent-bar">
+<button class="accent-btn" onclick="insertChar('á')">á</button>
+<button class="accent-btn" onclick="insertChar('é')">é</button>
+<button class="accent-btn" onclick="insertChar('í')">í</button>
+<button class="accent-btn" onclick="insertChar('ó')">ó</button>
+<button class="accent-btn" onclick="insertChar('ú')">ú</button>
+<button class="accent-btn" onclick="insertChar('ñ')">ñ</button>
+<button class="accent-btn" onclick="insertChar('ü')">ü</button>
+<button class="accent-btn" onclick="insertChar('¿')">¿</button>
+<button class="accent-btn" onclick="insertChar('¡')">¡</button>
+</div>
+<div class="choice-grid" id="choice-grid"></div>
+<div class="hint-row"><button class="btn btn-secondary btn-sm" id="btn-hint" onclick="showHint()">&#128161; Подсказка</button></div>
+<div class="feedback" id="feedback"></div>
+<div class="btn-row" id="next-row" style="display:none">
+<button class="btn btn-secondary btn-sm" id="btn-speak" onclick="speakCurrent()">&#128266; Прослушать</button>
+<button class="btn btn-primary" id="btn-next" onclick="nextQuestion()">Дальше &rarr;</button>
+</div>
+</div>
+<div class="kbd-hint"><kbd>Enter</kbd> проверить / дальше &middot; <kbd>1</kbd>–<kbd>6</kbd> выбор &middot; <kbd>Tab</kbd> дальше / пропустить &middot; <kbd>Alt</kbd>+<kbd>H</kbd> подсказка</div>
+</div>
+
+<div class="overlay" id="overlay-settings">
+<div class="overlay-panel">
+<button class="close-btn" onclick="toggleOverlay('settings')">&times;</button>
+<h2>&#9881; Настройки</h2>
+<div class="section">
+<h3>Какие выражения</h3>
+<div class="check-group" id="cat-chips"></div>
+<div class="grp-hint">Примеры: нажмите на тип, чтобы включить или выключить его.</div>
+<div class="set-row"><label for="opt-rank">Частотность: самое редкое слово выражения — ранг не выше</label>
+<select id="opt-rank" onchange="setOpt('maxRank',+this.value)"><option value="1500">1500 (ядро)</option><option value="3000">3000</option><option value="5000">5000</option><option value="8000">8000 (≈ ТОП-5000 лемм)</option></select></div>
+<div class="set-row"><label>Добавлять редкие, но живые выражения (вне ТОП-5000)</label><label class="toggle"><input type="checkbox" id="opt-extras" onchange="setOpt('extras',this.checked)"><span class="slider"></span></label></div>
+<h3>Регистр и вариант языка</h3>
+<div class="set-row"><label>Разговорные выражения</label><label class="toggle"><input type="checkbox" id="opt-colloq" onchange="setOpt('colloq',this.checked)"><span class="slider"></span></label></div>
+<div class="set-row"><label>Официальные выражения</label><label class="toggle"><input type="checkbox" id="opt-formal" onchange="setOpt('formal',this.checked)"><span class="slider"></span></label></div>
+<div class="set-row"><label for="opt-geo">Вариант испанского</label>
+<select id="opt-geo" onchange="setOpt('geo',this.value)"><option value="all">все выражения</option><option value="ES">без латиноамериканизмов (Испания)</option><option value="AM">без испанизмов (Латинская Америка)</option></select></div>
+</div>
+<div class="section">
+<h3>Режимы ответа</h3>
+<div class="set-row"><label for="opt-ratio">Доля ввода с клавиатуры в смешанном режиме: <b id="ratio-val"></b>%</label>
+<input type="range" id="opt-ratio" min="0" max="100" step="10" oninput="document.getElementById('ratio-val').textContent=this.value" onchange="setOpt('ratio',+this.value)"></div>
+<div class="set-row"><label for="opt-nopt">Вариантов в режиме выбора</label>
+<select id="opt-nopt" onchange="setOpt('nopt',+this.value)"><option value="4">4</option><option value="6">6</option></select></div>
+<div class="set-row"><label>Сразу показывать начальную форму выражения (тренируем только форму)</label><label class="toggle"><input type="checkbox" id="opt-base" onchange="setOpt('showBase',this.checked)"><span class="slider"></span></label></div>
+<div class="set-row"><label>Строгие ударения и ñ (иначе ответ засчитывается с замечанием)</label><label class="toggle"><input type="checkbox" id="opt-strict" onchange="setOpt('strict',this.checked)"><span class="slider"></span></label></div>
+<div class="set-row"><label>Кнопки с буквами á é í ó ú ñ</label><label class="toggle"><input type="checkbox" id="opt-accbar" onchange="setOpt('accbar',this.checked)"><span class="slider"></span></label></div>
+<div class="set-row"><label>Озвучивать предложение после ответа</label><label class="toggle"><input type="checkbox" id="opt-tts" onchange="setOpt('tts',this.checked)"><span class="slider"></span></label></div>
+</div>
+<div class="section">
+<h3>Данные</h3>
+<div class="btn-row" style="justify-content:flex-start"><button class="btn btn-secondary btn-sm" onclick="resetAll()">Сбросить весь прогресс</button></div>
+</div>
+<div class="btn-row"><button class="btn btn-primary" onclick="toggleOverlay('settings')">Закрыть</button></div>
+</div>
+</div>
+
+<div class="overlay" id="overlay-dict">
+<div class="overlay-panel">
+<button class="close-btn" onclick="toggleOverlay('dict')">&times;</button>
+<h2>&#128214; Словарь выражений</h2>
+<input class="search" id="dict-search" placeholder="Поиск: выражение, перевод или пример…" oninput="renderDict()" autocomplete="off" spellcheck="false">
+<div class="toolbar-sm" id="dict-filters"></div>
+<div class="grp-hint" id="dict-info"></div>
+<div class="list" id="dict-list"></div>
+</div>
+</div>
+
+<div class="overlay" id="overlay-stats">
+<div class="overlay-panel">
+<button class="close-btn" onclick="toggleOverlay('stats')">&times;</button>
+<h2>&#128202; Статистика</h2>
+<div id="stats-body"></div>
+<div class="section" id="sync-section">
+<h3>Синхронизация (Azure Table)</h3>
+<div class="sync-info" id="sync-info"></div>
+<div class="set-row" id="sync-cfg-row"><label>Синхронизировать настройки (фильтры, режимы)</label><label class="toggle"><input type="checkbox" id="opt-sync-cfg" checked onchange="esyncToggleCfg()"><span class="slider"></span></label></div>
+<div class="btn-row"><button class="btn btn-secondary btn-sm" id="btn-sync-now" onclick="esyncNow()">Синхронизировать сейчас</button></div>
+</div>
+</div>
+</div>
+
+<div class="overlay" id="overlay-protocol">
+<div class="overlay-panel">
+<button class="close-btn" onclick="toggleOverlay('protocol')">&times;</button>
+<h2>&#128221; Протокол ответов</h2>
+<div class="toolbar-sm">
+<button class="check-item active" id="pf-all" onclick="setProtoFilter('all')">Все</button>
+<button class="check-item" id="pf-err" onclick="setProtoFilter('err')">Ошибки</button>
+<button class="btn btn-secondary btn-sm" onclick="retrainFailed()">&#127919; Повторить ошибки</button>
+<button class="btn btn-secondary btn-sm" onclick="exportProtocol('csv')">CSV</button>
+<button class="btn btn-secondary btn-sm" onclick="exportProtocol('json')">JSON</button>
+<button class="btn btn-secondary btn-sm" onclick="clearProtocol()">Очистить</button>
+</div>
+<div class="grp-hint" id="proto-info"></div>
+<div class="list" id="proto-list"></div>
+</div>
+</div>
+
+<script id="esync">
+/*__SYNC__*/
+</script>
+<script>
+window.EDATA=/*__DATA__*/;
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>
